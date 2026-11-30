@@ -292,8 +292,10 @@ built-in or a field name the rest of your library already uses.
   then **Apply** it; autostart (a login launch stays in the tray; the
   manager opens from the tray icon); theme (Instrument, the default,
   Indigo, Clay, Graphite or Plum, each with a light and a dark side); mode (System / Light / Dark,
-  System follows Windows); popup density; UI font (system / Outfit / Inter /
-  serif / mono); UI scale (90–125%); **Packs** — each pack and its file,
+  System follows Windows); popup density; UI font (system, Outfit, Inter,
+  DM Sans, Noto Sans, Onest, Red Hat Text, Sora, Urbanist, Work Sans, serif
+  or mono); code font for keys, placeholders and the clipboard (Cascadia,
+  JetBrains Mono or Source Code Pro); UI scale (90–125%); **Packs** — each pack and its file,
   with rows to copy its path, show it in Explorer, import from it, export
   it, or create its file, plus Generate and New pack; **Backup and import**
   — export the whole library to the clipboard or a file, import from the
@@ -381,7 +383,9 @@ go to the [issue tracker](https://github.com/bekalpaslan/promptline/issues).
 ## Credits
 
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts), one of the UI fonts, by the
-  Outfit Project Authors under the SIL Open Font License 1.1
+  Outfit Project Authors under the SIL Open Font License 1.1, like the
+  other bundled fonts (Inter, DM Sans, Noto Sans, Onest, Red Hat Text,
+  Sora, Urbanist, Work Sans, JetBrains Mono and Source Code Pro)
 - [Remix Icon](https://remixicon.com), the icons, by Remix Design under the
   Remix Icon License 1.0
 - [Tauri](https://tauri.app), the shell that turns a Rust core and a webview

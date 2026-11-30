@@ -17,6 +17,7 @@ export interface Config {
   density?: string
   scale?: string
   font?: string
+  codeFont?: string
   popupSeen?: boolean
 }
 

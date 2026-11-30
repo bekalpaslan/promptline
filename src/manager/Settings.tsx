@@ -4,7 +4,7 @@ import { RiComputerLine, RiMoonClearLine, RiSunLine } from "@remixicon/react"
 import { Button } from "@/components/ui/button"
 import { SEGMENT_TRACK, Select, segmentClass } from "@/components/field"
 import { Checkbox } from "@/components/ui/checkbox"
-import { FONTS, PALETTES, fontStack } from "@/lib/prefs"
+import { CODE_FONTS, FONTS, PALETTES, codeFontStack, fontStack } from "@/lib/prefs"
 import { cn } from "@/lib/utils"
 import { useManager } from "./state"
 import { HotkeyRecorder } from "./HotkeyRecorder"
@@ -163,6 +163,23 @@ export function Settings() {
             ))}
           </Select>
         </Row>
+        <Row label="Code font" htmlFor="setting-code-font">
+          <Select
+            size="sm"
+            id="setting-code-font"
+            value={m.prefs.codeFont}
+            style={{ fontFamily: codeFontStack(m.prefs.codeFont) }}
+            onChange={(e) => {
+              void m.savePrefs({ codeFont: e.target.value }).then((ok) => void (ok && say("Code font updated")))
+            }}
+          >
+            {CODE_FONTS.map((f) => (
+              <option key={f.id} value={f.id} style={{ fontFamily: f.stack }}>
+                {f.label}
+              </option>
+            ))}
+          </Select>
+        </Row>
         <Row label="UI scale" htmlFor="setting-scale">
           <Select
             size="sm"
@@ -179,7 +196,7 @@ export function Settings() {
           </Select>
         </Row>
         <p className="mt-3 text-ui leading-relaxed text-muted-foreground">
-          Theme, mode, font and scale apply everywhere immediately (popup on its next open); density applies to
+          Theme, mode, both fonts and scale apply everywhere immediately (popup on its next open); density applies to
           the popup the next time it opens. System follows the Windows light or dark mode as it changes.
         </p>
       </Card>
