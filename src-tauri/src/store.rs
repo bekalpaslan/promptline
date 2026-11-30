@@ -1069,9 +1069,9 @@ mod tests {
     }
 
     #[test]
-    fn the_seed_is_packs_starter_json_with_the_ids_the_hand_written_seed_had() {
+    fn the_seed_is_packs_starter_json_with_one_id_per_title() {
         let snippets = default_snippets();
-        assert_eq!(snippets.len(), 16);
+        assert_eq!(snippets.len(), 9);
         let mut ids: Vec<_> = snippets.iter().map(|s| s.id.clone()).collect();
         ids.sort();
         ids.dedup();
@@ -1082,26 +1082,21 @@ mod tests {
         assert!(snippets
             .iter()
             .all(|s| s.group.is_empty() && s.category.is_empty()));
-        // The ids the hand-written Rust vector produced through 0.2.25,
-        // which installed libraries carry and `apply_snippet_migrations`
-        // keys on.
+        // The id rule (`starter-` + the title lowercased, spaces to dashes)
+        // is the one libraries out there carry and `apply_snippet_migrations`
+        // keys on. The pack itself was cut from sixteen prompts to nine
+        // everyday steering lines on 2026-11-30; installed libraries keep
+        // the sixteen they were seeded with.
         for id in [
             "starter-root-cause-first",
-            "starter-reproduce-before-fixing",
-            "starter-diff-review,-bugs-only",
-            "starter-security-pass",
-            "starter-plan-before-code",
-            "starter-options-with-tradeoffs",
-            "starter-minimal-refactor",
-            "starter-scope-guard",
-            "starter-ask,-don't-assume",
-            "starter-context-handoff",
-            "starter-explain-before-edit",
-            "starter-tldr-first",
-            "starter-test-first",
-            "starter-add-tests-for-change",
-            "starter-commit-message",
-            "starter-explain-this-code",
+            "starter-go-ahead",
+            "starter-go-with-your-recommendation",
+            "starter-what-do-you-recommend?",
+            "starter-i-didn't-understand",
+            "starter-one-question-at-a-time",
+            "starter-next-work",
+            "starter-plan-first",
+            "starter-sum-up-for-later",
         ] {
             assert!(ids.contains(&id.to_string()), "seed lost {id}");
         }
