@@ -60,7 +60,7 @@ export function App() {
   // null until get_config answers: showing a default here would be wrong for
   // every install that registered something else (see the Init effect)
   const [hotkey, setHotkeyState] = useState<string | null>(null)
-  const [prefs, setPrefs] = useState<Prefs>({ theme: "dark", palette: "instrument", density: "comfortable", scale: "100", font: "system" })
+  const [prefs, setPrefs] = useState<Prefs>({ theme: "dark", palette: "instrument", density: "comfortable", scale: "100", font: "system", codeFont: "cascadia" })
   const [firstRun, setFirstRun] = useState<"hidden" | "show" | "done">("hidden")
   const [autostart, setAutostartState] = useState<boolean | null>(null)
   // Whether the banner's startup line was answered with Don't
@@ -391,14 +391,18 @@ export function App() {
       localStorage.setItem("density", merged.density)
       localStorage.setItem("scale", merged.scale)
       localStorage.setItem("font", merged.font)
+      localStorage.setItem("codeFont", merged.codeFont)
       applyPrefs()
       try {
         await invoke("save_prefs", {
-          theme: merged.theme,
-          palette: merged.palette,
-          density: merged.density,
-          scale: merged.scale,
-          font: merged.font,
+          prefs: {
+            theme: merged.theme,
+            palette: merged.palette,
+            density: merged.density,
+            scale: merged.scale,
+            font: merged.font,
+            codeFont: merged.codeFont,
+          },
         })
       } catch (e) {
         sayErr(`Couldn't save the preferences: ${String(e)}`)
@@ -492,6 +496,7 @@ export function App() {
           density: config.density || "comfortable",
           scale: config.scale || "100",
           font: config.font || "system",
+          codeFont: config.codeFont || "cascadia",
         }
         setPrefs(loaded)
         localStorage.setItem("theme", loaded.theme)
@@ -499,6 +504,7 @@ export function App() {
         localStorage.setItem("density", loaded.density)
         localStorage.setItem("scale", loaded.scale)
         localStorage.setItem("font", loaded.font)
+        localStorage.setItem("codeFont", loaded.codeFont)
         applyPrefs()
         if (!config.popupSeen) {
           setFirstRun("show")

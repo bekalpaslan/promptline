@@ -608,8 +608,31 @@ test("a mode choice is saved as a preference and applied to the document", async
   await page.getByRole("radiogroup", { name: "Mode" }).getByRole("radio", { name: "Light" }).click()
   await expect.poll(() => calls(page, "save_prefs")).not.toHaveLength(0)
   const saved = (await calls(page, "save_prefs")).at(-1)!
-  expect(saved.args).toMatchObject({ theme: "light" })
+  expect(saved.args).toMatchObject({ prefs: { theme: "light" } })
   await expect(page.locator("html")).not.toHaveClass(/dark/)
+})
+
+test("a code font is saved with the other preferences and sets the monospace face, the UI font untouched", async ({ page }) => {
+  // The default is the stack the app always had, so nothing moves until it is picked
+  const mono = () =>
+    page.evaluate(() => {
+      const probe = Object.assign(document.createElement("span"), { className: "font-mono" })
+      document.body.append(probe)
+      const family = getComputedStyle(probe).fontFamily
+      probe.remove()
+      return family
+    })
+  await page.getByRole("button", { name: "Settings" }).click()
+  expect(await mono()).toContain("Cascadia Code")
+  await page.getByRole("combobox", { name: "Code font" }).selectOption("jetbrains-mono")
+  await expect.poll(() => calls(page, "save_prefs")).not.toHaveLength(0)
+  const saved = (await calls(page, "save_prefs")).at(-1)!
+  expect(saved.args).toMatchObject({ prefs: { codeFont: "jetbrains-mono", font: "system" } })
+  await expect.poll(mono).toContain("JetBrains Mono Variable")
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).not.toContain("JetBrains")
+  // The new UI faces are in Font's list
+  const fonts = await page.getByRole("combobox", { name: "Font", exact: true }).locator("option").allTextContents()
+  for (const name of ["DM Sans", "Noto Sans", "Onest", "Red Hat Text", "Sora", "Urbanist", "Work Sans"]) expect(fonts).toContain(name)
 })
 
 test("a theme choice is saved as the palette and keyed on the document, with the mode untouched", async ({ page }) => {
@@ -619,7 +642,7 @@ test("a theme choice is saved as the palette and keyed on the document, with the
   await page.getByRole("combobox", { name: "Theme" }).selectOption("indigo")
   await expect.poll(() => calls(page, "save_prefs")).not.toHaveLength(0)
   const saved = (await calls(page, "save_prefs")).at(-1)!
-  expect(saved.args).toMatchObject({ palette: "indigo", theme: "dark" })
+  expect(saved.args).toMatchObject({ prefs: { palette: "indigo", theme: "dark" } })
   await expect(page.locator("html")).toHaveAttribute("data-theme", "indigo")
   await expect(page.locator("html")).toHaveClass(/dark/)
   // Indigo's one structural difference: the sidebar's New is the filled accent button

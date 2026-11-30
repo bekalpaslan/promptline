@@ -2148,6 +2148,23 @@ rule and keep Instrument's dashed outline. A
 theme never chooses the font: Inter ships beside Outfit under Font, and
 picking Indigo leaves the font where it was.
 
+**Fonts are a choice of their own, in two settings.** Font sets the UI
+face (`--app-font`); Code font, added on 2026-11-30, sets the monospace
+face of everything a person types or presses, the kbd keys, placeholder
+tokens, the clipboard strip and previews (`--app-mono`, which
+`--font-mono` reads, with the old stack as its fallback). Both are saved in
+`config.json` (`font`, `codeFont`) and mirrored to `localStorage` like the
+other preferences. Every font Promptline ships is bundled, never fetched:
+the webview's policy allows fonts from the app alone. On 2026-11-30 the
+user picked from a list of OFL fonts, each previewed in the
+`@fontsource-variable` package the app would bundle: seven UI faces (DM
+Sans, Noto Sans, Onest, Red Hat Text, Sora, Urbanist, Work Sans) and two
+code faces (JetBrains Mono, Source Code Pro). Code font's default is the
+stack the app always had, Cascadia where Windows Terminal installed it,
+then Consolas, so nothing changes until it is picked; the other two
+ship with the app. A face's files load only once something on screen
+uses it, so an unpicked font costs installer bytes and nothing else.
+
 Three things are tokens on purpose and not literals, because each failed in
 the theme it was not tuned for: the placeholder-kind colours
 (`--param-builtin/-field/-config`, darker in light so chip text clears 4.5:1

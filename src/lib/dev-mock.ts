@@ -142,7 +142,7 @@ export function installMock(mode: string | null) {
   let packsArranged = !!showcase
   // The showcase follows the system theme, so a shot can ask for either
   // The hotkey a new install registers (Settings' DEFAULT_HOTKEY), in the lowercase form Rust stores
-  const config = { hotkey: mode === "library-error" ? "ctrl+shift+v" : "ctrl+alt+v", theme: showcase ? "system" : "dark", palette: "instrument", density: "comfortable", scale: "100", font: "system" }
+  const config = { hotkey: mode === "library-error" ? "ctrl+shift+v" : "ctrl+alt+v", theme: showcase ? "system" : "dark", palette: "instrument", density: "comfortable", scale: "100", font: "system", codeFont: "cascadia" }
   const calls: Call[] = []
   const callbacks = new Map<number, (data: unknown) => void>()
   const listeners = new Map<string, number[]>()
@@ -272,7 +272,7 @@ export function installMock(mode: string | null) {
       write(lib.snippets.map((s) => (s.pack === a.from ? { ...s, pack: String(a.to) } : s)))
       return snapshot()
     },
-    save_prefs: (a) => void Object.assign(config, a),
+    save_prefs: (a) => void Object.assign(config, (a as { prefs: object }).prefs),
     set_hotkey: (a) => void (config.hotkey = String(a.hotkey)),
     create_generated_file: (a) => {
       const path = `C:\\mock\\packs\\generated\\generated-${Object.keys(mock.files).length + 1}.json`

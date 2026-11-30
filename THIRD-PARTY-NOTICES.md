@@ -13,6 +13,22 @@ Bundled from the `@fontsource-variable/inter` package. This Font Software
 is licensed under the SIL Open Font License, Version 1.1, copied in full
 under Outfit below; the same licence covers both fonts.
 
+## DM Sans, Noto Sans, Onest, Red Hat Text, Sora, Urbanist and Work Sans (UI fonts); JetBrains Mono and Source Code Pro (code fonts)
+
+- DM Sans: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+- Noto Sans: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+- Onest: Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+- Red Hat Text: Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+- Sora: Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+- Urbanist: Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)
+- Work Sans: Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+- JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+- Source Code Pro: Copyright Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+
+Each is bundled from its `@fontsource-variable/<name>` package. This Font
+Software is licensed under the SIL Open Font License, Version 1.1, copied
+in full under Outfit below; the same licence covers every font here.
+
 ## Outfit (a UI font)
 
 Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)

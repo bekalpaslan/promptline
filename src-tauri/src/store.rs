@@ -281,6 +281,10 @@ fn default_font() -> String {
     "system".into()
 }
 
+fn default_code_font() -> String {
+    "cascadia".into()
+}
+
 // New installs since 0.2.16's successor; an older install that never
 // recorded a hotkey is pinned to ctrl+shift+v by migrations::pin_legacy_hotkey
 fn default_hotkey() -> String {
@@ -323,6 +327,10 @@ pub(crate) struct Config {
     // UI font id ("outfit" | "system" | "serif" | "mono"); stacks live in the frontend
     #[serde(default = "default_font")]
     pub(crate) font: String,
+    // Code font id ("cascadia" | "jetbrains-mono" | "source-code-pro"): what
+    // the monospace text uses; stacks live in the frontend (CODE_FONTS)
+    #[serde(default = "default_code_font", rename = "codeFont")]
+    pub(crate) code_font: String,
     // First-run flag: has the popup ever been summoned?
     #[serde(default, rename = "popupSeen")]
     pub(crate) popup_seen: bool,
@@ -353,6 +361,7 @@ impl Default for Config {
             density: default_density(),
             scale: default_scale(),
             font: default_font(),
+            code_font: default_code_font(),
             popup_seen: false,
             popup_width: 0.0,
             popup_height: 0.0,

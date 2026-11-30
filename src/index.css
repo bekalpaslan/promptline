@@ -3,8 +3,20 @@
 /* shadcn's base layer (the CLI package ships it), which is why `shadcn` is a
    runtime dependency and not only a dev tool */
 @import "shadcn/tailwind.css";
+/* Every bundled font (Settings → Font and Code font); each is SIL OFL 1.1,
+   credited in THIRD-PARTY-NOTICES.md. A face is only fetched by the
+   webview once something on screen uses it. */
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/noto-sans";
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/red-hat-text";
+@import "@fontsource-variable/sora";
+@import "@fontsource-variable/urbanist";
+@import "@fontsource-variable/work-sans";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/source-code-pro";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -12,8 +24,10 @@
     --font-heading: var(--font-sans);
     /* Runtime-switchable: applyPrefs() overrides --app-font from the font pref */
     --font-sans: var(--app-font);
-    /* Everything a person types or presses: kbd, placeholder tokens, previews */
-    --font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, ui-monospace, monospace;
+    /* Everything a person types or presses: kbd, placeholder tokens, previews.
+       Runtime-switchable like --app-font: applyPrefs() sets --app-mono from
+       the code font pref; until it runs, the default stack below holds */
+    --font-mono: var(--app-mono, 'Cascadia Code', 'JetBrains Mono', Consolas, ui-monospace, monospace);
     --color-hover: var(--hover);
     --color-band: var(--band);
     /* The UI's body size sits between Tailwind's xs and sm; one name, not

@@ -10,6 +10,7 @@ export interface Prefs {
   density: string
   scale: string
   font: string // id into FONTS (lib/prefs.ts)
+  codeFont: string // id into CODE_FONTS (lib/prefs.ts)
 }
 
 /** Extras a delete can carry so Undo brings back everything it removed. */

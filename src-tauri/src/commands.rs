@@ -562,23 +562,33 @@ pub(crate) fn open_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-pub(crate) fn save_prefs(
-    app: AppHandle,
-    state: State<AppState>,
+/// The manager's appearance preferences, sent whole on every change. One
+/// object rather than an argument each since the code font made six.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UiPrefs {
     theme: String,
     palette: String,
     density: String,
     scale: String,
     font: String,
+    code_font: String,
+}
+
+#[tauri::command]
+pub(crate) fn save_prefs(
+    app: AppHandle,
+    state: State<AppState>,
+    prefs: UiPrefs,
 ) -> Result<(), String> {
     let _guard = state.store.lock().unwrap();
     let mut config = load_config_from_disk(&app)?;
-    config.theme = theme;
-    config.palette = palette;
-    config.density = density;
-    config.scale = scale;
-    config.font = font;
+    config.theme = prefs.theme;
+    config.palette = prefs.palette;
+    config.density = prefs.density;
+    config.scale = prefs.scale;
+    config.font = prefs.font;
+    config.code_font = prefs.code_font;
     save_config(&app, &config)
 }
 
