@@ -1,0 +1,11 @@
+{
+  "name": "Claude Code",
+  "prompts": [
+    { "title": "Start Claude", "tags": ["command"], "text": "claude" },
+    { "title": "Continue last chat", "tags": ["command"], "text": "claude --continue" },
+    { "title": "Remote Control", "tags": ["command"], "text": "claude remote-control --name \"{name}\"" },
+    { "title": "Clear", "tags": ["command"], "text": "/clear" },
+    { "title": "Compact", "tags": ["command"], "text": "/compact" },
+    { "title": "Set up this repo", "tags": ["command"], "text": "/init" }
+  ]
+}

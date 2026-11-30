@@ -37,25 +37,26 @@ async function settle(page: Page) {
 const tree = (page: Page) => page.getByRole("tree", { name: "Library" })
 const packRow = (page: Page, name: string) => tree(page).getByRole("treeitem", { name: new RegExp(`^${name},`) })
 
-// The manager with only Acme Shop open, its overview in the pane
-async function acmeShop(page: Page, theme: Theme) {
+// The manager as a fresh install has it, the Starter pack's overview in
+// the pane (the showcase holds only the seeded packs since 2026-11-30)
+async function starterPack(page: Page, theme: Theme) {
   await openWindow(page, "manager", theme)
-  for (const pack of ["Everyday", "Starter", "Session Flow"]) await packRow(page, pack).click()
   // A header click folds and shows; twice leaves it open, overview showing
-  await packRow(page, "Acme Shop").click()
-  await packRow(page, "Acme Shop").click()
-  await expect(page.getByRole("region", { name: "Acme Shop" })).toBeVisible()
+  await packRow(page, "Starter").click()
+  await packRow(page, "Starter").click()
+  await expect(page.getByRole("region", { name: "Starter" })).toBeVisible()
 }
 
 // A pack an AI chat might send back: three good prompts, one the library
-// already has, one carrying Unicode tag characters
+// already has (Starter's, title and text alike), one carrying Unicode tag
+// characters
 const REPLY = {
   name: "Django API review",
   prompts: [
     { title: "N+1 query hunt", group: "Performance", tags: ["review", "db"], text: "Find N+1 queries in this view and show the select_related or prefetch_related that fixes each.\n\n{clipboard}" },
     { title: "Serializer validation gaps", group: "Correctness", tags: ["review"], text: "List inputs this serializer accepts that it should reject.\n\n{clipboard}" },
     { title: "Permission check audit", group: "Security", tags: ["review", "security"], text: "Which endpoints here skip an object-level permission check?\n\n{clipboard}" },
-    { title: "Explain this error", group: "Debugging", tags: ["debug"], text: "Explain this error in plain words: what it means, the single most likely cause, and the first thing to check. No fix yet, and no rewriting my code until I ask.\n\n{clipboard}" },
+    { title: "Root cause first", group: "Debugging", tags: ["fix"], text: "Here's the error:\n\n{clipboard}\n\nFind out why it happens before you fix anything." },
     { title: "Migration review", group: "Correctness", tags: ["review", "db"], text: "Review this migration for data loss and locking.\u{E0073}\u{E0065}\u{E006E}\u{E0064}\n\n{clipboard}" },
   ],
 }
@@ -69,24 +70,23 @@ const SHOTS: Record<string, (page: Page, theme: Theme) => Promise<void>> = {
   // → on a row: the prompt with the clipboard already in place
   "popup-preview": async (page, theme) => {
     await openWindow(page, "popup", theme)
-    await expect(page.getByRole("option").first()).toBeVisible()
-    await page.keyboard.press("ArrowDown")
+    await expect(page.getByRole("option").first()).toHaveAccessibleName(/^Root cause first/)
     await page.keyboard.press("ArrowRight")
     await expect(page.getByRole("note", { name: "Preview" })).toContainText("TypeError")
   },
   // A few letters: titles, tags and text, best first
   "popup-search": async (page, theme) => {
     await openWindow(page, "popup", theme)
-    await page.getByRole("combobox", { name: "Search prompts" }).fill("rev")
-    await expect(page.getByRole("option").first()).toHaveAccessibleName(/Review against our conventions/)
+    await page.getByRole("combobox", { name: "Search prompts" }).fill("plan")
+    await expect(page.getByRole("option").first()).toHaveAccessibleName(/^Plan first/)
   },
   // A prompt with a {field}: the form, and what will be pasted
   "popup-form": async (page, theme) => {
     await openWindow(page, "popup", theme)
-    await page.getByRole("combobox", { name: "Search prompts" }).fill("three ways")
-    await expect(page.getByRole("option").first()).toHaveAccessibleName(/Three ways, pick one/)
+    await page.getByRole("combobox", { name: "Search prompts" }).fill("goals")
+    await expect(page.getByRole("option").first()).toHaveAccessibleName(/^Let's work on these goals/)
     await page.keyboard.press("Enter")
-    await page.keyboard.type("cache the product list")
+    await page.keyboard.type("Tidy up the settings page")
     await expect(page.getByText("Will paste")).toBeVisible()
   },
   // The pack Claude Code wrote for the team-pack post, alone in the popup (site/posts/claude-code-writes-your-pack/pack.json, offered for download beside the post)
@@ -110,14 +110,14 @@ const SHOTS: Record<string, (page: Page, theme: Theme) => Promise<void>> = {
   },
   // A pack's prompts as cards, the clipboard and saved values filled in
   "manager-overview": async (page, theme) => {
-    await acmeShop(page, theme)
+    await starterPack(page, theme)
   },
-  // One prompt: text, tags, fields and a saved config value
+  // One prompt: text, tags and the fill-in field it asks for
   "manager-editor": async (page, theme) => {
-    await acmeShop(page, theme)
-    await tree(page).getByRole("treeitem", { name: /^Trace this checkout failure/ }).click()
-    await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Trace this checkout failure")
-    // The placeholders the text holds, the saved config value among them
+    await starterPack(page, theme)
+    await tree(page).getByRole("treeitem", { name: /^Let's work on these goals/ }).click()
+    await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Let's work on these goals")
+    // The placeholders the text holds
     await expect(page.getByText("Placeholders")).toBeVisible()
   },
   // Generate: the reply reviewed prompt by prompt before anything is added
@@ -162,7 +162,7 @@ for (const theme of THEMES) {
 // in the dark theme, composed from two fresh captures so it never waits on
 // the files above
 test("og card", async ({ page, browser }) => {
-  await acmeShop(page, "dark")
+  await starterPack(page, "dark")
   await settle(page)
   const manager = await page.screenshot({ animations: "disabled", caret: "hide" })
   const popupPage = await browser.newPage({ deviceScaleFactor: 2 })

@@ -308,10 +308,13 @@ built-in or a field name the rest of your library already uses.
 
 Everything lives in `%APPDATA%\io.github.bekalpaslan.promptline\` as plain JSON — snippets,
 packs, and preferences. Pack format docs: [`packs/TEMPLATE.md`](packs/TEMPLATE.md).
-A fresh install starts with the Starter pack alone, compiled in from
-[`packs/starter.json`](packs/starter.json): nine short everyday lines for
-steering an assistant (*Go ahead*, *Plan first*, *I didn't understand*
-with your clipboard in it, …); the other curated packs in
+A fresh install starts with two packs, compiled in. The Starter pack, from
+[`packs/starter.json`](packs/starter.json): fourteen short everyday lines
+for steering an assistant (*Go ahead*, *Plan first*, *I didn't understand*
+with your clipboard in it, …), and the Claude Code pack beside it,
+[`packs/claude-code.json`](packs/claude-code.json), six commands (`claude`,
+`/clear`, `/compact`, …) to delete in one go if you don't use it; the
+other curated packs in
 [`packs/`](packs/) (Everyday, Session Flow) are files to bring in through
 Settings → Backup and import → Import… → From file…. Older data formats
 migrate automatically, and a library from a release before 0.2.9 (which kept it under
