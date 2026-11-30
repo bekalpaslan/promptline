@@ -42,6 +42,7 @@ export const PALETTES = [
   { id: "indigo", file: path.join(root, "design", "indigo.tokens.json"), prefix: "indigo " },
   { id: "clay", file: path.join(root, "design", "clay.tokens.json"), prefix: "clay " },
   { id: "graphite", file: path.join(root, "design", "graphite.tokens.json"), prefix: "graphite " },
+  { id: "plum", file: path.join(root, "design", "plum.tokens.json"), prefix: "plum " },
 ]
 
 /** Artifact token name → the CSS custom properties it feeds (shadcn's names
