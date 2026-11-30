@@ -28,15 +28,12 @@ gesture many times a day, on Windows, into a window that takes a paste.
    the repo sees them. **Why now:** nothing a user does with Promptline is
    visible to anyone else, and this is the one item that changes that, so
    it overturns "reputation before features" (2026-09-28) for this item
-   alone. **Decision:** before or after the round. Pick: before, since
-   each community hears the round once and the people it brings should be
-   able to pass the tool on; the round then waits for the release that
-   carries this.
-5. **The Windows-only round**: r/ClaudeAI, r/ChatGPTCoding, the Claude Code
-   Discord, each with the GIF and honest about "Windows for now". Show HN
-   waits for the port. Begun 2026-11-13 with r/ChatGPTCoding, ahead of
-   item 4; r/ClaudeAI and the Discord still wait for the release that
-   carries the linked pack file.
+   alone. **Decision:** before or after the round. Pick was before, but
+   the round went out without it (item 5), so the item now stands on its
+   own and waits on the maintainer's call.
+5. ~~**The Windows-only round**~~ done: r/ClaudeAI (about 2026-11-08) and
+   r/ChatGPTCoding (2026-11-13), ahead of item 4. The Claude Code Discord
+   was dropped on 2026-11-21. Show HN waits for the port.
 6. **Later, undated: the macOS port** on its own branch (it takes the Tauri
    2.12 / wry 0.57 / tao 0.37 jump and the `@tauri-apps` 2.12 packages
    together; the ungated `hwnd()` calls in `paste.rs`'s `on_hotkey` and
