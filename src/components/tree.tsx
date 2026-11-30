@@ -82,10 +82,10 @@ export const TREE_SELECTED = "aria-selected:bg-band not-aria-selected:hover:bg-h
 // further in, on the text, never on the box. A row's or header's box
 // spans the pack's width, so the hover grey, the drop highlight and the
 // right-edge column (counts, keys, pins) stay edge to edge; what moves is
-// where its chevron or title starts: a pack's slot flush at the box's
-// edge (its chevron 4 px in, centred in the slot) and its name at 24,
-// the pack's own rows and a group's slot at 24, a group's name and its
-// rows at 48. So a group's rows sit under the group's name, the pack's
+// where its chevron or title starts: a pack's chevron on the box's edge
+// (the edge the search box and New share above the tree) and its name at
+// 17, the pack's own rows and a group's chevron at 17, a group's name and
+// its rows at 34. So a group's rows sit under the group's name, the pack's
 // own under the pack's, and a title says its level by where it stands
 // even when the header above has scrolled away. The children's run
 // (TreeChildren) sets the inset for everything in it as `--tree-indent`;
@@ -100,21 +100,26 @@ export const TREE_SELECTED = "aria-selected:bg-band not-aria-selected:hover:bg-h
 // every title stood on the chevron column and the levels differed by
 // weight and ink alone; the critique of 2026-10-16 found a group's
 // prompts indistinguishable from the pack's own once the group's header
-// had scrolled off, and the user chose the full step.
-const INDENT_PACK_CHILDREN = "[--tree-indent:1.5rem]"
-const INDENT_GROUP_CHILDREN = "[--tree-indent:3rem]"
+// had scrolled off, and the user chose the full step. The step was 24 px,
+// the chevron centred in its slot with its ink 7 px in, until 2026-11-30,
+// when the user had the chevrons moved onto the edge the search box and
+// New share: the band between them read as the tree being indented
+// against the controls above it.
+const INDENT_PACK_CHILDREN = "[--tree-indent:1.0625rem]"
+const INDENT_GROUP_CHILDREN = "[--tree-indent:2.125rem]"
 const INDENT = "pl-[var(--tree-indent,0px)] pr-0"
 
 // The glyph slot a header's chevron (or the pin and search glyphs on the
-// popup's Pinned and Results headers) sits in: 24 px wide and the row's
-// 20 px line tall (so a header keeps its height), the 16 px glyph
-// centred, so the next level's text starts one slot in. The
-// header's 4 px gap would push the name to 28; the slot's negative
-// margin folds that gap under itself, so the name starts at the slot's
-// edge and the 24 px step holds. The sidebar's fold button is the slot
-// itself (its hover fill is the slot); the popup wraps its glyph in a
-// span with it.
-export const TREE_GLYPH = "-mr-1 flex h-5 w-6 shrink-0 items-center justify-center"
+// popup's Pinned and Results headers) sits in: 20 px wide and the row's
+// 20 px line tall (so a header keeps its height), the 16 px glyph at its
+// start, and the slot pulled 3 px out past the box's edge, the open
+// chevron's own margin inside its 16 px box, so the chevron's ink stands
+// on the edge. The header's 4 px gap would push the name to 21; the slot's
+// right margin folds that gap under itself, so the name starts where the
+// slot ends, at 17, and the next level's text steps the same 17 px. The
+// sidebar's fold button is the slot itself (its hover fill is the slot,
+// 3 px over the edge); the popup wraps its glyph in a span with it.
+export const TREE_GLYPH = "-ml-[0.1875rem] -mr-1 flex h-5 w-5 shrink-0 items-center justify-start"
 
 // The header row's layout and type; the element and its fill are the
 // caller's. A pack header is 28 px and starts at the box's edge; a

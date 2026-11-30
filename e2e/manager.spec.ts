@@ -219,14 +219,15 @@ test("the sidebar's rows are the popup's compact rows, and packs sit a row's gap
   expect(next!.y - (everyday!.y + everyday!.height)).toBeCloseTo(2, 0)
 })
 
-test("each level steps one 24 px glyph slot in on the text, the box stays the pack's width, and a group sits in the run like a row", async ({ page }) => {
+test("each level steps 17 px in on the text from a chevron on the box's edge, the box stays the pack's width, and a group sits in the run like a row", async ({ page }) => {
   // The critique of 2026-10-16: a group's prompts and the pack's own were
   // one edge, so once the group's header scrolled off nothing told them
   // apart. Now a pack's rows and its groups' chevron slots stand on the
   // pack's name column and a group's rows on the group's name column,
-  // one 24 px slot per level (the dicehub kit's step, 2026-10-22; 20 px,
-  // the chevron and its gap, from 2026-10-16); the boxes do not move, so
-  // the hover and the right-edge column stay edge to edge
+  // 17 px per level since 2026-11-30, when the chevrons moved onto the
+  // edge the search box and New share (24 px, the dicehub kit's step, from
+  // 2026-10-22; 20 px from 2026-10-16); the boxes do not move, so the
+  // hover and the right-edge column stay edge to edge
   const section = tree(page).locator("[data-pack='Mock Groups']")
   const pack = section.getByRole("treeitem", { name: "Mock Groups, 4 prompts" })
   const loose = promptRow(page, "Loose prompt")
@@ -234,19 +235,22 @@ test("each level steps one 24 px glyph slot in on the text, the box stays the pa
   // Everyday has an "Explain this error" too
   const grouped = section.getByRole("treeitem", { name: /^Explain this error/ })
   const textLeft = (l: typeof pack) => l.locator("bdi").first().evaluate((e) => e.getBoundingClientRect().left)
-  // The slot is the fold button; its glyph sits centred, 4 px into it
+  // The slot is the fold button, pulled 3 px out past its box's edge so
+  // the chevron's ink, at the start of the slot, stands on that edge
   const slotLeft = (l: typeof pack) => l.locator("button").first().evaluate((e) => e.getBoundingClientRect().left)
   const packName = await textLeft(pack)
   expect((await textLeft(loose)) - packName).toBeCloseTo(0, 0)
-  expect((await slotLeft(group)) - packName).toBeCloseTo(0, 0)
-  expect((await textLeft(group)) - packName).toBeCloseTo(24, 0)
-  expect((await textLeft(grouped)) - packName).toBeCloseTo(24, 0)
-  // The pack's own slot stands flush at the box's edge, its name one
-  // slot in at 24 (the slot stood at a 4 px side padding for a day on
-  // 2026-10-22, and the chevron 8 px in before)
+  expect((await slotLeft(group)) - packName).toBeCloseTo(-3, 0)
+  expect((await textLeft(group)) - packName).toBeCloseTo(17, 0)
+  expect((await textLeft(grouped)) - packName).toBeCloseTo(17, 0)
+  // The pack's own slot starts 3 px out, its chevron's ink on the box's
+  // edge and its name at 17 (the slot stood flush at the edge with the
+  // chevron centred, ink 7 px in, until 2026-11-30)
   const packBox = (await pack.boundingBox())!
-  expect((await slotLeft(pack)) - packBox.x).toBeCloseTo(0, 0)
-  expect(packName - packBox.x).toBeCloseTo(24, 0)
+  expect((await slotLeft(pack)) - packBox.x).toBeCloseTo(-3, 0)
+  expect(packName - packBox.x).toBeCloseTo(17, 0)
+  const ink = await pack.locator("button svg path").first().evaluate((e) => e.getBoundingClientRect().left)
+  expect(Math.abs(ink - packBox.x)).toBeLessThan(1.5)
   const boxes = await Promise.all([pack, loose, group, grouped].map((l) => l.boundingBox()))
   for (const b of boxes.slice(1)) {
     expect(b!.x).toBeCloseTo(boxes[0]!.x, 0)

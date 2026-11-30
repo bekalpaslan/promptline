@@ -40,9 +40,9 @@ test("one 8 px inset: the strips share the search box's edges and their content 
   // the exception since 2026-10-22: its rows carry no side padding, as
   // the dicehub kit's tree has none (the user's call, after 4 px for a
   // day and 8 from 2026-10-16, when the chevron stood on the icon
-  // column), so a pack's chevron sits 4 px in, centred in its 24 px slot
-  // at the edge, and a row's title at 24, one slot in, on its header's
-  // name column. The
+  // column), and since 2026-11-30 a pack's chevron's ink stands on the
+  // edge itself (its 16 px box 3 px out) and a row's title at 17, on its
+  // header's name column. The
   // hint bar is the sidebar's foot, so its first key starts on the strips'
   // edge itself, as the sidebar's legend does under its filter
   const starts = await Promise.all([
@@ -50,9 +50,12 @@ test("one 8 px inset: the strips share the search box's edges and their content 
     x(clipLine(page).locator("xpath=..").locator("svg").first()),
   ])
   for (const s of starts) expect(Math.abs(s - (boxRect!.x + 8))).toBeLessThan(0.6)
-  expect(Math.abs((await x(page.locator("button", { hasText: "Everyday" }).first().locator("svg").first())) - (boxRect!.x + 4))).toBeLessThan(0.6)
+  const chevron = page.locator("button", { hasText: "Everyday" }).first().locator("svg").first()
+  expect(Math.abs((await x(chevron)) - (boxRect!.x - 3))).toBeLessThan(0.6)
+  const ink = await chevron.locator("path").first().evaluate((e) => e.getBoundingClientRect().left)
+  expect(Math.abs(ink - boxRect!.x)).toBeLessThan(1.5)
   expect(Math.abs((await x(page.getByText("paste", { exact: true }).locator("xpath=..").locator("kbd").first())) - boxRect!.x)).toBeLessThan(0.6)
-  expect(Math.abs((await x(row.locator("bdi").first())) - (rowRect!.x + 24))).toBeLessThan(0.6)
+  expect(Math.abs((await x(row.locator("bdi").first())) - (rowRect!.x + 17))).toBeLessThan(0.6)
   // The fill-in form: fields and the button are boxes, edge to edge; the
   // title and the labels are text, 8 px in
   await search(page).fill("Bisect a regression")
@@ -95,12 +98,12 @@ test("a row is one pill, the slot key on the title line, and no button inside th
   await expect(row.locator("kbd")).toHaveText(["3"])
   // A title starts on its level's column: a pack's own rows (and the
   // Pinned rows, under a pack-level header) on the pack's name column, a
-  // group's rows one 24 px glyph slot further (the sidebar's tree,
-  // 2026-10-16, the slot since 2026-10-22; every title stood on one edge
-  // from 2026-10-10)
+  // group's rows 17 px further (the sidebar's tree, 2026-10-16; 24 px from
+  // 2026-10-22 until the chevrons moved onto the edge, 2026-11-30; every
+  // title stood on one edge from 2026-10-10)
   const edges = await page.getByRole("option").evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.querySelector("bdi")!.getBoundingClientRect().left)))].sort((a, b) => a - b))
   expect(edges).toHaveLength(2)
-  expect(edges[1] - edges[0]).toBeCloseTo(24, 0)
+  expect(edges[1] - edges[0]).toBeCloseTo(17, 0)
   const [keyBox, rowBox] = await Promise.all([key.boundingBox(), row.boundingBox()])
   expect(keyBox!.y + keyBox!.height).toBeLessThan(rowBox!.y + rowBox!.height / 2 + 2)
   // A listbox option holds no button: the tag pill is text the row acts on
@@ -174,14 +177,14 @@ test("pack and group headers are the sidebar's tree: a chevron each under the ot
   expect(await wrap(pack)).toBe(shell)
   await pack.click()
   await expect(pack).toHaveAttribute("aria-expanded", "true")
-  // Under the pack's header each level steps one glyph slot (24 px since
-  // 2026-10-22, the dicehub kit's; a 20 px column from 2026-10-16) in on
+  // Under the pack's header each level steps 17 px (since 2026-11-30;
+  // 24 px, the dicehub kit's, from 2026-10-22; 20 px from 2026-10-16) in on
   // the text: the group's slot stands on the pack's name column, and the
   // group's rows on the group's name column, as in the sidebar; no guide
   // line (gone 2026-10-10)
   const groupRow = page.getByRole("group", { name: "Stuck", exact: true }).getByRole("option").first()
   const chevron = (l: typeof pack) => l.locator("svg").first().evaluate((e) => e.getBoundingClientRect().left)
-  expect((await chevron(group)) - (await chevron(pack))).toBeCloseTo(24, 0)
+  expect((await chevron(group)) - (await chevron(pack))).toBeCloseTo(17, 0)
   expect((await left(groupRow)) - (await left(group))).toBeCloseTo(0, 0)
   const name = (l: typeof pack) => l.locator("bdi").first().evaluate((e) => e.getBoundingClientRect().left)
   expect((await name(groupRow)) - (await name(group))).toBeCloseTo(0, 0)
@@ -1546,12 +1549,13 @@ test("headers: pack 14/600 and group 14/500 as the sidebar's, a step above the t
   await page.mouse.move(1, 1)
 })
 
-test("each level's titles stand one 24 px glyph slot past the level above, as the sidebar's do", async ({ page }) => {
-  // A pack's own rows and its groups' chevron slots stand on the pack's
-  // name column, 24 px past its own slot; a group's rows on the group's
-  // name column, 24 px further (tree.tsx; the slot since 2026-10-22, a
-  // 20 px column from 2026-10-16). Every title stood on the chevron
-  // column from 2026-10-10, and on the name column before
+test("each level's titles stand 17 px past the level above, as the sidebar's do", async ({ page }) => {
+  // A pack's own rows stand on the pack's name column, 20 px past its
+  // slot (which starts 3 px out, so the chevron's ink is on the edge), and
+  // its groups' slots 17 px past its own; a group's rows on the group's
+  // name column, 17 px further (tree.tsx, 2026-11-30; a 24 px slot from
+  // 2026-10-22, a 20 px column from 2026-10-16). Every title stood on the
+  // chevron column from 2026-10-10, and on the name column before
   const left = async (l: ReturnType<typeof rows>) => (await l.boundingBox())!.x
   // Mock Groups has a row outside any group; Stuck is a group in Everyday
   const pack = page.locator("button[aria-expanded]", { hasText: "Mock Groups" }).first()
@@ -1560,9 +1564,9 @@ test("each level's titles stand one 24 px glyph slot past the level above, as th
   const packRow = page.getByRole("option", { name: "Loose prompt", exact: true }).locator("bdi").first()
   const groupRow = stuck.getByRole("option").first().locator("bdi").first()
   const slot = (l: typeof pack) => left(l.locator("svg").first().locator("xpath=.."))
-  expect((await left(packRow)) - (await slot(pack))).toBeCloseTo(24, 0)
-  expect((await slot(group)) - (await slot(pack))).toBeCloseTo(24, 0)
-  expect((await left(groupRow)) - (await left(packRow))).toBeCloseTo(24, 0)
+  expect((await left(packRow)) - (await slot(pack))).toBeCloseTo(20, 0)
+  expect((await slot(group)) - (await slot(pack))).toBeCloseTo(17, 0)
+  expect((await left(groupRow)) - (await left(packRow))).toBeCloseTo(17, 0)
   expect((await left(pack.locator("bdi"))) - (await left(packRow))).toBeCloseTo(0, 0)
   expect((await left(group.locator("bdi"))) - (await left(groupRow))).toBeCloseTo(0, 0)
 })
@@ -1611,8 +1615,8 @@ test("a coloured pack's header carries its swatch in the popup too, and the rest
   await expect(header.locator("[data-swatch]")).toBeVisible()
   await expect(page.locator("[data-swatch]")).toHaveCount(1)
   // The dot sits before the count and the name keeps its column: a coloured
-  // pack's rows still stand 24 px past its chevron slot
+  // pack's rows still stand 20 px past its chevron slot
   const packRow = page.getByRole("option", { name: "Loose prompt", exact: true }).locator("bdi").first()
   const slot = header.locator("svg").first().locator("xpath=..")
-  expect((await packRow.boundingBox())!.x - (await slot.boundingBox())!.x).toBeCloseTo(24, 0)
+  expect((await packRow.boundingBox())!.x - (await slot.boundingBox())!.x).toBeCloseTo(20, 0)
 })
