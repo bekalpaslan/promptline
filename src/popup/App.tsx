@@ -132,13 +132,6 @@ export function App() {
   // summon inside that window cancels it: a hotkey press right after a
   // Ctrl+Enter used to have the new popup hidden under the user (L22)
   const copyHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // What the last pick put on the clipboard, as Rust writes it ({clipboard}
-  // expanded from what the clipboard held then). The prompt stays on the
-  // clipboard after a paste on purpose (BEHAVIOR.md), so the next summon
-  // can say the clipboard holds a prompt, not an error: firing two
-  // {clipboard} prompts in a row wraps the first's output, and nothing
-  // used to say so.
-  const lastSent = useRef<{ text: string; verb: "pasted" | "copied" } | null>(null)
 
   // Ranking is a pure core function (tested); this only memoizes it
   const filtered = useMemo<Entry[]>(() => C.rankSnippets(query, snippets), [snippets, query])
@@ -414,11 +407,6 @@ export function App() {
       setPicked(null)
       return
     }
-    // The clipboard now holds this, expanded the way Rust expands it
-    lastSent.current = {
-      text: text.split("{clipboard}").join(clip),
-      verb: !paste || result === "copied" ? "copied" : "pasted",
-    }
     if (keepOpenRef.current) {
       // Kept open: Rust left the popup up and handed the focus to the
       // target. Say what landed, let the next pick through once the paste
@@ -452,7 +440,7 @@ export function App() {
         void invoke("hide_popup")
       }, 600)
     }
-  }, [fail, setPicked, clip, refreshClip])
+  }, [fail, setPicked, refreshClip])
 
   const toggleKeepOpen = useCallback(() => {
     void invoke<boolean>("set_keep_open", { on: !keepOpenRef.current })
@@ -650,11 +638,9 @@ export function App() {
     // Paste and Copy say what the bar said: this row sends a hole
     const d = derived.get(panelFor.id)
     const hole = !!d && rowIcon(panelFor, d, clipEmpty, false) === "clipboard-empty"
-    // The same warning as the hint bar's, for the same rows
-    const wraps = !!d && !clipEmpty && lastSent.current?.text === clip && rowIcon(panelFor, d, true, false) === "clipboard-empty"
     return [
-      { label: (panelFor.autoEnter ? (hole ? "Enter without clipboard" : wraps ? "Enter, wraps last prompt" : "Paste and enter") : hole ? "Paste without clipboard" : wraps ? "Paste, wraps last prompt" : "Paste"), run: () => pick(panelFor, true) },
-      { label: hole ? "Copy without clipboard" : wraps ? "Copy, wraps last prompt" : "Copy only", run: () => pick(panelFor, false) },
+      { label: (panelFor.autoEnter ? (hole ? "Enter without clipboard" : "Paste and enter") : hole ? "Paste without clipboard" : "Paste"), run: () => pick(panelFor, true) },
+      { label: hole ? "Copy without clipboard" : "Copy only", run: () => pick(panelFor, false) },
       { label: panelFor.pinned ? "Unpin" : "Pin", run: () => void togglePin(panelFor) },
       { label: "Edit in manager", run: () => void invoke("edit_in_manager", { id: panelFor.id }) },
       {
@@ -673,7 +659,7 @@ export function App() {
         },
       },
     ]
-  }, [panelFor, deleteArmed, pick, togglePin, deleteSnippet, derived, clipEmpty, clip])
+  }, [panelFor, deleteArmed, pick, togglePin, deleteSnippet, derived, clipEmpty])
 
   const reload = useCallback(async () => {
     applyPrefs()
@@ -1142,10 +1128,9 @@ export function App() {
       } else if (e.key === "Enter") {
         e.preventDefault()
         // The prompt that failed to paste is on the clipboard. Enter here
-        // used to send the row again, into the same window, and a
-        // {clipboard} row would wrap the prompt in itself. The recovery is
-        // Ctrl+V in the target; Enter, like Esc, only clears the message,
-        // and the next Enter picks as usual.
+        // used to send the row again, into the same window that just
+        // refused it. The recovery is Ctrl+V in the target; Enter, like
+        // Esc, only clears the message, and the next Enter picks as usual.
         if (notice?.recover) setNotice(null)
         else if (visible[sel]) pick(visible[sel].s, !e.ctrlKey)
       }
@@ -1266,15 +1251,11 @@ export function App() {
   const selEntry = visible[sel]
   const selDerived = selEntry ? derived.get(selEntry.s.id) : undefined
   const selHole = !!selEntry && !!selDerived && rowIcon(selEntry.s, selDerived, clipEmpty, false) === "clipboard-empty"
-  // The other two things Enter can send that are not what the row promises,
-  // said the same way, in Warn on the Enter hint (critique popup 4):
-  // the clipboard is the prompt this popup sent last and the selected row
-  // would wrap it (the same rows that hollow their icon on an empty
-  // clipboard: a fill-in row shows the clipboard in its form first)…
-  const selSelfWrap =
-    !clipEmpty && lastSent.current?.text === clip &&
-    !!selEntry && !!selDerived && rowIcon(selEntry.s, selDerived, true, false) === "clipboard-empty"
-  // …and a form whose Enter sends now, with fields still empty
+  // The other thing Enter can send that is not what the row promises, said
+  // the same way, in Warn on the Enter hint (critique popup 4): a form whose
+  // Enter sends now, with fields still empty. (A {clipboard} row wrapping
+  // the prompt pasted last was the third; Rust now answers a retry with
+  // what that paste replaced, `paste::effective_clipboard`.)
   const formEmpty = form ? form.fields.filter((f) => !(formValues[f] ?? "").trim()).length : 0
   const formSends = !!form && C.nextEmptyField(form.fields, formValues, formFocus) === -1
   const formVerb = form?.paste ? (form.snippet.autoEnter ? "paste and enter" : "paste") : "copy"
@@ -1295,7 +1276,6 @@ export function App() {
       headFolded={headFolded}
       empty={!visible.length}
       selHole={selHole}
-      selSelfWrap={selSelfWrap}
       selSends={selSends}
       keyCard={keyCard}
       previewScrolls={previewScrolls}
@@ -1336,10 +1316,10 @@ export function App() {
     // they don't: they paste the prompt, with nothing where the clipboard
     // goes; and at 35 characters it was cut short at the default width.
     if (clipEmpty) return { label: "Clipboard is empty", detail: anyUsesClip ? "— prompts paste without it" : null, warn: anyUsesClip, text: null }
-    const last = lastSent.current
-    const label = last && last.text === clip ? (last.verb === "pasted" ? "Last pasted prompt" : "Last copied prompt") : "Clipboard"
-    // In Warn while the selected row would wrap that prompt in itself
-    return { label, detail: null, warn: selSelfWrap, text: C.clipboardPreview(clip) }
+    // What `{clipboard}` takes: after a paste Rust answers with what the
+    // paste replaced while its prompt is still there, so this is what the
+    // user copied, not the prompt the popup sent
+    return { label: "Clipboard", detail: null, warn: false, text: C.clipboardPreview(clip) }
   })()
 
   // What a screen reader hears when the state changes (UM14)
@@ -1643,7 +1623,7 @@ export function App() {
       {/* The clipboard, as the expandable panel the packs fold open with
           (components/panel.tsx). Its head is a line like a pack header:
           the clipboard icon in the glyph column, what the clipboard is
-          ("Clipboard", "Last pasted prompt", "Clipboard is empty — …"),
+          ("Clipboard", "Clipboard is empty — …"),
           then a single line's text in mono with the chevron that drops the
           whole clipboard down, or, for two lines or more, the line count,
           and at the right the key that saves it as a prompt (Ctrl N; it

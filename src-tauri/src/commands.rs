@@ -649,11 +649,14 @@ pub(crate) fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String>
     })
 }
 
+/// The clipboard as `{clipboard}` will see it: while it still holds the
+/// prompt the last paste left there, what that paste replaced
+/// (`paste::effective_clipboard`), so the popup's strip and the manager's
+/// Copy show and use what the paste would.
 #[tauri::command]
-pub(crate) fn get_clipboard_text() -> String {
-    arboard::Clipboard::new()
-        .ok()
-        .and_then(|mut c| c.get_text().ok())
+pub(crate) fn get_clipboard_text(state: State<AppState>) -> String {
+    crate::paste::effective_clipboard(&state)
+        .0
         .unwrap_or_default()
 }
 
@@ -662,9 +665,9 @@ pub(crate) fn get_clipboard_text() -> String {
 /// written with the same marks then (`marks_carried_into`), and plainly
 /// otherwise.
 #[tauri::command]
-pub(crate) fn set_clipboard_text(text: String) -> Result<(), String> {
+pub(crate) fn set_clipboard_text(state: State<AppState>, text: String) -> Result<(), String> {
     let mut c = arboard::Clipboard::new().map_err(|e| e.to_string())?;
-    let marks = crate::paste::marks_carried_into(&text);
+    let marks = crate::paste::marks_carried_into(&state, &text);
     crate::paste::set_text_marked(&mut c, text, marks).map_err(|e| e.to_string())
 }
 

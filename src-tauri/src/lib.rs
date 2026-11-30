@@ -87,6 +87,10 @@ pub(crate) struct AppState {
     // Set while a thread is building the manager, so a second click in the
     // fraction of a second that takes doesn't build a second one
     pub(crate) manager_building: AtomicBool,
+    // What the last paste wrote over the clipboard, so a retry's
+    // `{clipboard}` reads what the user copied rather than the prompt the
+    // paste left there (`paste::effective_clipboard`). Memory only.
+    pub(crate) last_write: Mutex<Option<paste::LastWrite>>,
 }
 
 /// The manager's label. `tauri.conf.json` declares the window with

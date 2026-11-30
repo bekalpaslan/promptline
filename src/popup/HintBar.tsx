@@ -58,7 +58,6 @@ export function HintBar({
   headFolded,
   empty,
   selHole,
-  selSelfWrap,
   selSends,
   keyCard,
   previewScrolls,
@@ -86,8 +85,6 @@ export function HintBar({
   empty: boolean
   /** The selected row would paste a hole where the clipboard goes */
   selHole: boolean
-  /** The selected row would wrap the prompt pasted last */
-  selSelfWrap: boolean
   /** The selected row is set to Auto enter */
   selSends: boolean
   /** The preview card is open from the keyboard, and whether it holds more than fits */
@@ -169,17 +166,6 @@ export function HintBar({
     // preview below 500 px, so the bar stays one line at every width.
     <>
       <Hint k="↵" warn>{selSends ? "enter without clipboard" : "paste without clipboard"}</Hint>
-      <Hint k="Ctrl ↵" minor>copy</Hint>
-      <Hint k="Tab" wider>actions</Hint>
-      <Hint k="→" wider>preview</Hint>
-      <Hint k="Esc" tiny>{notice?.kind === "error" ? "dismiss" : "close"}</Hint>
-    </>
-  ) : selSelfWrap ? (
-    // The clipboard holds the prompt pasted last, and this row would paste
-    // it again inside itself. Rarely meant; said, not blocked, like the
-    // empty clipboard, and with the same room rules.
-    <>
-      <Hint k="↵" warn>{selSends ? "enter, wraps last prompt" : "paste, wraps last prompt"}</Hint>
       <Hint k="Ctrl ↵" minor>copy</Hint>
       <Hint k="Tab" wider>actions</Hint>
       <Hint k="→" wider>preview</Hint>
