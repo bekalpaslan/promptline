@@ -152,7 +152,7 @@ weight and ink alone had told the levels apart from 2026-10-10 to
 28 px and a group header 24, a row's height, so the pack keeps the
 taller row and a group is a quieter line among its rows (both were 28
 until 2026-10-16, one silhouette told apart by ink alone); each level steps
-one glyph slot (24 px) further in on the text (below), headers and rows
+17 px further in on the text (below), headers and rows
 carry no side padding so every count ends flush on the rows' right
 edge, and counts sit there in mono. A prompt row is 24 px, the row the popup draws in Compact
 density (`treeRowClass`): the sidebar's rows were 28 px until 2026-10-10,
@@ -163,12 +163,19 @@ Comfortable row is the same row with its excerpt line under the title,
 lower than the sidebar's, until 2026-10-10). A row's or header's box
 spans the pack's width, so the hover grey, the drop highlight and the
 right-edge column stay edge to edge; what steps is the text. A pack's
-chevron sits centred in a 24 px slot (`TREE_GLYPH`) flush at the box's
-edge, so the glyph stands 4 px in, and its name at 24; the pack's own
-rows and its groups' slots stand on the pack's name column, 24 px in; a
-group's name and its rows one slot further, at 48 (`--tree-indent`, set
-by the run of children, `TreeChildren`; in rem, so the UI scale carries
-it). The slot and the flush edge came on 2026-10-22, when the user set
+chevron stands on the box's edge, the edge the search box and New share
+above the tree: its 16 px glyph sits at the start of a 20 px slot
+(`TREE_GLYPH`) pulled 3 px out past the edge, the open chevron's own
+margin inside its box, and its name starts where the slot ends, at 17;
+the pack's own rows and its groups' chevrons stand on the pack's name
+column, 17 px in; a group's name and its rows 17 px further, at 34
+(`--tree-indent`, set by the run of children, `TreeChildren`; in rem, so
+the UI scale carries it). Until 2026-11-30 the slot was 24 px with the
+chevron centred in it, so the ink stood 7 px in and names stepped 24;
+the user had the chevrons moved onto the edge, because the band between
+the edge and the chevrons read as the tree being indented against the
+controls above it, and a chevron now touches the edge of its row's
+rounded fill. The slot and the flush edge came on 2026-10-22, when the user set
 the tree against the dicehub UI kit's and took its 24 px step and its
 rows with no side padding (4 px for a day first; from 2026-10-16 the
 step was a 20 px column, the chevron and its gap, at 8 px side padding,
@@ -193,7 +200,7 @@ titles past the names, which is why that layout went; the grip sits at
 the row's right now. Packs sit 2 px apart (`TreeSection`) and a group
 header 2 px off whatever is above it (`TreeGroup`), the rows' own gap:
 the rhythm is 2 / 2 / 2 for pack / group / row, one flat run that the
-24 px step alone divides, as in the dicehub kit's tree (2026-10-22, the
+17 px step alone divides (24 px from 2026-10-22 to 2026-11-30), as in the dicehub kit's tree (2026-10-22, the
 user's choice over the 16 / 8 / 2 of 2026-10-16, when packs sat 16 px
 apart to read as blocks among rows that tight and a group had 8 px of
 air so a pack's loose rows, its header and its rows were not one run).
@@ -779,8 +786,9 @@ the clipboard and the prompts.
 its content starts 8 px in: the search icon, the clipboard icon, the
 form's title and labels. The tree is the exception since 2026-10-22: its
 rows carry no side padding (*The tree tells its levels apart without
-colour*), so a pack's chevron sits 4 px in, centred in its slot at the
-edge, and a row's title 24 px in, one slot past it (8 and 28 from
+colour*), so a pack's chevron stands on the edge itself and a row's
+title 17 px in, on its header's name column (4 and 24 from 2026-10-22,
+the chevron centred in its slot, until 2026-11-30; 8 and 28 from
 2026-10-16, the chevron on the icon column, until the user took the
 dicehub kit's flush rows). The hint bar is the other exception since 2026-10-10:
 it is the sidebar's foot, edge to edge on the window, and its first key
@@ -862,7 +870,7 @@ seven prompts in the default window where eight fit at 44 and nine at
 the 40 px row of 2026-10-10 (twelve in Compact). The list is the sidebar's tree (`components/tree.tsx`, see
 *The tree tells its levels apart without colour* above): a pack's own
 rows and its groups' chevron slots stand on its name column, a group's
-rows on the group's name column, one 24 px slot further (the Pinned and
+rows on the group's name column, 17 px further (the Pinned and
 Results rows stand where a pack's own do, under their pack-level
 header, whose pin or search glyph sits in the slot a chevron would), a
 group header has the rows' 2 px above it, and the headers are the
