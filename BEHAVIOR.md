@@ -1527,7 +1527,11 @@ refusing a window, the autostart entry — was unobservable in the shipped
 binary. `tauri-plugin-log` writes `warn` and above to `promptline.log` in
 the data folder (one file, started over past 512 KB, local time; a debug
 build echoes it to stdout), and every `notify` lands there too. Paths and
-error text only, never prompt content. Registered in `setup` rather than
+error text only, never prompt content. A panic writes one line there
+before the app ends (`log_panics`): where it happened and on which
+thread, without the message, since a panic's message can quote the text
+it was handling (slicing a string prints the string). It used to end the
+app with nothing logged. Registered in `setup` rather than
 on the builder because the folder needs the app handle to locate; the
 webview never calls it, so it has no capability.
 

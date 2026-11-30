@@ -274,6 +274,33 @@ fn log_plugin<R: tauri::Runtime>(dir: PathBuf) -> tauri::plugin::TauriPlugin<R> 
         .build()
 }
 
+/// A panic used to end the app with nothing in the log, so a bug report
+/// carried no trace of it. The hook writes where it happened (file, line
+/// and thread) before the default hook runs; not the message, which can
+/// quote the text being handled (a slicing panic prints the string), and
+/// the log holds paths and error text only.
+fn log_panics() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log::error!(
+            "{}",
+            panic_line(info.location(), std::thread::current().name())
+        );
+        default_hook(info);
+    }));
+}
+
+fn panic_line(location: Option<&std::panic::Location<'_>>, thread: Option<&str>) -> String {
+    let at = location.map_or_else(
+        || "an unknown place".to_string(),
+        |l| format!("{}:{}:{}", l.file(), l.line(), l.column()),
+    );
+    format!(
+        "panicked at {at} on thread '{}' (message left out: it can quote prompt text)",
+        thread.unwrap_or("unnamed")
+    )
+}
+
 /// The tray icon's id, so `offer_update_in_tray` can find it again to swap
 /// in the "Update to X.Y.Z" item.
 const TRAY_ID: &str = "tray";
@@ -408,6 +435,7 @@ pub fn run() {
             if let Err(e) = handle.plugin(log_plugin(data_dir(handle))) {
                 eprintln!("[promptline] couldn't start the log file: {e}");
             }
+            log_panics();
 
             // Launched at login (the autostart entry passes --hidden): stay in
             // the tray, and build no manager until it is asked for. Any other
@@ -629,8 +657,23 @@ pub(crate) mod testing {
 
 #[cfg(test)]
 mod tests {
-    use super::{opening_script, Opening};
+    use super::{opening_script, panic_line, Opening};
     use crate::update::UpdateInfo;
+
+    #[test]
+    fn a_panic_is_logged_with_where_it_happened_and_none_of_its_message() {
+        // The hook itself is process-wide, so the test feeds the line what
+        // a panic hands it rather than panicking under the other tests
+        let here = std::panic::Location::caller();
+        let line = panic_line(Some(here), Some("paste"));
+        assert!(line.starts_with("panicked at src"), "{line}");
+        assert!(line.contains(&format!("lib.rs:{}:", here.line())), "{line}");
+        assert!(line.contains("thread 'paste'"), "{line}");
+        assert_eq!(
+            panic_line(None, None),
+            "panicked at an unknown place on thread 'unnamed' (message left out: it can quote prompt text)"
+        );
+    }
 
     #[test]
     fn a_manager_built_for_an_edit_or_the_offer_is_told_so_before_its_scripts_run() {
