@@ -147,18 +147,14 @@ domain renewal, with P2's Raycast fix alongside.
   case asserts the exact `open_url` call; SECURITY.md names both links and
   `bug_report.md` points at About for the version. Filing still needs a
   GitHub account.
-- **Hotkey collisions: Office and Visual Studio** (P9).
-  - **Now:** Ctrl+Alt+V is Paste Special in Excel and PowerPoint, and it
-    starts debugger chords in Visual Studio. The README and the Settings
-    help name only AltGr, JetBrains and Terminal.
-  - **The change:**
-    - a dated table in BEHAVIOR's hotkey passage, covering both
-      candidate defaults in each app (Ctrl+Alt+V still wins);
-    - a wider README bullet.
-  - **Decision:** add one clause to the Settings help, or keep the help
-    and narrow BEHAVIOR's rule that it names every known collision. The
-    checker picked narrowing.
-  - **Size:** hours.
+- ~~**Hotkey collisions: Office and Visual Studio**~~ (P9) done
+  2026-11-30 for 0.2.32: the README's limitations bullet names Paste
+  Special in Word, Excel and PowerPoint and Visual Studio's
+  `Ctrl+Alt+V, A` / `, L` debugger chords, and BEHAVIOR's hotkey passage
+  says so with the date. The rule was narrowed, the checker's pick: the
+  Settings help names only the AltGr `@`, the JetBrains refactoring and
+  Terminal's paste, and is no longer the complete list. The dated table
+  of both candidate defaults per app was not made.
 - **A gesture check before the feed goes live** (P10).
   - **Now:** the e2e suite stops at `invoke("paste_snippet")`. Nothing
     runs the built binary's hotkey, focus hand-back and paste before
@@ -207,10 +203,21 @@ domain renewal, with P2's Raycast fix alongside.
   - opening the popup at the target window rather than at the mouse;
   - drift in the docs agents read (PRODUCT.md, MARKETING's "No network
     code", dead SHAs);
-  - a retried paste wrapping the prompt in itself;
+  - ~~a retried paste wrapping the prompt in itself~~ done 2026-11-30 for
+    0.2.32: `paste::effective_clipboard` answers with what the last paste
+    replaced while its prompt is still on the clipboard, and the popup's
+    "wraps last prompt" warnings went;
   - a release-step check of the feed signature over the released bytes
     (overlaps P1);
-  - library writes off the UI thread, and a panic hook that logs.
+  - ~~a panic hook that logs~~ done 2026-11-30 for 0.2.32 (`log_panics`:
+    file, line and thread, no message);
+  - library writes off the UI thread, held back on 2026-11-30: sync
+    commands run one at a time on the main thread in the order the
+    webview sends them, and `#[tauri::command(async)]` would let two
+    intent-level writes (`update_snippet`, `patch_snippet`, …) take the
+    store lock out of order, with only `save_snippets` carrying a revision
+    check to catch it. Needs a per-window sequence or revision on every
+    write first, and a measured stall to justify it.
 
   Angles no agent took: accessibility of both windows, and recovering
   the library after a bad import.

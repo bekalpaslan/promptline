@@ -1990,10 +1990,15 @@ Variable* in JetBrains' default Windows keymap (Ctrl+Alt+M / F / P / N
 are Extract Method, Introduce Field, Introduce Parameter and Inline),
 which Promptline's system-wide registration takes from IntelliJ,
 PyCharm, WebStorm and Rider; nothing on the machine says whether the
-user has one, so that is no notice. Settings' help names the default's
-known collisions (the AltGr `@`, the JetBrains refactoring) and
-Ctrl+Shift+V's Terminal paste, so the recorded combination's collisions
-are in view where it is recorded.
+user has one, so that is no notice. It is also Paste Special in Word,
+Excel and PowerPoint, and the first key of Visual Studio's debugger-window
+chords (Ctrl+Alt+V, A for Autos; Ctrl+Alt+V, L for Locals), as checked on
+2026-11-30; the README's limitations bullet carries the full list.
+Settings' help names only the collisions that cost a character or an
+IDE refactoring (the AltGr `@`, the JetBrains refactoring) and
+Ctrl+Shift+V's Terminal paste, where the combination is recorded: a
+paragraph naming every program that binds Ctrl+Alt+V would stop being
+read, so the help is not the complete list.
 
 The decision fails toward "existing install", because the two mistakes
 are not equal: calling an existing install fresh moves its hotkey for

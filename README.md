@@ -164,8 +164,11 @@ the other side imports it from **Settings → Backup and import** (see
   two apart: while Promptline runs it takes the keystroke and no `@`
   appears. The manager says so at startup when one of your layouts is
   affected. `Ctrl+Alt+V` is also *Introduce Variable* in JetBrains IDEs
-  (IntelliJ, PyCharm, WebStorm, Rider), and Promptline takes it from them
-  too. Record another combination in **Settings** if you need either.
+  (IntelliJ, PyCharm, WebStorm, Rider), *Paste Special* in Word, Excel and
+  PowerPoint, and the first half of Visual Studio's debugger-window
+  shortcuts (`Ctrl+Alt+V, A` for Autos, `Ctrl+Alt+V, L` for Locals), and
+  Promptline takes it from all of them too. Record another combination in
+  **Settings** if you need any of these.
 
 **No telemetry. One update check, off in a click.** At startup and once a
 day Promptline fetches one small file, `https://promptline.cc/latest.json`,
