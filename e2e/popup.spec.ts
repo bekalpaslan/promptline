@@ -478,14 +478,15 @@ test("while a failed paste is showing, Enter only dismisses it, and the clipboar
   await search(page).fill("Loose prompt")
   await page.keyboard.press("Enter")
   await expect.poll(() => calls(page, "paste_snippet")).toHaveLength(1)
-  const [sent] = await calls(page, "paste_snippet")
-  // What Rust left on the clipboard: the prompt it could not paste
-  await setClipboard(page, String(sent.args!.text))
+  // The prompt it could not paste is on the clipboard, but Rust answers
+  // get_clipboard_text with what that paste replaced (effective_clipboard),
+  // which the mock, writing nothing, already holds
+  await setClipboard(page, "what the user copied")
   const reads = (await calls(page, "get_clipboard_text")).length
   await emit(page, "paste-failed", { message: "Couldn't paste into that window. The prompt is on your clipboard: press Ctrl+V there to paste it yourself." })
   await expect(page.getByRole("alert")).toBeVisible()
   await expect.poll(async () => (await calls(page, "get_clipboard_text")).length).toBeGreaterThan(reads)
-  await expect(clipLine(page)).toContainText("Last pasted prompt")
+  await expect(clipLine(page)).toContainText("what the user copied")
   // The bar leads with the recovery and no longer offers paste
   await expect(page.getByText("in the target", { exact: true })).toBeVisible()
   await expect(page.getByText("paste", { exact: true })).toHaveCount(0)
@@ -1152,44 +1153,30 @@ test("an empty clipboard hollows a pinned {clipboard} row and the hint bar says 
   await expect(hint).toBeHidden()
 })
 
-test("after a paste the line names the clipboard as the last pasted prompt, not as copied text", async ({ page }) => {
+test("after a paste the line still shows what was copied, and a retry warns of nothing", async ({ page }) => {
+  // Rust leaves the prompt on the clipboard but answers get_clipboard_text,
+  // and expands the next {clipboard}, with what the paste replaced, so a
+  // missed paste's retry wraps the copy again rather than the prompt
+  // (paste::effective_clipboard). The mock writes nothing, so its clipboard
+  // is that answer already.
+  const copied = "TypeError: cannot read properties of undefined (reading 'id')"
+  await setClipboard(page, copied)
   await search(page).fill("Root cause first")
   await page.keyboard.press("Enter")
-  const [call] = await (async () => {
-    await expect.poll(() => calls(page, "paste_snippet")).toHaveLength(1)
-    return calls(page, "paste_snippet")
-  })()
-  // Rust expands {clipboard} from the clipboard and writes the result back;
-  // the mock does neither, so stage what the real one leaves there
-  const sent = String((call.args as { text: string }).text)
-  const clip = "TypeError: cannot read properties of undefined (reading 'id')"
-  await setClipboard(page, sent.split("{clipboard}").join(clip))
+  await expect.poll(() => calls(page, "paste_snippet")).toHaveLength(1)
   await emit(page, "popup-shown")
-  await expect(clipLine(page)).toContainText("Last pasted prompt")
-  // Enter on a {clipboard} row would now paste that prompt inside itself:
-  // the label and the Enter hint say so in Warn, and Enter still pastes
+  await expect(clipLine(page)).toContainText("Clipboard")
+  await expect(clipLine(page)).toContainText(copied)
+  // The same row again: a plain paste, in the bar and in the action panel
   await search(page).fill("Root cause first")
-  const wraps = page.getByText("paste, wraps last prompt", { exact: true })
-  await expect(wraps).toBeVisible()
-  const label = clipLine(page).getByText("Last pasted prompt")
-  const ink = await page.getByText("close", { exact: true }).evaluate((e) => getComputedStyle(e).color)
-  expect(await label.evaluate((e) => getComputedStyle(e).color)).not.toBe(ink)
-  expect(await wraps.evaluate((e) => getComputedStyle(e).color)).toBe(await label.evaluate((e) => getComputedStyle(e).color))
-  // The action panel says the same on its two picks
-  await page.keyboard.press("Tab")
-  await expect(page.getByRole("menuitem", { name: /^Paste, wraps last prompt/ })).toBeVisible()
-  await expect(page.getByRole("menuitem", { name: /^Copy, wraps last prompt/ })).toBeVisible()
-  await page.keyboard.press("Escape")
-  // A row that does not use the clipboard is not warned about
-  await search(page).fill("Loose prompt")
-  await expect(wraps).toHaveCount(0)
   await expect(page.getByText("paste", { exact: true })).toBeVisible()
-  expect(await label.evaluate((e) => getComputedStyle(e).color)).toBe(ink)
-  // Anything else on the clipboard is just the clipboard again
-  await setClipboard(page, "something new")
-  await emit(page, "popup-shown")
-  await expect(clipLine(page)).not.toContainText("Last pasted prompt")
-  await expect(clipLine(page)).toContainText("something new")
+  await expect(page.getByText(/wraps last prompt/)).toHaveCount(0)
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("menuitem", { name: /^Paste/ })).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: /wraps/ })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Enter")
+  await expect.poll(() => calls(page, "paste_snippet")).toHaveLength(2)
 })
 
 test("a direction override on the clipboard is shown as ⟨RLO⟩ and reverses nothing after it", async ({ page }) => {

@@ -518,9 +518,24 @@ the keystroke immediately delivers it to whatever had focus a moment ago.
 target window has a focused text field, and nothing here can know whether it
 did. Restoring the previous clipboard — which is what this used to do — meant a
 missed paste left the user with nothing at all: no paste, and the prompt gone.
-Leaving it there makes a miss recoverable by pasting manually. The cost is that
-a `{clipboard}` template consumes its own source text, so firing two in a row
-expands the second from the first one's output.
+Leaving it there makes a miss recoverable by pasting manually.
+
+**A retry wraps the copy again, not the prompt.** Leaving the prompt there
+used to cost the natural retry: a paste that missed, then the hotkey again,
+expanded `{clipboard}` from the prompt itself and pasted it wrapped in
+itself (and any two `{clipboard}` prompts in a row nested the same way).
+`paste_snippet` now remembers what it wrote over, with Windows' clipboard
+change count taken right after the write (`paste::LastWrite`); while the
+clipboard still holds exactly that prompt at that count,
+`effective_clipboard` answers with what the paste replaced, and with that
+content's privacy marks, so a private copy stays private on the retry.
+Anything written since, by any program, even the same text copied by hand,
+moves the count and ends it, and the memory (which may hold a secret) is
+dropped then; it is never saved. The popup's clipboard line
+(`get_clipboard_text`) and the manager's Copy read the same answer, so all
+three agree on what `{clipboard}` is. The popup used to say it instead: a
+"Last pasted prompt" label and a Warn `paste, wraps last prompt` on the
+Enter hint, which told the user about the wrap but still pasted it.
 
 `send_ctrl_v` releases Shift, Alt and Ctrl before pressing Ctrl+V. The user may
 still be physically holding the hotkey's modifiers, and a stray Shift turns the
@@ -665,12 +680,10 @@ panel; two lines or more open its body, below), that it is empty ("Clipboard is 
 it": the fact in Warn while any prompt wraps the clipboard, and never
 truncated; the consequence after it gives way at the 320 px minimum; those
 rows carry the one tooltip and are described by the line for a
-screen reader), or that it holds the last prompt the popup
-pasted or copied ("Last pasted prompt", or "Last copied prompt" after a
-copy): the prompt stays on the clipboard
-after a paste on purpose, so without this a second summon showed the first
-prompt's output as if it were something the user had copied. The popup
-keeps what it last sent, expanded the way Rust expands it, and compares.
+screen reader). After a paste the prompt stays on the clipboard, but the
+line shows what the user copied before it, since that is what `{clipboard}`
+takes until something else is copied (*A retry wraps the copy again*,
+above); it used to name the prompt as "Last pasted prompt".
 Before the line, an empty clipboard was a native tooltip on the row, and a
 hole was found in the terminal.
 
@@ -710,12 +723,9 @@ nothing to save; it still answers with "Copy something first" in the strip.
 empty clipboard was the only one. A fill-in form whose Enter sends now
 with fields still empty reads `↵ paste with 1 field empty` (the button's
 words; `copy with…` in a form opened to copy), where it read a neutral `↵
-paste` over a button that counted the hole. And while the clipboard holds
-the prompt the popup sent last, a `{clipboard}` row with no form reads `↵
-paste, wraps last prompt`, with that "Last pasted prompt" (or "Last copied
-prompt") line in Warn too: Enter would paste that prompt inside itself, which is rarely
-meant and looked exactly like a normal paste. Both still paste at once,
-for the reason below. A form opened to copy heads its preview "Will copy",
+paste` over a button that counted the hole. It still pastes at once, for
+the reason below. (A third, `↵ paste, wraps last prompt`, went when a retry
+stopped wrapping the prompt in itself.) A form opened to copy heads its preview "Will copy",
 not "Will paste", and opening a form clears a passing remark such as "Copy
 something first" from the strip (an Undo offer and an error stay). In
 the narrowest bar there is (320 px at a 125% UI scale) a Warn hint stands
@@ -808,9 +818,8 @@ another. A hover card sits under its row (or above it), like the one →
 opens; hung from the pointer it covered the lower half of the row it
 describes. Its Copy button carries no key: `Ctrl ↵` copies the selected
 row, and the card printed that key over another row's prompt. The action
-panel words its two picks as the hint bar does ("Paste, wraps last
-prompt", "Copy, wraps last prompt") while the row would wrap the prompt
-pasted last. A hover used to set the
+panel words its two picks as the hint bar does ("Paste without clipboard",
+"Copy without clipboard") while the row would paste a hole. A hover used to set the
 selection too, so the pointer painted the selection tint (against
 `DESIGN.md`'s Pointer Grey Rule) and a trackpad brush after summon changed
 what Enter pasted. In the same spirit the search box's border takes the
@@ -1137,8 +1146,8 @@ paste slowly, a terminal collapsing it) and presses Enter. Only a paste
 enters: a copy, Ctrl+Enter, the manager-in-front fallback and a refused
 target never do. The popup says it before Enter does it: a ↵ mark beside
 the row's title, the row's accessible name ("…, auto enter"), the hint
-bar's `↵ paste and enter` (`enter without clipboard` and `enter, wraps
-last prompt` in Warn, where the paste would carry a hole or wrap itself),
+bar's `↵ paste and enter` (`enter without clipboard` in Warn, where the
+paste would carry a hole),
 the action panel's "Paste and enter", the form's "paste and enter", and
 "Pasted and entered …" in a kept-open popup. The longer Enter label, like
 Keep open's `Ctrl K kept open`, crowds the bar: while either shows, actions

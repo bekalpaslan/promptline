@@ -209,17 +209,19 @@ pub(crate) fn paste_snippet(
         platform::last_foreign_window(),
     );
     let mode = paste_mode(paste, prev_window);
-    // The marks are read only when the clipboard goes into the prompt: a
-    // prompt without the token carries none of it and is written plainly
+    // The marks are always read, so that what this write replaces can be
+    // remembered with them; a prompt without the token carries none of the
+    // clipboard and is written plainly (`marks_to_write`)
     let uses_clipboard = text.contains("{clipboard}");
-    let (prev_clipboard, marks) = read_clipboard(uses_clipboard);
+    let (prev_clipboard, source_marks) = effective_clipboard(&state);
     let inserted = if uses_clipboard {
         prev_clipboard.as_deref()
     } else {
         None
     };
-    let marks = marks_to_write(inserted, marks);
+    let marks = marks_to_write(inserted, source_marks);
     let text = expand_clipboard(&text, prev_clipboard.as_deref());
+    let sent = text.clone();
 
     // The clipboard is written *before* the popup is hidden: if the write
     // fails (another program holding the clipboard open), the error returns
@@ -229,6 +231,7 @@ pub(crate) fn paste_snippet(
     set_text_marked(&mut clipboard, text, marks)
         .map_err(|e| format!("Couldn't write to the clipboard: {e}"))?;
     drop(clipboard);
+    remember_write(&state, sent, prev_clipboard, source_marks);
 
     persist_popup_size(&app);
     // Released before the hide: hiding fires Focused(false), whose handler
@@ -311,6 +314,65 @@ pub(crate) fn paste_snippet(
     Ok(mode.tag().into())
 }
 
+/// What a paste wrote over the clipboard. The prompt stays on the clipboard
+/// afterwards (a missed paste is recovered with Ctrl+V), so without this the
+/// natural retry, the hotkey again, would expand `{clipboard}` from that
+/// prompt and wrap it in itself. While the clipboard still holds `sent`,
+/// `effective_clipboard` answers with `source` instead.
+#[derive(Debug, Clone)]
+pub(crate) struct LastWrite {
+    /// The text the paste wrote
+    sent: String,
+    /// Windows' clipboard change count right after that write
+    sequence: u32,
+    /// What the clipboard held before it, as `{clipboard}` saw it (itself
+    /// remembered, when the paste before it was also a retry)
+    source: Option<String>,
+    /// That content's privacy marks, so a private copy stays private when
+    /// a retry takes it in again
+    marks: ClipboardMarks,
+}
+
+/// The remembered write, when the clipboard still holds exactly what it
+/// wrote: the same change count and the same text. Anything written since,
+/// by anyone, moves the count. A count of 0 (no Windows clipboard) never
+/// matches.
+fn remembered<'a>(
+    last: Option<&'a LastWrite>,
+    sequence: u32,
+    current: Option<&str>,
+) -> Option<&'a LastWrite> {
+    last.filter(|l| sequence != 0 && l.sequence == sequence && current == Some(l.sent.as_str()))
+}
+
+/// Remember a write just made, counted after the clipboard was closed
+/// again: any later copy, even of the same text, moves the count and ends
+/// the memory.
+fn remember_write(state: &AppState, sent: String, source: Option<String>, marks: ClipboardMarks) {
+    *state.last_write.lock().unwrap() = Some(LastWrite {
+        sent,
+        sequence: platform::clipboard_sequence(),
+        source,
+        marks,
+    });
+}
+
+/// The clipboard as `{clipboard}` sees it, with its marks: what it holds, or,
+/// while it still holds the prompt the last paste left there, what that
+/// paste replaced. A memory that no longer matches is dropped, and any
+/// private text with it. The popup's clipboard strip, the manager's Copy and
+/// the paste all read it here, so the three agree.
+pub(crate) fn effective_clipboard(state: &AppState) -> (Option<String>, ClipboardMarks) {
+    let (text, marks) = read_clipboard(true);
+    let sequence = platform::clipboard_sequence();
+    let mut last = state.last_write.lock().unwrap();
+    if let Some(l) = remembered(last.as_ref(), sequence, text.as_deref()) {
+        return (l.source.clone(), l.marks);
+    }
+    *last = None;
+    (text, marks)
+}
+
 /// `{clipboard}` replaced by what the clipboard holds, in one pass: a
 /// clipboard that itself contains the token is pasted as text, never
 /// expanded again. An empty or unreadable clipboard leaves a hole, which is
@@ -376,14 +438,16 @@ fn marks_to_write(inserted: Option<&str>, marks: ClipboardMarks) -> ClipboardMar
 
 /// For text composed elsewhere: the manager's Copy expands `{clipboard}` in
 /// the webview and sends the result, so Rust can't see the token. It sees
-/// the clipboard about to be replaced, and when that is marked and the new
-/// text contains it, the new text is marked the same way. Unmarked, which
-/// is nearly always, it costs three format lookups and no text read.
-pub(crate) fn marks_carried_into(text: &str) -> ClipboardMarks {
+/// the clipboard about to be replaced (as `{clipboard}` saw it,
+/// `effective_clipboard`), and when that is marked and the new text
+/// contains it, the new text is marked the same way. Unmarked, which is
+/// nearly always, it costs three format lookups and no text read: a paste
+/// of private text left its prompt marked too, so the lookup still sees it.
+pub(crate) fn marks_carried_into(state: &AppState, text: &str) -> ClipboardMarks {
     if !platform::clipboard_marks().any() {
         return ClipboardMarks::default();
     }
-    let (clip, marks) = read_clipboard(true);
+    let (clip, marks) = effective_clipboard(state);
     marks_to_write(clip.as_deref().filter(|c| text.contains(c)), marks)
 }
 
@@ -598,6 +662,35 @@ pub(crate) fn show_popup(app: &AppHandle) {
 mod tests {
     use super::*;
 
+    /// Held by every test that writes the real clipboard, so they don't race
+    #[cfg(windows)]
+    static REAL_CLIPBOARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn write(sent: &str, sequence: u32, source: Option<&str>) -> LastWrite {
+        LastWrite {
+            sent: sent.into(),
+            sequence,
+            source: source.map(Into::into),
+            marks: ClipboardMarks::default(),
+        }
+    }
+
+    #[test]
+    fn a_retry_reads_what_the_paste_replaced_only_while_its_prompt_is_untouched() {
+        let last = write("explain: oops", 7, Some("oops"));
+        // The clipboard still holds the prompt: the source answers
+        assert!(remembered(Some(&last), 7, Some("explain: oops")).is_some());
+        // Anything written since moves the count, even the same text again
+        assert!(remembered(Some(&last), 8, Some("explain: oops")).is_none());
+        // Same count but other text (a race with another writer): not ours
+        assert!(remembered(Some(&last), 7, Some("something else")).is_none());
+        // An empty clipboard, nothing remembered, or no Windows count
+        assert!(remembered(Some(&last), 7, None).is_none());
+        assert!(remembered(None, 7, Some("explain: oops")).is_none());
+        let unknown = write("explain: oops", 0, Some("oops"));
+        assert!(remembered(Some(&unknown), 0, Some("explain: oops")).is_none());
+    }
+
     #[test]
     fn the_message_says_administrator_only_when_the_level_was_read() {
         assert!(paste_failed_message(InputBlock::Elevated).contains("administrator"));
@@ -707,6 +800,7 @@ mod tests {
     #[test]
     fn marks_written_beside_text_are_read_back_and_carried_into_the_prompt() {
         use arboard::SetExtWindows;
+        let _lock = REAL_CLIPBOARD.lock().unwrap_or_else(|e| e.into_inner());
         let (saved, saved_marks) = read_clipboard(true);
         let mut clipboard = arboard::Clipboard::new().expect("open the clipboard");
 
@@ -731,8 +825,9 @@ mod tests {
         let prompt_marks = platform::clipboard_marks();
         // The manager's Copy of a prompt wrapping what is there now (the
         // marked prompt), composed in the webview
-        let carried = marks_carried_into("see explain promptline-test-secret here");
-        let unrelated = marks_carried_into("a pack's path");
+        let state = AppState::default();
+        let carried = marks_carried_into(&state, "see explain promptline-test-secret here");
+        let unrelated = marks_carried_into(&state, "a pack's path");
 
         // A plain write carries nothing
         clipboard.set_text("promptline-test-plain").expect("write");
@@ -748,6 +843,57 @@ mod tests {
         assert_eq!(carried, PRIVATE);
         assert_eq!(unrelated, NONE);
         assert_eq!(plain_marks, NONE);
+    }
+
+    /// Against the real clipboard, which it overwrites and puts back (text
+    /// only, as above). Walks a missed paste and its retry the way
+    /// `paste_snippet` does: read, write the prompt, remember.
+    #[cfg(windows)]
+    #[test]
+    fn a_retried_paste_wraps_the_copy_again_not_the_prompt_it_left() {
+        let _lock = REAL_CLIPBOARD.lock().unwrap_or_else(|e| e.into_inner());
+        let (saved, saved_marks) = read_clipboard(true);
+        let mut clipboard = arboard::Clipboard::new().expect("open the clipboard");
+        let state = AppState::default();
+        let paste = |clipboard: &mut arboard::Clipboard, template: &str| {
+            let (source, marks) = effective_clipboard(&state);
+            let text = expand_clipboard(template, source.as_deref());
+            set_text_marked(
+                clipboard,
+                text.clone(),
+                marks_to_write(source.as_deref(), marks),
+            )
+            .expect("write the prompt");
+            remember_write(&state, text.clone(), source, marks);
+            text
+        };
+
+        clipboard
+            .set_text("promptline-test-copy")
+            .expect("write the copy");
+        let first = paste(&mut clipboard, "explain: {clipboard}");
+        // The paste missed; the hotkey again, the same prompt or another
+        let strip = effective_clipboard(&state).0;
+        let retry = paste(&mut clipboard, "explain: {clipboard}");
+        let other = paste(&mut clipboard, "shorter: {clipboard}");
+        // A new copy ends it, even when it is the prompt's own text
+        clipboard
+            .set_text(other.clone())
+            .expect("copy the prompt by hand");
+        let copied_by_hand = effective_clipboard(&state).0;
+
+        if let Some(text) = saved {
+            let _ = set_text_marked(&mut clipboard, text, saved_marks);
+        }
+
+        assert_eq!(first, "explain: promptline-test-copy");
+        assert_eq!(strip.as_deref(), Some("promptline-test-copy"));
+        assert_eq!(retry, first);
+        assert_eq!(other, "shorter: promptline-test-copy");
+        assert_eq!(
+            copied_by_hand.as_deref(),
+            Some("shorter: promptline-test-copy")
+        );
     }
 
     #[test]
