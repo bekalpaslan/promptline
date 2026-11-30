@@ -920,12 +920,13 @@ test("Keep open: Ctrl+K or the button keeps the popup up after a paste, and Esc 
 
 test("a prompt set to Auto enter says so, and only a paste asks Rust to press Enter", async ({ page }) => {
   // The top row is set to Auto enter (the editor's toggle)
-  const title = await page.evaluate(() => {
+  const top = await page.getByRole("option").first().locator("bdi").first().innerText()
+  const title = await page.evaluate((top) => {
     const lib = (window as unknown as { __mock: { library: { snippets: { title: string; pinned: boolean; autoEnter?: boolean }[] } } }).__mock.library
-    const s = lib.snippets.find((x) => x.pinned)!
+    const s = lib.snippets.find((x) => x.pinned && x.title === top)!
     s.autoEnter = true
     return s.title
-  })
+  }, top)
   await emit(page, "popup-shown")
   const row = page.getByRole("option", { name: `${title}, auto enter`, exact: true })
   await expect(row.first()).toBeVisible()
@@ -950,11 +951,13 @@ test("the resting hint bar stays one line with Keep open, an Auto enter row, or 
     const [a, b] = await Promise.all([hint(first).boundingBox(), hint(last).boundingBox()])
     expect(Math.abs(a!.y - b!.y), what).toBeLessThan(2)
   }
+  // The popup's top row, the one Enter would send
+  const top = await page.getByRole("option").first().locator("bdi").first().innerText()
   const setSend = (on: boolean) =>
-    page.evaluate((on) => {
-      const lib = (window as unknown as { __mock: { library: { snippets: { pinned: boolean; autoEnter?: boolean }[] } } }).__mock.library
-      lib.snippets.find((x) => x.pinned)!.autoEnter = on
-    }, on)
+    page.evaluate(([on, top]) => {
+      const lib = (window as unknown as { __mock: { library: { snippets: { title: string; pinned: boolean; autoEnter?: boolean }[] } } }).__mock.library
+      lib.snippets.find((x) => x.pinned && x.title === top)!.autoEnter = on
+    }, [on, top] as const)
   for (const [keep, send] of [[true, false], [false, true], [true, true]] as const) {
     await setSend(send)
     await emit(page, "popup-shown")

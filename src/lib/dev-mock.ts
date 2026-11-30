@@ -10,8 +10,9 @@
 // the popup are separate pages and don't see each other's writes, and a
 // reload starts over. `?mock=empty` starts with no prompts (first run).
 // `?mock=showcase` is the library the screenshots show (e2e/showcase.json:
-// the shipped packs plus a project pack, with pins, uses, saved config
-// values, the packs in an arranged order and a staged clipboard).
+// what a fresh install is seeded with, the packs its `order` names, with
+// pins, uses and a staged clipboard; since 2026-11-30 no demo pack and no
+// import-only pack, so the site shows what a new user gets).
 //
 // `window.__mock` is the handle for a test driver:
 //   calls              every invoke as { cmd, args }, oldest first
@@ -94,7 +95,8 @@ const showcaseData = () =>
 
 function showcaseSeed(sc: Showcase): Snippet[] {
   let n = 0
-  return [...shippedPacks(), ...sc.packs].flatMap((p) =>
+  const shipped = shippedPacks().filter((p) => sc.order.includes(p.name))
+  return [...shipped, ...sc.packs].flatMap((p) =>
     p.prompts.map((q) => {
       const pin = sc.pins.indexOf(q.title)
       return {

@@ -440,14 +440,14 @@ test("a pack moves from its menu and with Alt+Down, and the order is saved", asy
 })
 
 test("an arranged pack order holds from the first paint, not only after a save", async ({ page }) => {
-  // The showcase library's registry is arranged Everyday, Acme Shop, Starter,
-  // Session Flow; startup used to read the registry but not the flag, so the
-  // manager drew A–Z until its first write
+  // The showcase library's registry is arranged Starter, Claude Code (A–Z
+  // would put Claude Code first); startup used to read the registry but not
+  // the flag, so the manager drew A–Z until its first write
   await open(page, "manager", "showcase")
   const packRows = tree(page).locator('[role="treeitem"][aria-level="1"]')
   await expect
     .poll(async () => (await packRows.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") ?? ""))).map((l) => l.split(",")[0]))
-    .toEqual(["Everyday", "Acme Shop", "Starter", "Session Flow"])
+    .toEqual(["Starter", "Claude Code"])
 })
 
 test("a group moves within its pack from its menu", async ({ page }) => {
@@ -529,9 +529,11 @@ test("the editor names a near-miss placeholder under the prompt text, and has no
 })
 
 test("the editor's placeholders are the text's own; the insert menu offers the library's names, not a numbered copy", async ({ page }) => {
-  // One prompt uses {goal} with a numbered copy, and {step_2} on its own
+  // One prompt uses {goal} with a numbered copy, and {act_2} on its own
+  // (named to sort ahead of the shipped packs' single-use names, which the
+  // menu's six-name cap would otherwise cut it behind)
   await promptRow(page, "Loose prompt").click()
-  await page.getByRole("textbox", { name: "Prompt text" }).fill("Compare {goal} with {goal_2}, then {step_2}.")
+  await page.getByRole("textbox", { name: "Prompt text" }).fill("Compare {goal} with {goal_2}, then {act_2}.")
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible()
   // The chips are what this text holds, each with a way out of the text
   await expect(page.getByRole("button", { name: "Remove {goal} from the text" })).toBeVisible()
@@ -544,7 +546,7 @@ test("the editor's placeholders are the text's own; the insert menu offers the l
   await page.getByRole("button", { name: "Insert a placeholder" }).click()
   const menu = page.getByRole("menu")
   await expect(menu.getByRole("menuitem", { name: "{goal}" })).toBeVisible()
-  await expect(menu.getByRole("menuitem", { name: "{step_2}" })).toBeVisible()
+  await expect(menu.getByRole("menuitem", { name: "{act_2}" })).toBeVisible()
   await expect(menu.getByRole("menuitem", { name: "{goal_2}" })).toHaveCount(0)
   await expect(menu.getByRole("menuitem", { name: "{clipboard}" })).toBeVisible()
   // What is in the text already is not offered again

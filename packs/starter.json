@@ -7,8 +7,13 @@
     { "title": "What do you recommend?", "tags": ["ask"], "text": "What would you recommend, and why?" },
     { "title": "I didn't understand", "tags": ["ask"], "text": "I didn't understand what you meant by this:\n\n{clipboard}" },
     { "title": "One question at a time", "tags": ["ask"], "text": "Ask me your questions one at a time." },
+    { "title": "Should we go multi-agent?", "tags": ["ask"], "text": "Does it make sense to split this work across several agents?" },
+    { "title": "Curate this prompt", "tags": ["ask"], "text": "Give me a prompt that asks you to {intention}, written for this project and its standards." },
     { "title": "Next work", "tags": ["plan"], "text": "Let's find the next reasonable work." },
+    { "title": "Let's work on these goals", "tags": ["plan"], "text": "I'll write down a few things I want us to work on. We'll start when I say \"This is all\".\n\n{goal}" },
+    { "title": "This is all", "tags": ["plan"], "text": "This is all." },
     { "title": "Plan first", "tags": ["plan"], "text": "Let's make a plan first. Don't change anything until I say go." },
+    { "title": "Document the plan", "tags": ["plan"], "text": "Let's come up with a plan and write it down." },
     { "title": "Sum up for later", "tags": ["steer"], "text": "Sum up where we are, so I can pick this up later in a new chat." }
   ]
 }

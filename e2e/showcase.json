@@ -1,62 +1,33 @@
 {
-  "$comment": "The library the screenshots show (`?mock=showcase`, `npm run shots`): the repo's packs from packs/*.json (only Starter ships compiled in; the rest are import files) plus the packs below, with pins, use counts, saved config values and a clipboard, so every shot is staged and nothing personal appears. Titles are the keys; a title here must exist in some pack.",
+  "$comment": "The library the screenshots show (`?mock=showcase`, `npm run shots`): the packs a fresh install is seeded with, those `order` names from packs/*.json (Starter and Claude Code; Everyday and Session Flow are import files and stay out), with pins, use counts and a clipboard, so every shot shows what a new user gets and nothing personal appears. `packs` can add a demo pack; since 2026-11-30 there is none. Titles are the keys; a title here must exist in some pack.",
   "clipboard": "TypeError: Cannot read properties of undefined (reading 'map')\n    at OrderList (src/components/OrderList.tsx:42:23)",
-  "order": ["Everyday", "Acme Shop", "Starter", "Session Flow"],
-  "packs": [
-    {
-      "name": "Acme Shop",
-      "prompts": [
-        {
-          "title": "Trace this checkout failure",
-          "group": "Debugging",
-          "tags": ["debug"],
-          "text": "This failed in {{service}} during checkout:\n\n{clipboard}\n\nTrace it from the request handler down. Name the file and line where it goes wrong before you suggest a fix."
-        },
-        {
-          "title": "Flaky test triage",
-          "group": "Debugging",
-          "tags": ["debug", "test"],
-          "text": "{test_name} fails about one run in ten. List what could make it depend on order or timing, most likely first, and how to confirm each."
-        },
-        {
-          "title": "Review against our conventions",
-          "group": "Review",
-          "tags": ["review"],
-          "text": "Review this diff against {{style_guide}}. Only flag what breaks it, and cite the rule.\n\n{clipboard}"
-        },
-        {
-          "title": "Migration safety check",
-          "group": "Review",
-          "tags": ["review", "db"],
-          "text": "Is this migration safe to run on a live table with {row_count} rows? Cover locks, how long a backfill takes, and how to roll it back.\n\n{clipboard}"
-        },
-        {
-          "title": "Release notes from commits",
-          "group": "Release",
-          "tags": ["writing"],
-          "text": "Turn these commits into release notes for customers: what they will notice, grouped by area, no internal names.\n\n{clipboard}"
-        }
-      ]
-    }
+  "order": [
+    "Starter",
+    "Claude Code"
   ],
-  "pins": ["Explain this error", "Root cause first", "Bugs only, no style", "Trace this checkout failure", "Commit message for this"],
+  "packs": [],
+  "pins": [
+    "Root cause first",
+    "I didn't understand",
+    "Go ahead",
+    "Plan first",
+    "Next work"
+  ],
   "uses": {
-    "Explain this error": 48,
     "Root cause first": 41,
-    "Bugs only, no style": 33,
-    "Trace this checkout failure": 27,
-    "Commit message for this": 25,
-    "Smallest change that works": 19,
-    "Just the command": 17,
-    "Review against our conventions": 14,
-    "Three ways, pick one": 12,
-    "TL;DR this": 11,
-    "Session kickoff": 9,
-    "Plan before code": 8
+    "I didn't understand": 33,
+    "Go ahead": 29,
+    "Plan first": 24,
+    "Next work": 18,
+    "Go with your recommendation": 15,
+    "What do you recommend?": 12,
+    "One question at a time": 11,
+    "Clear": 10,
+    "Start Claude": 9,
+    "Let's work on these goals": 8,
+    "Sum up for later": 6,
+    "Continue last chat": 5,
+    "This is all": 4
   },
-  "config": {
-    "Trace this checkout failure": { "service": "the orders API" },
-    "Review against our conventions": { "style_guide": "docs/CONVENTIONS.md" },
-    "Session kickoff": { "standing_instructions": "Run the tests before you say something works. Ask before adding a dependency." }
-  }
+  "config": {}
 }

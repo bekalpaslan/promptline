@@ -1556,10 +1556,14 @@ save" and throw the keystrokes away. A write that still fails removes its
 **A file that won't parse is quarantined, never replaced in place.** Loading
 distinguishes three cases. Missing means a first run and yields the Starter
 pack: `packs/starter.json` compiled in with `include_str!`, so the seed and
-the repo file can't drift (only Starter is seeded, nine everyday steering
-lines in the user's own voice since 2026-11-30, cut from sixteen
-task templates that read as intimidating on a first install and that a
-skill now does better; Everyday and Session Flow
+the repo file can't drift (Starter and Claude Code are seeded: Starter is
+fourteen everyday steering lines in the user's own voice since 2026-11-30,
+cut from sixteen task templates that read as intimidating on a first
+install and that a skill now does better, and `packs/claude-code.json`,
+seeded beside it from the same day, is six Claude Code commands in a pack
+of their own, so someone who doesn't use Claude Code deletes it in one go;
+its ids take `claude-code-` where Starter's take `starter-`. The site's
+screenshots show these two packs and nothing else; Everyday and Session Flow
 stay files in `packs/` for Settings → Backup and import → Import…). Unparseable means the file is
 renamed to `<name>.corrupt-<timestamp>`, a `Notice` is raised, and the
 library starts *empty* — starting with the starters instead would look like

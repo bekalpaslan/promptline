@@ -394,11 +394,18 @@ pub(crate) fn packs_dir(app: &AppHandle) -> PathBuf {
     dir
 }
 
-/// The Starter pack, compiled in from `packs/starter.json` so the seed and
-/// the repo file can't drift: a fresh install (`Loaded::Missing`) and the v1
-/// migration both start from this. Everyday and Session Flow stay files in
-/// `packs/` for Settings → Import.
-const STARTER_PACK: &str = include_str!("../../packs/starter.json");
+/// The packs a fresh install starts with, compiled in from their files in
+/// `packs/` so the seed and the repo files can't drift: a fresh install
+/// (`Loaded::Missing`) and the v1 migration both start from these. Each
+/// carries the prefix its prompts' ids take. Starter is the everyday
+/// steering lines; Claude Code, seeded beside it since 2026-11-30, is the
+/// commands, a pack of its own so someone who doesn't use Claude Code can
+/// delete it in one go. Everyday and Session Flow stay files in `packs/`
+/// for Settings → Import.
+const SEED_PACKS: [(&str, &str); 2] = [
+    (include_str!("../../packs/starter.json"), "starter-"),
+    (include_str!("../../packs/claude-code.json"), "claude-code-"),
+];
 
 /// The shape of a pack file as the seed needs it (`packs/TEMPLATE.md`).
 #[derive(Deserialize)]
@@ -415,13 +422,14 @@ struct SeedPrompt {
     text: String,
 }
 
-/// A seeded prompt. The id is `starter-<title lowercased, spaces to dashes>`,
-/// the rule the hand-written seed always used: the v1 migration
-/// (`apply_snippet_migrations`) recognises the `starter-` prefix, and a
-/// library out there carries these ids, so the rule must not change.
-fn starter_snippet(pack: &str, title: &str, tags: Vec<String>, text: &str) -> Snippet {
+/// A seeded prompt. The id is the pack's prefix and the title lowercased,
+/// spaces to dashes (`starter-root-cause-first`), the rule the hand-written
+/// seed always used: the v1 migration (`apply_snippet_migrations`)
+/// recognises the `starter-` prefix, and a library out there carries these
+/// ids, so the rule must not change.
+fn seed_snippet(prefix: &str, pack: &str, title: &str, tags: Vec<String>, text: &str) -> Snippet {
     Snippet {
-        id: format!("starter-{}", title.to_lowercase().replace(' ', "-")),
+        id: format!("{prefix}{}", title.to_lowercase().replace(' ', "-")),
         title: title.into(),
         text: text.into(),
         tags,
@@ -439,17 +447,22 @@ fn starter_snippet(pack: &str, title: &str, tags: Vec<String>, text: &str) -> Sn
 /// A Starter-shaped prompt for tests: one tag, the seed's id rule.
 #[cfg(test)]
 pub(crate) fn snip(title: &str, tag: &str, text: &str) -> Snippet {
-    starter_snippet("Starter", title, vec![tag.to_lowercase()], text)
+    seed_snippet("starter-", "Starter", title, vec![tag.to_lowercase()], text)
 }
 
 pub(crate) fn default_snippets() -> Vec<Snippet> {
-    let pack: SeedPack =
-        serde_json::from_str(STARTER_PACK).expect("packs/starter.json is not a valid pack file");
-    pack.prompts
-        .into_iter()
-        .map(|p| {
-            let tags = p.tags.iter().map(|t| t.to_lowercase()).collect();
-            starter_snippet(&pack.name, &p.title, tags, &p.text)
+    SEED_PACKS
+        .iter()
+        .flat_map(|(json, prefix)| {
+            let pack: SeedPack =
+                serde_json::from_str(json).expect("a seed pack in packs/ is not a valid pack file");
+            pack.prompts
+                .into_iter()
+                .map(|p| {
+                    let tags = p.tags.iter().map(|t| t.to_lowercase()).collect();
+                    seed_snippet(prefix, &pack.name, &p.title, tags, &p.text)
+                })
+                .collect::<Vec<_>>()
         })
         .collect()
 }
@@ -1069,34 +1082,43 @@ mod tests {
     }
 
     #[test]
-    fn the_seed_is_packs_starter_json_with_one_id_per_title() {
+    fn the_seed_is_starter_then_claude_code_with_one_id_per_title() {
         let snippets = default_snippets();
-        assert_eq!(snippets.len(), 9);
+        let in_pack = |name: &str| snippets.iter().filter(|s| s.pack == name).count();
+        assert_eq!(in_pack("Starter"), 14);
+        assert_eq!(in_pack("Claude Code"), 6);
+        assert_eq!(snippets.len(), 20);
         let mut ids: Vec<_> = snippets.iter().map(|s| s.id.clone()).collect();
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), snippets.len());
         assert!(snippets
             .iter()
-            .all(|s| !s.tags.is_empty() && !s.text.is_empty() && s.pack == "Starter"));
+            .all(|s| !s.tags.is_empty() && !s.text.is_empty()));
         assert!(snippets
             .iter()
             .all(|s| s.group.is_empty() && s.category.is_empty()));
-        // The id rule (`starter-` + the title lowercased, spaces to dashes)
-        // is the one libraries out there carry and `apply_snippet_migrations`
-        // keys on. The pack itself was cut from sixteen prompts to nine
-        // everyday steering lines on 2026-11-30; installed libraries keep
-        // the sixteen they were seeded with.
+        // Each pack's prompts take its prefix: `starter-` is the rule
+        // libraries out there carry and `apply_snippet_migrations` keys on.
+        // Starter was cut from sixteen task templates to everyday steering
+        // lines on 2026-11-30; installed libraries keep what they were seeded
+        // with.
+        assert!(snippets
+            .iter()
+            .all(|s| s.id.starts_with(if s.pack == "Starter" {
+                "starter-"
+            } else {
+                "claude-code-"
+            })));
         for id in [
             "starter-root-cause-first",
             "starter-go-ahead",
-            "starter-go-with-your-recommendation",
-            "starter-what-do-you-recommend?",
             "starter-i-didn't-understand",
-            "starter-one-question-at-a-time",
-            "starter-next-work",
-            "starter-plan-first",
+            "starter-let's-work-on-these-goals",
             "starter-sum-up-for-later",
+            "claude-code-start-claude",
+            "claude-code-clear",
+            "claude-code-remote-control",
         ] {
             assert!(ids.contains(&id.to_string()), "seed lost {id}");
         }
