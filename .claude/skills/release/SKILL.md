@@ -77,7 +77,15 @@ git branch -r --list 'origin/theme/*'
 git diff --diff-filter=A --name-only <latest tag>..origin/master -- 'design/*.tokens.json'
 ```
 
-- A `theme/<id>` branch on origin is a shelved theme: merge it into master
+- Not every `theme/<id>` branch is a shelf. The candidates a month
+  passed over stay on origin for later months, and the `monthly-theme`
+  skill lists them under *Kept candidates*; those are never merged here
+  (2026-12-01: lagoon, moss and phosphor were). A branch on that list
+  that the maintainer picked for this month gets re-wired onto master by
+  that skill first, as Plum was; a branch on neither side is asked
+  about, not merged.
+- A `theme/<id>` branch on origin and not on the kept list is a shelved
+  theme: merge it into master
   (`git merge --no-ff origin/theme/<id>`), run the seven checks, push,
   and delete the branch after the release. Its
   `design/<id>.release-notes.md` is the Themes section of the notes, and
@@ -292,14 +300,25 @@ live feed, so it waits for that.
   `gh release view vX.Y.Z --json body --jq .body > notes-X.Y.Z.md`.
 - **The architecture map** needs a refresh when windows, commands, events
   or storage changed since its `meta.repository.revision`, which means a
-  box or edge would change: a window, command, event, file, folder or
-  config field added or removed. A new guard or a fix inside an existing
+  box or edge would change: a window, command, event, file or folder
+  added or removed. A new guard or a fix inside an existing
   write doesn't count (0.2.31's frozen-config save didn't), nor do moved
-  line numbers alone, since the SRC links read the pinned revision.
-  `git diff --stat $(node -p
-  "require('./docs/architecture/promptline.architecture.json').meta.repository.revision")..HEAD
-  -- src-tauri/src src` shows what moved, and a test-only diff needs
-  none. `node .claude/skills/release/scripts/remap-map.cjs
+  line numbers alone, since the SRC links read the pinned revision, nor
+  does a new `config.json` field (the map draws the file, not its
+  fields; 0.2.32's `codeFont` didn't). A `git diff --stat` over that
+  range lists dozens of files and decides nothing; this diffs the
+  surfaces the boxes and edges draw (registered commands, emitted
+  events, windows, data file names) between the map's revision and the
+  tag, and an empty diff means no refresh:
+
+  ```sh
+  r=$(node -p "require('./docs/architecture/promptline.architecture.json').meta.repository.revision")
+  surface() { git grep -hoE '^\s+(commands|paste|update)::[a-z_]+|\.emit(_to)?\("[a-z-]+"|WebviewWindowBuilder::new\([^,]+, *"[a-z]+"|"[a-z_-]+\.(json|log)"' "$1" -- src-tauri/src | sed -E 's/^\s+//; s/^(commands|paste|update):://' | sort -u; }
+  diff <(surface $r) <(surface vX.Y.Z)
+  ```
+
+  A `.json` name only a test uses is noise; a command that only moved
+  between files doesn't show. `node .claude/skills/release/scripts/remap-map.cjs
   <tagged commit>` shows every pointer's move; `--write` applies it. Fix
   any pointer flagged CHECK by hand, keep a box at three pointers with
   labels under 48 characters, then archify validate, deliver,
