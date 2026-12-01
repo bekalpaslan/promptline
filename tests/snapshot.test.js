@@ -355,7 +355,7 @@ test('formatReleases prints one aligned line per release with the date, days as 
   assert.equal(lines[0], 'v0.2.16        2026-09-24    3.0 d latest  1 site / 20 versioned / 4 msi');
   assert.equal(lines[1], 'v0.2.17        2026-09-27    1.6 d latest  3 site / 11 versioned / 1 msi');
   assert.equal(lines[2], 'v0.3.0-beta.1  2026-09-28  prerelease      0 site / 0 versioned / 0 msi');
-  assert.ok(lines.some((l) => l.includes('floor of about 7 per release')), lines.join('\n'));
+  assert.ok(lines.some((l) => l.includes('with no fixed floor, so never people')), lines.join('\n'));
 });
 
 test('kept sums both copies and reads against the site downloads of every release before it', async () => {

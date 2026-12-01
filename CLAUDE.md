@@ -35,7 +35,9 @@ backlog, not from another audit, unless asked.
   reached; from 0.2.28 downloads of the `-update` copies only the feed
   links are people kept, read with `--releases` against the site
   downloads of every release before it; older releases read versioned
-  fetches minus the per-release machinery floor instead). The
+  fetches of the next release instead, an upper bound, since the
+  per-release machinery and every Scoop and winget install fetch that
+  exe too). The
   one-second copy-hotkey-paste gesture is the means to that, not the
   measure.
 - `docs/history/` — the review, audit and benchmark trackers (`REVIEW.md`,

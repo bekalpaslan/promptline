@@ -19,12 +19,12 @@
 // the names tell two populations apart. `Promptline-setup.exe` (site) is
 // linked only from the website's Download button, so it is the one trace a
 // site visitor leaves anywhere. `Promptline_X.Y.Z_x64-setup.exe` (versioned)
-// is what Scoop, komac and winget fetch, and it carries a floor of about
-// seven per release that is machinery, not users: komac hashes it, Scoop's
-// checkver hashes it, winget validation fetches it on every push to the PR,
-// and the maintainer downloads a copy. The winget New-Package PR merged on
-// 2026-11-04: re-estimate the floor from 0.2.28, the first release through
-// komac. `.msi` is the third count.
+// is what Scoop, komac and winget fetch: the per-release machinery (komac
+// and Scoop's checkver hash it, winget validation fetches it on every push
+// to the PR, the maintainer downloads a copy) and every Scoop and winget
+// install and upgrade. No fixed floor separates first installs out: 0.2.31
+// had 22 within five hours, before any post. So versioned is never read as
+// people. `.msi` is the third count.
 //
 // `Promptline_X.Y.Z_x64-update.exe` and `.msi` (kept) are byte copies only
 // the updater feed links, from 0.2.28, so a fetch is a copy taking the update.
@@ -36,8 +36,8 @@
 // step reads the asset list instead of probing the urls; 0.2.28's kept carries
 // 2 from the probe it did run.
 // Before 0.2.28 the feed fetched the versioned exe, so an older release
-// reads versioned(N+1) minus the floor against site(N), an upper bound since
-// a first install through winget fetches that exe too.
+// reads versioned(N+1) against site(N), an upper bound, since the machinery
+// and every package-manager install fetch that exe too.
 //
 // `.sig` files are left out, and any other name is listed as "other" when it
 // has downloads. Days as latest run from a release's publish time to the next
@@ -180,7 +180,7 @@ export function formatCounts(c) {
 const formatDays = (d) => `${d.toFixed(1)} d latest`
 
 /** One line per release, oldest first: tag, publish date, days as latest
- *  (or prerelease) and the counts; a floor note under them. */
+ *  (or prerelease) and the counts; a note on reading them under them. */
 export function formatReleases(list) {
   if (list.length === 0) return "releases: none"
   const width = Math.max(...list.map((r) => r.tag.length))
@@ -191,8 +191,8 @@ export function formatReleases(list) {
   })
   lines.push(
     "",
-    "versioned carries a floor of about 7 per release that is machinery, not users",
-    "(komac, Scoop checkver, winget validation, the maintainer's copy); site is the website's Download button;",
+    "versioned is machinery (komac, Scoop checkver, winget validation, the maintainer's copy) plus every",
+    "Scoop and winget install and upgrade, with no fixed floor, so never people; site is the website's Download button;",
     "kept is copies taking that update through the feed, from 0.2.28, and counts Scoop and winget copies too",
   )
   return lines.join("\n")
