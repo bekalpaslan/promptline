@@ -250,3 +250,17 @@ release notes should carry.
   loads no remote content, so it was a free patch, not an exposure, and
   no alert had been raised for it. The script now compares the PR lock's
   `tauri` with master's.
+- **2026-12-01, two green PRs and an audit.** #23 (npm-all, twelve
+  in-range moves, Playwright 1.65.1: fresh Chromium, 167 e2e passing)
+  and #22 (cargo-all, `log` 0.4.35, one lock line) merged. The triage
+  had been calling every cargo PR "lock not read" since d35c059 (`gh
+  --jq` prints a string raw, not as JSON) and counting six of #23's
+  twelve moves (a grouped body is cut at GitHub's 65,536 characters,
+  so later "Updates" lines vanish; the summary table survives); both
+  fixed. `npm audit` after `npm ci` found a critical in `cross-spawn`
+  7.0.6 (GHSA-ghv9-86vm-4v8m) with no GitHub alert raised: run `npm
+  audit` on every lock check, not only when an alert is open. The
+  lock-only update on Windows also stripped the `libc` fields of the
+  Linux binaries, so an in-range transitive fix is a hand patch of its
+  one lock entry (version, resolved, integrity from `npm view
+  <pkg>@<v> dist.integrity`), then `npm ci` and `npm audit`.
