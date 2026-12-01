@@ -62,7 +62,13 @@ function prs() {
     const ci = Array.isArray(checks.value)
       ? checks.value.filter((c) => c.name === "checks").map((c) => c.state).join("/") || "none"
       : "?"
-    const moves = [...pr.body.matchAll(/Updates `([^`]+)` from ([0-9][^ ]*) to ([0-9][^ \n]*)/g)].map((m) => ({ name: m[1], from: m[2], to: m[3] }))
+    // A grouped body runs past GitHub's 65,536-character cap and is cut
+    // after a few "Updates" lines (#23 listed 6 of its 12), so the summary
+    // table at the top is read too and the two are merged by name.
+    const byName = new Map()
+    for (const m of pr.body.matchAll(/^\| \[([^\]]+)\]\([^)]*\) \| `([0-9][^`]*)` \| `([0-9][^`]*)` \|/gm)) byName.set(m[1], { name: m[1], from: m[2], to: m[3] })
+    for (const m of pr.body.matchAll(/Updates `([^`]+)` from ([0-9][^ ]*) to ([0-9][^ \n]*)/g)) byName.set(m[1], { name: m[1], from: m[2], to: m[3] })
+    const moves = [...byName.values()]
     const flags = []
     for (const m of moves) {
       if (major(m.from, m.to)) flags.push(`major ${m.name} ${m.from}→${m.to}`)
@@ -71,8 +77,9 @@ function prs() {
     // The body lists the direct bumps Dependabot intended; the lock holds
     // what Cargo resolved behind them (a plugin minor drags tauri's minor).
     if (/cargo/.test(pr.headRefName)) {
-      const content = gh(`api repos/${slug}/contents/src-tauri/Cargo.lock?ref=${pr.headRefOid} --jq .content`)
-      const lock = Buffer.from(typeof content.value === "string" ? content.value : "", "base64").toString("utf8")
+      // --jq prints a string raw, not as JSON, so this one is read with sh
+      const content = sh(`gh api repos/${slug}/contents/src-tauri/Cargo.lock?ref=${pr.headRefOid} --jq .content`)
+      const lock = Buffer.from(content.ok ? content.out : "", "base64").toString("utf8")
       const was = lockVersion(masterLock.out, "tauri"), now = lockVersion(lock, "tauri")
       if (was && now) {
         if (minor(was) !== minor(now)) flags.push(`lock resolves tauri ${was}→${now}`)
@@ -82,7 +89,7 @@ function prs() {
         flags.push("lock not read")
       }
     }
-    const group = /^Bump the ([\w-]+) group/.exec(pr.title)?.[1] || pr.headRefName
+    const group = /\bthe ([\w-]+) group\b/.exec(pr.title)?.[1] || pr.headRefName
     console.log(`| ${pr.number} | ${group} | ${ci} | ${moves.length} | ${flags.join("; ") || "in range"} |`)
   }
   console.log()
