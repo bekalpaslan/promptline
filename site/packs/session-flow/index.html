@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session Flow prompts for coding agents — Promptline</title>
+  <meta name="description" content="10 prompts for Claude Code, Codex, Cursor and ChatGPT: Session kickoff, I like your suggestion. Read them here, or import the pack into Promptline.">
+  <link rel="canonical" href="https://promptline.cc/packs/session-flow/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Promptline">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Session Flow prompts for coding agents">
+  <meta property="og:description" content="10 prompts for Claude Code, Codex, Cursor and ChatGPT: Session kickoff, I like your suggestion. Read them here, or import the pack into Promptline.">
+  <meta property="og:url" content="https://promptline.cc/packs/session-flow/">
+  <meta property="og:image" content="https://promptline.cc/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@promptlinecc">
+  <meta name="twitter:title" content="Session Flow prompts for coding agents">
+  <meta name="twitter:description" content="10 prompts for Claude Code, Codex, Cursor and ChatGPT: Session kickoff, I like your suggestion. Read them here, or import the pack into Promptline.">
+  <meta name="twitter:image" content="https://promptline.cc/og.png">
+  <meta name="twitter:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/site.css">
+  <style>
+    .tok { padding: 0 4px; border-radius: 3px; font-family: var(--mono); font-size: 0.9em; }
+    .tok-builtin { color: var(--param-builtin); background: var(--param-builtin-soft); }
+    .tok-field { color: var(--param-field); background: var(--param-field-soft); }
+    .tok-config { color: var(--param-config); background: var(--param-config-soft); }
+    .doc h3 { font-size: 17px; margin: 26px 0 6px; color: var(--ink); }
+    .prompt-text {
+      margin: 0 0 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--surface-sunk); color: var(--ink); font: 14px/1.55 var(--mono);
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .tags { margin: 0 0 4px; font-size: 13px; color: var(--ink-3); }
+    .get { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+    .get a, .get button {
+      display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 6px;
+      font: 600 14px var(--sans); cursor: pointer; border: 1px solid var(--line-strong);
+      background: var(--control); color: var(--ink);
+    }
+    .get a:hover, .get button:hover { background: var(--selection); text-decoration: none; }
+    .get .primary { background: var(--btn-primary); color: var(--on-btn-primary); border-color: transparent; }
+    .get .primary:hover { background: var(--btn-primary); filter: brightness(1.08); }
+    .get button[hidden] { display: none; }
+    .packs { list-style: none; padding: 0; }
+    .packs li { margin: 0 0 18px; }
+    .packs a { font-weight: 600; font-size: 17px; }
+  </style>
+  <noscript>
+    <style>
+      /* No script, no menu button: on a phone the links wrap under the brand and the header scrolls away */
+      @media (max-width: 640px) {
+        header { position: static; }
+        .menu-toggle { display: none; }
+        .nav { flex-wrap: wrap; height: auto; }
+        .nav-right { position: static; padding: 0 0 8px; max-height: none; background: none; border: 0; box-shadow: none; clip-path: none; visibility: visible; opacity: 1; transform: none; }
+        .nav nav { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
+        .nav nav a { min-height: 44px; color: var(--ink-2); border: 0; }
+      }
+    </style>
+  </noscript>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Promptline",
+            "item": "https://promptline.cc/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Prompt packs",
+            "item": "https://promptline.cc/packs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Session Flow",
+            "item": "https://promptline.cc/packs/session-flow/"
+          }
+        ]
+      },
+      {
+        "@type": "ItemList",
+        "name": "Session Flow pack",
+        "numberOfItems": 10,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Session kickoff"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "I like your suggestion"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Green light, go autonomous"
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "Clean up git changes"
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "name": "Pick next task"
+          },
+          {
+            "@type": "ListItem",
+            "position": 6,
+            "name": "Wrap up session"
+          },
+          {
+            "@type": "ListItem",
+            "position": 7,
+            "name": "Push back if warranted"
+          },
+          {
+            "@type": "ListItem",
+            "position": 8,
+            "name": "Investigate, don't fix"
+          },
+          {
+            "@type": "ListItem",
+            "position": 9,
+            "name": "Try a different angle"
+          },
+          {
+            "@type": "ListItem",
+            "position": 10,
+            "name": "Verify before done"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 1250 1250"><defs><filter id="pl-shadow" x="-10%" y="-10%" width="125%" height="125%"><feDropShadow dx="10" dy="12" stdDeviation="9" flood-color="#000" flood-opacity="0.35"/></filter></defs><g filter="url(#pl-shadow)"><polygon points="396,72 854,72 1178,396 1178,854 854,1178 396,1178 72,854 72,396" fill="#ff7b7b" stroke="#ff7b7b" stroke-width="80" stroke-linejoin="round"/></g><polygon points="416,121 834,121 1129,416 1129,834 834,1129 416,1129 121,834 121,416" fill="#000" stroke="#000" stroke-width="52" stroke-linejoin="round"/><polygon points="375,408 879,599 879,691 375,880 375,799 795,645 375,490" fill="#fff"/></symbol></svg>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="Promptline home">
+        <svg viewBox="0 0 1250 1250" aria-hidden="true"><use href="#logo"/></svg>
+        Promptline
+      </a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Open the menu">
+        <svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="nav-right" id="site-menu">
+        <nav aria-label="Site">
+          <a href="/">Home</a>
+          <a href="/#install">Download</a>
+          <a href="https://github.com/bekalpaslan/promptline" rel="noopener noreferrer">GitHub</a>
+        </nav>
+        <div class="theme" role="radiogroup" aria-label="Page theme" id="theme" hidden>
+          <button type="button" role="radio" data-theme="system" aria-label="Follow the system theme" title="System">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" role="radio" data-theme="light" aria-label="Light" title="Light">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" role="radio" data-theme="dark" aria-label="Dark" title="Dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap doc">
+<h1>Session Flow prompts for coding agents</h1>
+<p class="lead">Prompts for a whole working session with an agent: a kickoff with your standing instructions, the green light, push back if warranted, verify before done, wrap up.</p>
+<p>10 prompts in the <b>Session Flow</b> pack. In <a href="/">Promptline</a> each one is a hotkey away: press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd> in any window, pick it, and it pastes where your cursor was, into Claude Code or Codex in a terminal, Cursor, or ChatGPT in the browser.</p>
+<p class="status"><b>Import it.</b> In Promptline, <b>Settings → Backup and import → Import…</b>, then <b>From file…</b> with the download below, or <b>From clipboard</b> after Copy. Every prompt is shown in a checklist before anything is added.</p>
+<div class="get">
+  <a class="primary" href="/packs/session-flow/session-flow.json" download>Download session-flow.json</a>
+  <button type="button" id="copy-pack" data-src="/packs/session-flow/session-flow.json" hidden>Copy the pack</button>
+</div>
+<p>In the prompts below, a word in single braces, such as <span class="tok tok-field">{focus}</span>, is a field the popup asks you for first; double braces, such as <span class="tok tok-config">{{standing_instructions}}</span>, are remembered once and filled in every time.</p>
+
+<h2>The prompts</h2>
+<h3>Session kickoff</h3>
+<p class="tags">session · kickoff</p>
+<pre class="prompt-text">New session.
+
+<span class="tok tok-config">{{standing_instructions}}</span>
+
+Today's focus: <span class="tok tok-field">{focus}</span>
+
+Before changing anything: skim the project's agent instructions (CLAUDE.md, AGENTS.md or similar) and the recent git log, then give me a short plan.</pre>
+
+<h3>I like your suggestion</h3>
+<p class="tags">flow</p>
+<pre class="prompt-text">I like your suggestion — go ahead and implement it exactly as you described. If reality turns out different from what you expected, flag it rather than silently adapting.</pre>
+
+<h3>Green light, go autonomous</h3>
+<p class="tags">flow · autonomy</p>
+<pre class="prompt-text">You have green light. Proceed autonomously: implement, verify, and report back when it's done. Only stop for destructive actions or genuinely ambiguous product decisions.</pre>
+
+<h3>Clean up git changes</h3>
+<p class="tags">git</p>
+<pre class="prompt-text">Clean up the local git changes: look at git status and the full diff, group the changes into logical units, and commit each with a proper conventional message. Don't push. Flag anything that shouldn't be committed — secrets, debug leftovers, temp files.</pre>
+
+<h3>Pick next task</h3>
+<p class="tags">flow · plan</p>
+<pre class="prompt-text">Pick the most appropriate thing to work on next: check the roadmap or TODOs, failing tests, and recent session state. Tell me what you picked and why in two sentences, then start.</pre>
+
+<h3>Wrap up session</h3>
+<p class="tags">session · git</p>
+<pre class="prompt-text">Let's wrap up. Commit outstanding work in logical chunks, then summarize: what changed this session, what's verified versus untested, and the natural next step.</pre>
+
+<h3>Push back if warranted</h3>
+<p class="tags">flow · guardrails</p>
+<pre class="prompt-text">Before you implement: would you do this differently? Push back if this is a bad idea — I want your actual engineering opinion, not compliance. Then we decide together.</pre>
+
+<h3>Investigate, don't fix</h3>
+<p class="tags">flow · guardrails</p>
+<pre class="prompt-text">Investigate and report only — don't change anything yet. Tell me what's actually happening and what you'd do about it, then wait for my call.</pre>
+
+<h3>Try a different angle</h3>
+<p class="tags">flow · debug</p>
+<pre class="prompt-text">That approach isn't working. Step back, question the assumption behind it, and try a fundamentally different angle instead of patching the current attempt.</pre>
+
+<h3>Verify before done</h3>
+<p class="tags">flow · test</p>
+<pre class="prompt-text">Before you call this done: run the relevant checks, exercise the changed behavior end-to-end, and show me the evidence — not just &quot;tests pass&quot;.</pre>
+
+<h2>More packs</h2>
+<p><a href="/packs/starter/">Starter prompt pack for coding agents</a> · <a href="/packs/claude-code/">Claude Code commands pack</a> · <a href="/packs/everyday/">Everyday prompts for coding agents</a>. Or let an agent write one for your project: <a href="/posts/claude-code-writes-your-pack/">Let Claude Code write your team's prompt pack</a>.</p>
+<p>Promptline is free and open source, for Windows 10/11. <a href="/#install">Download it</a>.</p>
+  </main>
+
+  <footer>
+    <div class="wrap row">
+      <span>© 2026 Promptline · MIT License</span>
+      <nav aria-label="Links">
+        <a href="https://github.com/bekalpaslan/promptline" rel="noopener noreferrer">Source</a>
+        <a href="https://github.com/bekalpaslan/promptline/releases" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/bekalpaslan/promptline/discussions" rel="noopener noreferrer">Discussions</a>
+        <a href="/posts/">Posts</a>
+        <a href="https://buymeacoffee.com/hurryupbob" rel="noopener noreferrer">Buy me a coffee</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/README.md" rel="noopener noreferrer">Docs</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/SECURITY.md" rel="noopener noreferrer">Security</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/THIRD-PARTY-NOTICES.md" rel="noopener noreferrer">Third-party notices</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="/code-signing/">Code signing policy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    // Copy puts the pack's JSON on the clipboard for Import → From clipboard;
+    // without the Clipboard API the button stays hidden and Download remains
+    (() => {
+      const button = document.getElementById("copy-pack");
+      if (!button || !navigator.clipboard) return;
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        const res = await fetch(button.dataset.src);
+        await navigator.clipboard.writeText(await res.text());
+        button.textContent = "Copied";
+        setTimeout(() => { button.textContent = "Copy the pack"; }, 2000);
+      });
+    })();
+  </script>
+  <script>
+    // The theme switch pins light or dark for this visit; nothing is stored.
+    (() => {
+      const root = document.documentElement;
+      root.classList.add("js");
+      // On a phone the links and the theme switch sit in a menu under the
+      // header: the button opens it; a link, Esc or a tap elsewhere closes it
+      const header = document.querySelector("header");
+      const menu = document.getElementById("menu-toggle");
+      const setMenu = (open) => {
+        header.classList.toggle("menu-open", open);
+        menu.setAttribute("aria-expanded", String(open));
+        menu.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
+      };
+      menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+      header.addEventListener("click", (e) => { if (e.target.closest("nav a")) setMenu(false); });
+      document.addEventListener("click", (e) => { if (!header.contains(e.target)) setMenu(false); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !header.classList.contains("menu-open")) return;
+        setMenu(false);
+        menu.focus();
+      });
+      matchMedia("(max-width: 640px)").addEventListener("change", () => setMenu(false));
+
+      const group = document.getElementById("theme");
+      const radios = [...group.querySelectorAll("button")];
+      const choose = (theme, focus) => {
+        if (theme === "system") root.removeAttribute("data-theme");
+        else root.setAttribute("data-theme", theme);
+        radios.forEach((r) => {
+          const on = r.dataset.theme === theme;
+          r.setAttribute("aria-checked", String(on));
+          r.tabIndex = on ? 0 : -1;
+          if (on && focus) r.focus();
+        });
+      };
+      radios.forEach((r, i) => {
+        r.addEventListener("click", () => choose(r.dataset.theme, false));
+        r.addEventListener("keydown", (e) => {
+          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          choose(radios[(i + step + radios.length) % radios.length].dataset.theme, true);
+        });
+      });
+      choose("system", false);
+      group.hidden = false;
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Everyday prompts for coding agents — Promptline</title>
+  <meta name="description" content="12 prompts for Claude Code, Codex, Cursor and ChatGPT: Explain this error, Just the command. Read them here, or import the pack into Promptline.">
+  <link rel="canonical" href="https://promptline.cc/packs/everyday/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Promptline">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Everyday prompts for coding agents">
+  <meta property="og:description" content="12 prompts for Claude Code, Codex, Cursor and ChatGPT: Explain this error, Just the command. Read them here, or import the pack into Promptline.">
+  <meta property="og:url" content="https://promptline.cc/packs/everyday/">
+  <meta property="og:image" content="https://promptline.cc/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@promptlinecc">
+  <meta name="twitter:title" content="Everyday prompts for coding agents">
+  <meta name="twitter:description" content="12 prompts for Claude Code, Codex, Cursor and ChatGPT: Explain this error, Just the command. Read them here, or import the pack into Promptline.">
+  <meta name="twitter:image" content="https://promptline.cc/og.png">
+  <meta name="twitter:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/site.css">
+  <style>
+    .tok { padding: 0 4px; border-radius: 3px; font-family: var(--mono); font-size: 0.9em; }
+    .tok-builtin { color: var(--param-builtin); background: var(--param-builtin-soft); }
+    .tok-field { color: var(--param-field); background: var(--param-field-soft); }
+    .tok-config { color: var(--param-config); background: var(--param-config-soft); }
+    .doc h3 { font-size: 17px; margin: 26px 0 6px; color: var(--ink); }
+    .prompt-text {
+      margin: 0 0 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--surface-sunk); color: var(--ink); font: 14px/1.55 var(--mono);
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .tags { margin: 0 0 4px; font-size: 13px; color: var(--ink-3); }
+    .get { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+    .get a, .get button {
+      display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 6px;
+      font: 600 14px var(--sans); cursor: pointer; border: 1px solid var(--line-strong);
+      background: var(--control); color: var(--ink);
+    }
+    .get a:hover, .get button:hover { background: var(--selection); text-decoration: none; }
+    .get .primary { background: var(--btn-primary); color: var(--on-btn-primary); border-color: transparent; }
+    .get .primary:hover { background: var(--btn-primary); filter: brightness(1.08); }
+    .get button[hidden] { display: none; }
+    .packs { list-style: none; padding: 0; }
+    .packs li { margin: 0 0 18px; }
+    .packs a { font-weight: 600; font-size: 17px; }
+  </style>
+  <noscript>
+    <style>
+      /* No script, no menu button: on a phone the links wrap under the brand and the header scrolls away */
+      @media (max-width: 640px) {
+        header { position: static; }
+        .menu-toggle { display: none; }
+        .nav { flex-wrap: wrap; height: auto; }
+        .nav-right { position: static; padding: 0 0 8px; max-height: none; background: none; border: 0; box-shadow: none; clip-path: none; visibility: visible; opacity: 1; transform: none; }
+        .nav nav { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
+        .nav nav a { min-height: 44px; color: var(--ink-2); border: 0; }
+      }
+    </style>
+  </noscript>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Promptline",
+            "item": "https://promptline.cc/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Prompt packs",
+            "item": "https://promptline.cc/packs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Everyday",
+            "item": "https://promptline.cc/packs/everyday/"
+          }
+        ]
+      },
+      {
+        "@type": "ItemList",
+        "name": "Everyday pack",
+        "numberOfItems": 12,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Explain this error"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Just the command"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "What does this actually do"
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "Ask before you build"
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "name": "Smallest change that works"
+          },
+          {
+            "@type": "ListItem",
+            "position": 6,
+            "name": "Three ways, pick one"
+          },
+          {
+            "@type": "ListItem",
+            "position": 7,
+            "name": "Argue against this"
+          },
+          {
+            "@type": "ListItem",
+            "position": 8,
+            "name": "Bugs only, no style"
+          },
+          {
+            "@type": "ListItem",
+            "position": 9,
+            "name": "Shorter"
+          },
+          {
+            "@type": "ListItem",
+            "position": 10,
+            "name": "Commit message for this"
+          },
+          {
+            "@type": "ListItem",
+            "position": 11,
+            "name": "Summarize what we decided"
+          },
+          {
+            "@type": "ListItem",
+            "position": 12,
+            "name": "TL;DR this"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 1250 1250"><defs><filter id="pl-shadow" x="-10%" y="-10%" width="125%" height="125%"><feDropShadow dx="10" dy="12" stdDeviation="9" flood-color="#000" flood-opacity="0.35"/></filter></defs><g filter="url(#pl-shadow)"><polygon points="396,72 854,72 1178,396 1178,854 854,1178 396,1178 72,854 72,396" fill="#ff7b7b" stroke="#ff7b7b" stroke-width="80" stroke-linejoin="round"/></g><polygon points="416,121 834,121 1129,416 1129,834 834,1129 416,1129 121,834 121,416" fill="#000" stroke="#000" stroke-width="52" stroke-linejoin="round"/><polygon points="375,408 879,599 879,691 375,880 375,799 795,645 375,490" fill="#fff"/></symbol></svg>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="Promptline home">
+        <svg viewBox="0 0 1250 1250" aria-hidden="true"><use href="#logo"/></svg>
+        Promptline
+      </a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Open the menu">
+        <svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="nav-right" id="site-menu">
+        <nav aria-label="Site">
+          <a href="/">Home</a>
+          <a href="/#install">Download</a>
+          <a href="https://github.com/bekalpaslan/promptline" rel="noopener noreferrer">GitHub</a>
+        </nav>
+        <div class="theme" role="radiogroup" aria-label="Page theme" id="theme" hidden>
+          <button type="button" role="radio" data-theme="system" aria-label="Follow the system theme" title="System">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" role="radio" data-theme="light" aria-label="Light" title="Light">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" role="radio" data-theme="dark" aria-label="Dark" title="Dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap doc">
+<h1>Everyday prompts for coding agents</h1>
+<p class="lead">Prompts for each stage of a task: when you're stuck, starting, deciding, reviewing and wrapping up. Explain this error, smallest change that works, bugs only, a commit message for this diff.</p>
+<p>12 prompts in the <b>Everyday</b> pack. In <a href="/">Promptline</a> each one is a hotkey away: press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd> in any window, pick it, and it pastes where your cursor was, into Claude Code or Codex in a terminal, Cursor, or ChatGPT in the browser.</p>
+<p class="status"><b>Import it.</b> In Promptline, <b>Settings → Backup and import → Import…</b>, then <b>From file…</b> with the download below, or <b>From clipboard</b> after Copy. Every prompt is shown in a checklist before anything is added.</p>
+<div class="get">
+  <a class="primary" href="/packs/everyday/everyday.json" download>Download everyday.json</a>
+  <button type="button" id="copy-pack" data-src="/packs/everyday/everyday.json" hidden>Copy the pack</button>
+</div>
+<p>In the prompts below, <span class="tok tok-builtin">{clipboard}</span> fills itself in as it pastes, with what you copied last; a word in single braces, such as <span class="tok tok-field">{task}</span>, is a field the popup asks you for first.</p>
+
+<h2>Stuck</h2>
+<h3>Explain this error</h3>
+<p class="tags">debug · context</p>
+<pre class="prompt-text">Explain this error in plain words: what it means, the single most likely cause, and the first thing to check. No fix yet, and no rewriting my code until I ask.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h3>Just the command</h3>
+<p class="tags">guardrail</p>
+<pre class="prompt-text">Give me only the command to <span class="tok tok-field">{task}</span>. One line, no explanation, no alternatives. If it needs a flag I might regret, add a one-line warning after it.</pre>
+
+<h3>What does this actually do</h3>
+<p class="tags">context</p>
+<pre class="prompt-text">Walk through what this code does, step by step, in the order it runs. Name the inputs it depends on and the side effects it has. Assume I can read code but have never seen this codebase.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h2>Starting</h2>
+<h3>Ask before you build</h3>
+<p class="tags">approval · guardrail</p>
+<pre class="prompt-text">Before writing any code for <span class="tok tok-field">{feature}</span>: list the questions you would need answered, your assumption for each if I said nothing, and what you would build under those assumptions. Stop there and wait for my answers.</pre>
+
+<h3>Smallest change that works</h3>
+<p class="tags">guardrail</p>
+<pre class="prompt-text">Make the smallest change that solves this, in the style of the surrounding code. No refactors, no renames, no new abstractions, no drive-by fixes. If you see something else worth changing, list it at the end instead of doing it.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h2>Deciding</h2>
+<h3>Three ways, pick one</h3>
+<p class="tags">approval</p>
+<pre class="prompt-text">Give me three ways to <span class="tok tok-field">{goal}</span>, one paragraph each, with the main trade-off of every option. Then tell me which one you would pick and why, in two sentences. Do not start on any of them.</pre>
+
+<h3>Argue against this</h3>
+<p class="tags">approval · guardrail</p>
+<pre class="prompt-text">Take the other side. List the strongest reasons this is a bad idea, what would have to be true for it to fail, and what I would regret in six months. No balance, no reassurance: the case against only.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h2>Reviewing</h2>
+<h3>Bugs only, no style</h3>
+<p class="tags">review · guardrail</p>
+<pre class="prompt-text">Review this diff for correctness bugs only: wrong logic, missed edge cases, races, error paths. No naming, formatting or style comments. For each finding, give the line, what breaks, and a concrete input that triggers it.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h3>Shorter</h3>
+<p class="tags">writing</p>
+<pre class="prompt-text">Cut this to half its length without losing a point. Keep my voice and my terms, remove hedging, throat-clearing and repeated ideas. Return only the rewritten text.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h2>Wrapping up</h2>
+<h3>Commit message for this</h3>
+<p class="tags">writing · context</p>
+<pre class="prompt-text">Write a commit message for this diff: a subject line under 70 characters in the imperative, a blank line, then a body saying what changed and why, not how. No bullet lists, no emoji.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h3>Summarize what we decided</h3>
+<p class="tags">context</p>
+<pre class="prompt-text">Summarize this conversation as: decisions made, open questions, and the next concrete step. Three short sections, bullets, nothing that was not actually agreed. Dated <span class="tok tok-builtin">{date}</span>.</pre>
+
+<h3>TL;DR this</h3>
+<p class="tags">context</p>
+<pre class="prompt-text">Give me the TL;DR: three bullets, the one thing that matters most first, and whether anything in it needs an action from me. Nothing else.
+
+<span class="tok tok-builtin">{clipboard}</span></pre>
+
+<h2>More packs</h2>
+<p><a href="/packs/starter/">Starter prompt pack for coding agents</a> · <a href="/packs/claude-code/">Claude Code commands pack</a> · <a href="/packs/session-flow/">Session Flow prompts for coding agents</a>. Or let an agent write one for your project: <a href="/posts/claude-code-writes-your-pack/">Let Claude Code write your team's prompt pack</a>.</p>
+<p>Promptline is free and open source, for Windows 10/11. <a href="/#install">Download it</a>.</p>
+  </main>
+
+  <footer>
+    <div class="wrap row">
+      <span>© 2026 Promptline · MIT License</span>
+      <nav aria-label="Links">
+        <a href="https://github.com/bekalpaslan/promptline" rel="noopener noreferrer">Source</a>
+        <a href="https://github.com/bekalpaslan/promptline/releases" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/bekalpaslan/promptline/discussions" rel="noopener noreferrer">Discussions</a>
+        <a href="/posts/">Posts</a>
+        <a href="https://buymeacoffee.com/hurryupbob" rel="noopener noreferrer">Buy me a coffee</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/README.md" rel="noopener noreferrer">Docs</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/SECURITY.md" rel="noopener noreferrer">Security</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/THIRD-PARTY-NOTICES.md" rel="noopener noreferrer">Third-party notices</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="/code-signing/">Code signing policy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    // Copy puts the pack's JSON on the clipboard for Import → From clipboard;
+    // without the Clipboard API the button stays hidden and Download remains
+    (() => {
+      const button = document.getElementById("copy-pack");
+      if (!button || !navigator.clipboard) return;
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        const res = await fetch(button.dataset.src);
+        await navigator.clipboard.writeText(await res.text());
+        button.textContent = "Copied";
+        setTimeout(() => { button.textContent = "Copy the pack"; }, 2000);
+      });
+    })();
+  </script>
+  <script>
+    // The theme switch pins light or dark for this visit; nothing is stored.
+    (() => {
+      const root = document.documentElement;
+      root.classList.add("js");
+      // On a phone the links and the theme switch sit in a menu under the
+      // header: the button opens it; a link, Esc or a tap elsewhere closes it
+      const header = document.querySelector("header");
+      const menu = document.getElementById("menu-toggle");
+      const setMenu = (open) => {
+        header.classList.toggle("menu-open", open);
+        menu.setAttribute("aria-expanded", String(open));
+        menu.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
+      };
+      menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+      header.addEventListener("click", (e) => { if (e.target.closest("nav a")) setMenu(false); });
+      document.addEventListener("click", (e) => { if (!header.contains(e.target)) setMenu(false); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !header.classList.contains("menu-open")) return;
+        setMenu(false);
+        menu.focus();
+      });
+      matchMedia("(max-width: 640px)").addEventListener("change", () => setMenu(false));
+
+      const group = document.getElementById("theme");
+      const radios = [...group.querySelectorAll("button")];
+      const choose = (theme, focus) => {
+        if (theme === "system") root.removeAttribute("data-theme");
+        else root.setAttribute("data-theme", theme);
+        radios.forEach((r) => {
+          const on = r.dataset.theme === theme;
+          r.setAttribute("aria-checked", String(on));
+          r.tabIndex = on ? 0 : -1;
+          if (on && focus) r.focus();
+        });
+      };
+      radios.forEach((r, i) => {
+        r.addEventListener("click", () => choose(r.dataset.theme, false));
+        r.addEventListener("keydown", (e) => {
+          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          choose(radios[(i + step + radios.length) % radios.length].dataset.theme, true);
+        });
+      });
+      choose("system", false);
+      group.hidden = false;
+    })();
+  </script>
+</body>
+</html>
