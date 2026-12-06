@@ -207,6 +207,7 @@
     .qa { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 40px; }
     .qa h3 { font-size: 16px; margin: 0 0 6px; }
     .qa p { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 60ch; }
+    .why > p.more { margin: 26px 0 0; font-size: 15px; }
 
     /* Trust */
     .trust { padding-block: 24px 56px; }
@@ -409,7 +410,7 @@
     <section class="wrap tour" id="tour" aria-labelledby="tour-title">
       <div class="tour-head">
         <h2 id="tour-title">A tour of both windows</h2>
-        <p>Promptline comes in two windows: the popup is where you spend a second at a time, the manager is where your library lives. These are the real windows, with the two packs a new install starts with: Starter and Claude Code.</p>
+        <p>Promptline comes in two windows: the popup is where you spend a second at a time, the manager is where your library lives. These are the real windows, with the two packs a new install starts with: <a href="/packs/starter/">Starter</a> and <a href="/packs/claude-code/">Claude Code</a>.</p>
       </div>
 
       <article class="chapter tall">
@@ -626,19 +627,20 @@
       <h2 id="why-not-title">Why not…</h2>
       <p>Good tools already cover part of this. Here's where each one stops and Promptline starts.</p>
       <div class="qa">
-        <div><h3>Why not Espanso or AutoHotkey?</h3><p>Espanso is a good text expander, and it can put your clipboard inside a snippet; AutoHotkey does whatever you script. Both start from a config file and a trigger you remember. Promptline starts from the popup: a library you search at your cursor, a preview with your clipboard already inside, pins and your most used prompts first, all edited in a window.</p></div>
+        <div><h3>Why not Espanso or AutoHotkey?</h3><p>Espanso is a good text expander: snippets in YAML files, found by a trigger or its search bar, and it can put your clipboard inside a snippet. AutoHotkey does whatever you script. Both are set up in a text editor. Promptline is set up in a window: a library you search at your cursor, a preview with your clipboard already inside, pins and your most used prompts first.</p></div>
         <div><h3>Why not Raycast snippets?</h3><p>Raycast is a fine launcher, on Windows too, and its snippets take the clipboard. The difference is where the library lives: a Promptline pack is a plain JSON file you can commit, an agent can write one through Generate, and every import goes through a checklist first.</p></div>
         <div><h3>Why not slash commands in Claude Code, or Cursor rules?</h3><p>They're the right tool inside the one tool they belong to; Windows Terminal's snippets are the same, with no clipboard to put inside. A prompt library hotkey works everywhere: the same library pastes into the terminal, the browser, the IDE and a PR comment box.</p></div>
         <div><h3>Why not a clipboard manager?</h3><p>Ditto and the Windows clipboard history remember what you copied, and do it well. Promptline is what you meant to say about it: your clipboard, inside the prompt you picked.</p></div>
         <div><h3>Why not PowerToys Advanced Paste?</h3><p>It runs a model over your clipboard, a model you configure, and pastes what the model said. Promptline runs no model and sends nothing anywhere: it pastes the prompt you picked, your clipboard inside, into the agent you were already talking to, the one with your repo open.</p></div>
         <div><h3>Why not a Notion page of prompts?</h3><p>It keeps prompts tidy, and it's two windows and a copy away. Promptline is one hotkey away, in every window, with your clipboard already inside.</p></div>
       </div>
+      <p class="more">Longer comparisons, checked against each tool's documentation: <a href="/vs/raycast/">Raycast snippets</a>, <a href="/vs/espanso/">Espanso</a> and <a href="/vs/powertoys-advanced-paste/">PowerToys Advanced Paste</a>.</p>
     </section>
 
     <section class="wrap features" id="features">
       <h2>What's in the box</h2>
       <div class="grid">
-        <div class="f"><h3>Works in every window</h3><p>Claude Code or Codex in a terminal, Cursor, a PR comment box, or ChatGPT and claude.ai in the browser, where it doubles as a snippet manager for ChatGPT. If it has a text field, the prompt lands in it.</p></div>
+        <div class="f"><h3>Works in every window</h3><p><a href="/claude-code/">Claude Code</a> or Codex in a terminal, Cursor, a PR comment box, or ChatGPT and claude.ai in the browser, where it doubles as a snippet manager for ChatGPT. If it has a text field, the prompt lands in it.</p></div>
         <div class="f"><h3>Fill-in fields</h3><p>Write <span class="tok tok-field">{goal}</span> in a prompt and the popup asks for it before pasting. <span class="tok tok-config">{{project}}</span> is remembered once and filled in every time.</p></div>
         <div class="f"><h3>Packs you can share</h3><p>Every pack is a plain JSON file the app keeps current. Commit one to a project, export one for a colleague, or let an agent write one.</p></div>
         <div class="f"><h3>Let an AI write your packs</h3><p>Describe a topic, or point a coding agent at your project, and import the pack it produces: prompt templates Claude Code wrote from your own code, curated prompt by prompt.</p></div>

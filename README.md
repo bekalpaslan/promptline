@@ -92,12 +92,12 @@ under `src-tauri/target/release/bundle/` (`nsis/` and `msi/`). See
 
 ## Why not…
 
-**Why not Espanso or AutoHotkey?** Espanso is a good text expander, and it
-can put your clipboard inside a snippet; AutoHotkey does whatever you script.
-Both start from a config file and a trigger you remember. Promptline starts
-from the popup: a library you search at your cursor, a preview with your
-clipboard already inside, pins and your most used prompts first, all edited
-in a window.
+**Why not Espanso or AutoHotkey?** Espanso is a good text expander:
+snippets in YAML files, found by a trigger or its search bar, and it can put
+your clipboard inside a snippet. AutoHotkey does whatever you script. Both
+are set up in a text editor. Promptline is set up in a window: a library you
+search at your cursor, a preview with your clipboard already inside, pins and
+your most used prompts first.
 
 **Why not Raycast snippets?** Raycast is a fine launcher, on Windows too,
 and its snippets take the clipboard. The difference is where the library

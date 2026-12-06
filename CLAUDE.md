@@ -110,6 +110,12 @@ backlog, not from another audit, unless asked.
   A new page under `site/` is a `<url>` in `site/sitemap.xml` and the
   head its siblings carry (canonical, Open Graph and Twitter tags, the
   `/site.css` link, the `<noscript>` style, inline JSON-LD); a post also joins the `Blog` list in `posts/index.html`'s JSON-LD.
+  `tests/site-pages.test.js` holds every page to that. The search pages
+  (2026-12-06): `/packs/` is written by `node scripts/site-packs.mjs` from
+  `packs/*.json`, so rerun it after a pack edit (the test fails until you
+  do, and a new pack file needs an entry in its `PACKS`); `/claude-code/`
+  and the `/vs/` comparisons are kept by hand, each comparison claiming only
+  what the other tool's docs say and dated with when it was checked.
   A new screen is a shot in that spec plus a chapter in `site/index.html`;
   the Download button is a plain link to
   `releases/latest/download/Promptline-setup.exe`, the stable-named copy
