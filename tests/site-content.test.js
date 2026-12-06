@@ -77,10 +77,36 @@ test('"people who talk to AI all day" appears nowhere in site/index.html', () =>
   assert.equal(count(read(), 'people who talk to AI all day'), 0);
 });
 
-test('the <title> still carries "your prompt vocabulary, one hotkey away"', () => {
+// 2026-12-06: the title leads with what people search for, "prompt
+// manager", instead of "your prompt vocabulary", which nobody types; the
+// vocabulary idea keeps its post. Google shows about 60 characters.
+test('the <title> names a prompt manager for Windows, one hotkey away, in 60 characters', () => {
   const titleMatch = /<title>([\s\S]*?)<\/title>/.exec(read());
   assert.ok(titleMatch);
-  assert.ok(titleMatch[1].includes('your prompt vocabulary, one hotkey away'));
+  assert.equal(titleMatch[1], 'Promptline — prompt manager for Windows, one hotkey away');
+  assert.ok(titleMatch[1].length <= 60);
+});
+
+test('the og and twitter titles match the <title>', () => {
+  const html = read();
+  const title = /<title>([\s\S]*?)<\/title>/.exec(html)[1];
+  assert.ok(html.includes(`<meta property="og:title" content="${title}">`));
+  assert.ok(html.includes(`<meta name="twitter:title" content="${title}">`));
+});
+
+// Espanso has a clipboard variable (espanso.org/docs/matches/extensions), so
+// the answer never says text expanders can't take the clipboard
+test('the Espanso answer grants the clipboard and names the popup, the same on the site and in the README', () => {
+  const why = section(read(), 'id="why-not"');
+  const divMatch = /<div><h3>[^<]*Espanso[^<]*<\/h3>([\s\S]*?)<\/div>/.exec(why);
+  assert.ok(divMatch, 'missing the Espanso answer');
+  const text = visibleText(divMatch[1]);
+  assert.ok(!/know nothing about your clipboard/.test(text));
+  assert.match(text, /put your clipboard inside a snippet/);
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8').replace(/\r\n/g, '\n');
+  const answer = /\*\*Why not Espanso or AutoHotkey\?\*\* ([\s\S]*?)\n\n/.exec(readme);
+  assert.ok(answer, 'missing the README answer');
+  assert.equal(answer[1].replace(/\s+/g, ' ').trim(), text);
 });
 
 // ---- SITE-02: Why not... ---------------------------------------------------
