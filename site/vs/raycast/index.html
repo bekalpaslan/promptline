@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promptline vs Raycast snippets on Windows — Promptline</title>
+  <meta name="description" content="Raycast's snippets and Promptline both paste saved text with your clipboard inside. Where they differ: a launcher against a prompt library, where the library lives, and who writes it.">
+  <link rel="canonical" href="https://promptline.cc/vs/raycast/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Promptline">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Promptline or Raycast snippets?">
+  <meta property="og:description" content="Raycast's snippets and Promptline both paste saved text with your clipboard inside. Where they differ: a launcher against a prompt library, where the library lives, and who writes it.">
+  <meta property="og:url" content="https://promptline.cc/vs/raycast/">
+  <meta property="og:image" content="https://promptline.cc/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@promptlinecc">
+  <meta name="twitter:title" content="Promptline or Raycast snippets?">
+  <meta name="twitter:description" content="Raycast's snippets and Promptline both paste saved text with your clipboard inside. Where they differ: a launcher against a prompt library, where the library lives, and who writes it.">
+  <meta name="twitter:image" content="https://promptline.cc/og.png">
+  <meta name="twitter:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/site.css">
+  <style>
+    .doc h3 { font-size: 17px; margin: 24px 0 6px; color: var(--ink); }
+    .doc table { width: 100%; border-collapse: collapse; margin: 8px 0 18px; font-size: 15px; }
+    .doc th, .doc td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .doc th { color: var(--ink); font-weight: 600; }
+    .doc td { color: var(--ink-2); }
+    .doc tbody th { width: 22%; font-weight: 600; color: var(--ink); }
+    .doc .checked { color: var(--ink-3); font-size: 14px; }
+    .tok { padding: 0 4px; border-radius: 3px; font-family: var(--mono); font-size: 0.9em; white-space: nowrap; }
+    .tok-builtin { color: var(--param-builtin); background: var(--param-builtin-soft); }
+    .tok-field { color: var(--param-field); background: var(--param-field-soft); }
+    .tok-config { color: var(--param-config); background: var(--param-config-soft); }
+    .doc figure { margin: 28px auto; max-width: 400px; }
+    .doc figcaption { color: var(--ink-3); font-size: 14px; margin-top: 8px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    .cta a {
+      display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 6px;
+      font-weight: 600; font-size: 15px; border: 1px solid var(--line-strong); background: var(--control); color: var(--ink);
+    }
+    .cta a:hover { text-decoration: none; background: var(--selection); }
+    .cta .primary { background: var(--btn-primary); color: var(--on-btn-primary); border-color: transparent; }
+    .cta .primary:hover { background: var(--btn-primary); filter: brightness(1.08); }
+    @media (max-width: 640px) {
+      .doc table, .doc tbody, .doc tr, .doc th, .doc td { display: block; width: auto; }
+      .doc thead { display: none; }
+      .doc tbody th { padding-bottom: 2px; border: 0; }
+      .doc td { padding-top: 2px; }
+      .doc td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--ink); }
+    }
+
+    /* The screenshot comes in both themes; only the one showing loads
+       (lazy images that are display:none are never fetched) */
+    .dark-only { display: none !important; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .light-only { display: none !important; }
+      :root:not([data-theme="light"]) .dark-only { display: block !important; }
+    }
+    :root[data-theme="dark"] .light-only { display: none !important; }
+    :root[data-theme="dark"] .dark-only { display: block !important; }
+    .panel {
+      border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden;
+      background: var(--surface-raised); box-shadow: var(--shadow-shot);
+    }
+    .panel img { display: block; width: 100%; height: auto; }
+  </style>
+  <noscript>
+    <style>
+      /* No script, no menu button: on a phone the links wrap under the brand and the header scrolls away */
+      @media (max-width: 640px) {
+        header { position: static; }
+        .menu-toggle { display: none; }
+        .nav { flex-wrap: wrap; height: auto; }
+        .nav-right { position: static; padding: 0 0 8px; max-height: none; background: none; border: 0; box-shadow: none; clip-path: none; visibility: visible; opacity: 1; transform: none; }
+        .nav nav { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
+        .nav nav a { min-height: 44px; color: var(--ink-2); border: 0; }
+      }
+    </style>
+  </noscript>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Promptline",
+            "item": "https://promptline.cc/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Compared",
+            "item": "https://promptline.cc/vs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Raycast snippets",
+            "item": "https://promptline.cc/vs/raycast/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 1250 1250"><defs><filter id="pl-shadow" x="-10%" y="-10%" width="125%" height="125%"><feDropShadow dx="10" dy="12" stdDeviation="9" flood-color="#000" flood-opacity="0.35"/></filter></defs><g filter="url(#pl-shadow)"><polygon points="396,72 854,72 1178,396 1178,854 854,1178 396,1178 72,854 72,396" fill="#ff7b7b" stroke="#ff7b7b" stroke-width="80" stroke-linejoin="round"/></g><polygon points="416,121 834,121 1129,416 1129,834 834,1129 416,1129 121,834 121,416" fill="#000" stroke="#000" stroke-width="52" stroke-linejoin="round"/><polygon points="375,408 879,599 879,691 375,880 375,799 795,645 375,490" fill="#fff"/></symbol></svg>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="Promptline home">
+        <svg viewBox="0 0 1250 1250" aria-hidden="true"><use href="#logo"/></svg>
+        Promptline
+      </a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Open the menu">
+        <svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="nav-right" id="site-menu">
+        <nav aria-label="Site">
+          <a href="/">Home</a>
+          <a href="/#install">Download</a>
+          <a href="https://github.com/bekalpaslan/promptline" rel="noopener noreferrer">GitHub</a>
+        </nav>
+        <div class="theme" role="radiogroup" aria-label="Page theme" id="theme" hidden>
+          <button type="button" role="radio" data-theme="system" aria-label="Follow the system theme" title="System">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" role="radio" data-theme="light" aria-label="Light" title="Light">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" role="radio" data-theme="dark" aria-label="Dark" title="Dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap doc">
+<h1>Promptline or Raycast snippets?</h1>
+<p class="lead">Raycast is a launcher, on Windows too, with snippets built in. Promptline does one thing: a prompt library on a hotkey. If you already live in Raycast, its snippets may be all you need. Here's where the two differ.</p>
+
+<h2>What they share</h2>
+<ul>
+  <li>Both paste saved text into the app you were in, picked from a search window.</li>
+  <li>Both can put your clipboard inside: Raycast's <span class="tok tok-builtin">{clipboard}</span> placeholder, Promptline's <span class="tok tok-builtin">{clipboard}</span>.</li>
+  <li>Both let you pin the ones you use most to the top.</li>
+</ul>
+
+<h2>Where they differ</h2>
+<table>
+  <thead><tr><th scope="col"></th><th scope="col">Promptline</th><th scope="col">Raycast</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">What it is</th><td data-label="Promptline">A prompt library, and nothing else</td><td data-label="Raycast">A launcher: apps, commands, extensions, and snippets among them</td></tr>
+    <tr><th scope="row">Finding a prompt</th><td data-label="Promptline">A popup at your cursor, your most used first, with a preview of the prompt as it will paste</td><td data-label="Raycast">The Search Snippets command, or a keyword that expands as you type</td></tr>
+    <tr><th scope="row">Where the library lives</th><td data-label="Promptline">Plain JSON files, one per pack, that the app keeps current on disk; commit one to a project</td><td data-label="Raycast">Inside Raycast; export to a JSON file, or sync with Cloud Sync</td></tr>
+    <tr><th scope="row">Who writes it</th><td data-label="Promptline">You, or a coding agent through Generate, which writes a pack from your project; every import is checked prompt by prompt</td><td data-label="Raycast">You, or an import from a JSON file</td></tr>
+    <tr><th scope="row">Account</th><td data-label="Promptline">None. One update check, off in a click</td><td data-label="Raycast">Cloud Sync needs a signed-in Raycast Pro account</td></tr>
+  </tbody>
+</table>
+
+<h2>Pick Raycast if</h2>
+<p>You want one launcher for everything, your prompts are a handful of short snippets, and you'd rather not run another tray app.</p>
+<h2>Pick Promptline if</h2>
+<p>Your prompts are a library you keep per project: packs you commit, share as a file, or let an agent write, and you want to see exactly what will paste before it does. It's free, open source, and keeps your prompts on your disk.</p>
+
+<p class="checked">Checked against Raycast's manual (<a href="https://manual.raycast.com/snippets" rel="noopener noreferrer">Snippets</a>, <a href="https://manual.raycast.com/dynamic-placeholders" rel="noopener noreferrer">Dynamic Placeholders</a>, <a href="https://manual.raycast.com/cloud-sync" rel="noopener noreferrer">Cloud Sync</a>) on 6 December 2026. Something here out of date? <a href="https://github.com/bekalpaslan/promptline/issues" rel="noopener noreferrer">Open an issue</a> and it gets fixed.</p>
+<p>Other comparisons: <a href="/vs/espanso/">Promptline or Espanso?</a> · <a href="/vs/powertoys-advanced-paste/">Promptline or PowerToys Advanced Paste?</a> · <a href="/#why-not">the short answers</a>.</p>
+<div class="cta">
+  <a class="primary" href="https://github.com/bekalpaslan/promptline/releases/latest/download/Promptline-setup.exe" rel="noopener noreferrer">Download for Windows</a>
+  <a href="/">See the tour</a>
+</div>
+<p>Free and open source (MIT), for Windows 10/11. Or <code>winget install AlpaslanBek.Promptline</code>.</p>
+  </main>
+
+  <footer>
+    <div class="wrap row">
+      <span>© 2026 Promptline · MIT License</span>
+      <nav aria-label="Links">
+        <a href="https://github.com/bekalpaslan/promptline" rel="noopener noreferrer">Source</a>
+        <a href="https://github.com/bekalpaslan/promptline/releases" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/bekalpaslan/promptline/discussions" rel="noopener noreferrer">Discussions</a>
+        <a href="/posts/">Posts</a>
+        <a href="https://buymeacoffee.com/hurryupbob" rel="noopener noreferrer">Buy me a coffee</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/README.md" rel="noopener noreferrer">Docs</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/SECURITY.md" rel="noopener noreferrer">Security</a>
+        <a href="https://github.com/bekalpaslan/promptline/blob/master/THIRD-PARTY-NOTICES.md" rel="noopener noreferrer">Third-party notices</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="/code-signing/">Code signing policy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    // The theme switch pins light or dark for this visit; nothing is stored.
+    (() => {
+      const root = document.documentElement;
+      root.classList.add("js");
+      // On a phone the links and the theme switch sit in a menu under the
+      // header: the button opens it; a link, Esc or a tap elsewhere closes it
+      const header = document.querySelector("header");
+      const menu = document.getElementById("menu-toggle");
+      const setMenu = (open) => {
+        header.classList.toggle("menu-open", open);
+        menu.setAttribute("aria-expanded", String(open));
+        menu.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
+      };
+      menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+      header.addEventListener("click", (e) => { if (e.target.closest("nav a")) setMenu(false); });
+      document.addEventListener("click", (e) => { if (!header.contains(e.target)) setMenu(false); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !header.classList.contains("menu-open")) return;
+        setMenu(false);
+        menu.focus();
+      });
+      matchMedia("(max-width: 640px)").addEventListener("change", () => setMenu(false));
+
+      const group = document.getElementById("theme");
+      const radios = [...group.querySelectorAll("button")];
+      const choose = (theme, focus) => {
+        if (theme === "system") root.removeAttribute("data-theme");
+        else root.setAttribute("data-theme", theme);
+        radios.forEach((r) => {
+          const on = r.dataset.theme === theme;
+          r.setAttribute("aria-checked", String(on));
+          r.tabIndex = on ? 0 : -1;
+          if (on && focus) r.focus();
+        });
+      };
+      radios.forEach((r, i) => {
+        r.addEventListener("click", () => choose(r.dataset.theme, false));
+        r.addEventListener("keydown", (e) => {
+          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          choose(radios[(i + step + radios.length) % radios.length].dataset.theme, true);
+        });
+      });
+      choose("system", false);
+      group.hidden = false;
+    })();
+  </script>
+</body>
+</html>
