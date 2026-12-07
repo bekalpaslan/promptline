@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A prompt manager for Claude Code, on a hotkey — Promptline</title>
-  <meta name="description" content="Keep the prompts you send Claude Code on Ctrl+Alt+V: copy an error, pick Root cause first, and it lands in Claude Code's input with the error inside. Free, for Windows.">
+  <meta name="description" content="Keep the replies you send Claude Code on Ctrl+Alt+V: when it proposes a plan, click Go ahead and Promptline pastes it into Claude Code's input, Enter included. Free, for Windows.">
   <link rel="canonical" href="https://promptline.cc/claude-code/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Promptline">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="A prompt manager for Claude Code, on a hotkey">
-  <meta property="og:description" content="Keep the prompts you send Claude Code on Ctrl+Alt+V: copy an error, pick Root cause first, and it lands in Claude Code's input with the error inside. Free, for Windows.">
+  <meta property="og:description" content="Keep the replies you send Claude Code on Ctrl+Alt+V: when it proposes a plan, click Go ahead and Promptline pastes it into Claude Code's input, Enter included. Free, for Windows.">
   <meta property="og:url" content="https://promptline.cc/claude-code/">
   <meta property="og:image" content="https://promptline.cc/og.png">
   <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@promptlinecc">
   <meta name="twitter:title" content="A prompt manager for Claude Code, on a hotkey">
-  <meta name="twitter:description" content="Keep the prompts you send Claude Code on Ctrl+Alt+V: copy an error, pick Root cause first, and it lands in Claude Code's input with the error inside. Free, for Windows.">
+  <meta name="twitter:description" content="Keep the replies you send Claude Code on Ctrl+Alt+V: when it proposes a plan, click Go ahead and Promptline pastes it into Claude Code's input, Enter included. Free, for Windows.">
   <meta name="twitter:image" content="https://promptline.cc/og.png">
   <meta name="twitter:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
   <meta name="color-scheme" content="light dark">
@@ -145,14 +145,14 @@
 
   <main class="wrap doc">
 <h1>A prompt manager for Claude Code</h1>
-<p class="lead">You say the same things to Claude Code every day: find the root cause, plan first, go ahead, sum up where we are. Promptline keeps them on one hotkey and pastes them into Claude Code's input, with the error you just copied already inside.</p>
+<p class="lead">You say the same things to Claude Code every day: go ahead, plan first, one question at a time, sum up where we are. Promptline keeps them on one hotkey: click one and it's pasted into Claude Code's input, and with Auto enter on, sent.</p>
 
 <h2>How it works in a terminal</h2>
 <ol>
-  <li>A test fails. Copy the stack trace.</li>
+  <li>Claude Code proposes a plan and asks whether to go ahead.</li>
   <li>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd>. The popup opens at your cursor with your prompts, the ones you use most first.</li>
-  <li>Pick <b>Root cause first</b>, or type a few letters to find another. <kbd>→</kbd> shows the prompt as it will paste, with your trace where <span class="tok tok-builtin">{clipboard}</span> was.</li>
-  <li><kbd>Enter</kbd> pastes it into Claude Code's input in the window you came from. Read it, add to it, send it.</li>
+  <li>Click <b>Go ahead</b>, or type a few letters to find another and press <kbd>Enter</kbd>.</li>
+  <li>It's pasted into Claude Code's input in the window you came from. With <b>Auto enter</b> on for that prompt, Promptline presses <kbd>Enter</kbd> too and the reply is sent; without it, read it, add to it, send it.</li>
 </ol>
 <figure>
   <div class="panel">
@@ -172,7 +172,7 @@
 <p>Every new install starts with a <a href="/packs/claude-code/">Claude Code pack</a>: <code>claude</code>, <code>claude --continue</code>, <code>claude remote-control --name "{name}"</code>, <code>/clear</code>, <code>/compact</code> and <code>/init</code>. A word in braces, like <span class="tok tok-field">{name}</span>, is asked for before it pastes. Turn on <b>Auto enter</b> for a prompt and Promptline presses <kbd>Enter</kbd> after pasting it, which suits <code>/clear</code> and a quick "go ahead".</p>
 
 <h2>Prompts that steer</h2>
-<p>The <a href="/packs/starter/">Starter pack</a> holds the short lines you'd otherwise type again and again: <b>Root cause first</b>, <b>Plan first</b>, <b>Go ahead</b>, <b>One question at a time</b>, <b>Sum up for later</b>. Two more come as files to import: <a href="/packs/everyday/">Everyday</a>, for each stage of a task, and <a href="/packs/session-flow/">Session Flow</a>, for a whole working session. Edit any of them, or write your own, in the manager window.</p>
+<p>The <a href="/packs/starter/">Starter pack</a> holds the short lines you'd otherwise type again and again: <b>Go ahead</b>, <b>Plan first</b>, <b>Root cause first</b>, <b>One question at a time</b>, <b>Sum up for later</b>. Two more come as files to import: <a href="/packs/everyday/">Everyday</a>, for each stage of a task, and <a href="/packs/session-flow/">Session Flow</a>, for a whole working session. Edit any of them, or write your own, in the manager window.</p>
 
 <h2>Let Claude Code write your pack</h2>
 <p>Point Claude Code at your project and it writes a pack of prompts made from your own code and conventions: <b>New → Generate pack with AI</b>, then <b>Coding agent — writes the file</b>. Promptline makes the file and hands you the instruction to paste; when Claude Code is done, every prompt is shown in a checklist before anything is added. The walkthrough: <a href="/posts/claude-code-writes-your-pack/">Let Claude Code write your team's prompt pack</a>.</p>
