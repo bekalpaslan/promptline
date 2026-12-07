@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Promptline — prompt manager for Windows, one hotkey away</title>
-  <meta name="description" content="Free prompt library for Windows: copy an error, press Ctrl+Alt+V, pick a prompt, and it pastes into Claude Code, Codex or Cursor with the error inside.">
+  <meta name="description" content="Free prompt library for Windows: stop retyping the replies you send coding agents. Press Ctrl+Alt+V, click Go ahead, and it pastes into Claude Code, Codex or Cursor.">
   <link rel="canonical" href="https://promptline.cc/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Promptline">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="Promptline — prompt manager for Windows, one hotkey away">
-  <meta property="og:description" content="Copy the error. Hit the hotkey. Paste a real prompt.">
+  <meta property="og:description" content="Stop retyping the same prompts. Click and paste instead.">
   <meta property="og:url" content="https://promptline.cc/">
   <meta property="og:image" content="https://promptline.cc/og.png">
   <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@promptlinecc">
   <meta name="twitter:title" content="Promptline — prompt manager for Windows, one hotkey away">
-  <meta name="twitter:description" content="Copy the error. Hit the hotkey. Paste a real prompt.">
+  <meta name="twitter:description" content="Stop retyping the same prompts. Click and paste instead.">
   <meta name="twitter:image" content="https://promptline.cc/og.png">
   <meta name="twitter:image:alt" content="The Promptline popup over its manager window, with the tagline: Your prompts, one hotkey away.">
   <meta name="color-scheme" content="light dark">
@@ -286,7 +286,7 @@
         "@id": "https://promptline.cc/#website",
         "url": "https://promptline.cc/",
         "name": "Promptline",
-        "description": "Free prompt library for Windows: copy an error, press Ctrl+Alt+V, pick a prompt, and it pastes into Claude Code, Codex or Cursor with the error inside.",
+        "description": "Free prompt library for Windows: stop retyping the replies you send coding agents. Press Ctrl+Alt+V, click Go ahead, and it pastes into Claude Code, Codex or Cursor.",
         "publisher": {
           "@id": "https://promptline.cc/#organization"
         },
@@ -296,7 +296,7 @@
         "@type": "SoftwareApplication",
         "name": "Promptline",
         "url": "https://promptline.cc/",
-        "description": "Free prompt library for Windows: copy an error, press Ctrl+Alt+V, pick a prompt, and it pastes into Claude Code, Codex or Cursor with the error inside.",
+        "description": "Free prompt library for Windows: stop retyping the replies you send coding agents. Press Ctrl+Alt+V, click Go ahead, and it pastes into Claude Code, Codex or Cursor.",
         "applicationCategory": "DeveloperApplication",
         "applicationSubCategory": "Prompt manager",
         "keywords": "prompt manager, prompt library, prompt templates, Claude Code prompts, snippet manager, clipboard, hotkey",
@@ -359,9 +359,9 @@
     <section class="wrap hero">
       <div>
         <span class="eyebrow">Free prompt manager for Windows 10 and 11</span>
-        <h1>Copy the error.<br> Hit the hotkey.<br> Paste a real prompt.</h1>
+        <h1>Stop retyping the same prompts.<br> Click and paste instead.</h1>
         <ul class="pitch">
-          <li><span><b>Copy, hotkey, paste.</b> Copy a stack trace, press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd>, pick a prompt: it lands in Claude Code, Codex or Cursor with the trace already inside.</span></li>
+          <li><span><b>Write it once, click it forever.</b> Save “Go&nbsp;ahead” or any reply you keep typing; press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd> and click it into Claude Code, Codex or Cursor.</span></li>
           <li><span><b>Packs are files agents write.</b> One JSON file per project; point Claude Code or Codex at your repo and it drafts the pack for you to review.</span></li>
           <li><span><b>No telemetry, no account.</b> One update check, at startup and once a day, off in a click. Your prompts are JSON files on your disk.</span></li>
         </ul>
@@ -382,11 +382,11 @@
         <pre class="cmd" aria-labelledby="scoop" tabindex="0"><code>scoop bucket add promptline https://github.com/bekalpaslan/scoop-bucket</code><code>scoop install promptline</code></pre>
       </div>
       <div class="clip">
-        <video class="light-only" width="720" height="540" muted loop playsinline preload="none" aria-label="A Windows Terminal running Claude Code: a failing test's stack trace is copied, Ctrl+Alt+V opens the Promptline popup, Root cause first is picked, and the prompt, trace inside, fills Claude Code's input">
+        <video class="light-only" width="720" height="540" muted loop playsinline preload="none" aria-label="A Windows Terminal running Claude Code: Claude proposes a three-step plan and asks to go ahead, Ctrl+Alt+V opens the Promptline popup, Go ahead is clicked, and Promptline pastes it and presses Enter, so Claude starts on the plan">
           <source src="clip/clip-light.webm" type="video/webm">
           <source src="clip/clip-light.mp4" type="video/mp4">
         </video>
-        <video class="dark-only" width="720" height="540" muted loop playsinline preload="none" aria-label="A Windows Terminal running Claude Code: a failing test's stack trace is copied, Ctrl+Alt+V opens the Promptline popup, Root cause first is picked, and the prompt, trace inside, fills Claude Code's input">
+        <video class="dark-only" width="720" height="540" muted loop playsinline preload="none" aria-label="A Windows Terminal running Claude Code: Claude proposes a three-step plan and asks to go ahead, Ctrl+Alt+V opens the Promptline popup, Go ahead is clicked, and Promptline pastes it and presses Enter, so Claude starts on the plan">
           <source src="clip/clip-dark.webm" type="video/webm">
           <source src="clip/clip-dark.mp4" type="video/mp4">
         </video>
@@ -397,12 +397,12 @@
     <section class="move" id="how">
       <div class="wrap">
         <h2>The killer move</h2>
-        <p>Copy an error, a stack trace or a diff. Hit the hotkey. Pick <b>Root cause first</b>. Your template pastes with the clipboard contents already inserted where <span class="tok tok-builtin">{clipboard}</span> was. One gesture turns raw error text into a well-formed prompt.</p>
+        <p>Your agent stops to ask. You answer with the same words you typed an hour ago. Now it's one click.</p>
         <div class="steps">
-          <div class="step"><div class="n">1</div><div class="t"><kbd>Ctrl</kbd> <kbd>C</kbd> the error</div><div class="d">In the terminal, the browser, wherever it happened.</div></div>
+          <div class="step"><div class="n">1</div><div class="t">The agent proposes a plan</div><div class="d">In Claude Code, Codex, Cursor or the browser.</div></div>
           <div class="step"><div class="n">2</div><div class="t">Press the hotkey</div><div class="d">The popup opens at your cursor, in front of whatever you were typing into.</div></div>
-          <div class="step"><div class="n">3</div><div class="t">Type a few letters, <kbd>↵</kbd></div><div class="d">Fuzzy search over titles and tags; <kbd>Ctrl</kbd> <kbd>1</kbd>…<kbd>5</kbd> for your pinned ones.</div></div>
-          <div class="step"><div class="n">4</div><div class="t">It's pasted</div><div class="d">Back in the window you came from, clipboard filled in, cursor ready for Enter.</div></div>
+          <div class="step"><div class="n">3</div><div class="t">Click <b>Go ahead</b></div><div class="d">Or type a few letters and <kbd>↵</kbd>; <kbd>Ctrl</kbd> <kbd>1</kbd>…<kbd>5</kbd> for your pinned ones.</div></div>
+          <div class="step"><div class="n">4</div><div class="t">It's sent</div><div class="d">Pasted in the window you came from; with Auto enter on, Promptline presses Enter for you.</div></div>
         </div>
       </div>
     </section>

@@ -30,8 +30,8 @@ test('README top (before the first "## ") holds the pitch order', () => {
   const top = topEnd === -1 ? text : text.slice(0, topEnd);
   inOrder(top, [
     '<picture>',
-    '**Copy the error. Hit the hotkey. Paste a real prompt.**',
-    '**Copy, hotkey, paste.**',
+    '**Stop retyping the same prompts. Click and paste instead.**',
+    '**Write it once, click it forever.**',
     '**Packs are files agents write.**',
     '**No telemetry, no account.**',
   ]);

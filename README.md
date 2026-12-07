@@ -5,15 +5,14 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/clip/clip-dark.gif">
-    <img src="docs/clip/clip-light.gif" width="720" alt="Copy a failing test's stack trace in a terminal running Claude Code, press Ctrl+Alt+V, pick Root cause first, and the prompt with the trace inside fills Claude Code's input">
+    <img src="docs/clip/clip-light.gif" width="720" alt="Claude Code in a terminal proposes a three-step plan and asks to go ahead; Ctrl+Alt+V opens the Promptline popup, Go ahead is clicked, and Promptline pastes it and presses Enter">
   </picture>
 </p>
 
-**Copy the error. Hit the hotkey. Paste a real prompt.**
+**Stop retyping the same prompts. Click and paste instead.**
 
-- **Copy, hotkey, paste.** Copy a stack trace, press `Ctrl+Alt+V`, pick a
-  prompt: it lands in Claude Code, Codex or Cursor with the trace already
-  inside.
+- **Write it once, click it forever.** Save "Go ahead" or any reply you keep
+  typing; press `Ctrl+Alt+V` and click it into Claude Code, Codex or Cursor.
 - **Packs are files agents write.** One JSON file per project; point Claude
   Code or Codex at your repo and it drafts the pack for you to review.
 - **No telemetry, no account.** One update check, at startup and once a day, off in a click.
@@ -27,9 +26,10 @@ browser, Cursor, a PR comment box, anywhere.
 
 ## The killer move
 
-Copy an error / stack trace / diff, hit the hotkey, pick **"Root cause first"**
-— your template pastes with the clipboard contents already inserted where
-`{clipboard}` was. One gesture turns raw error text into a well-formed prompt.
+Your agent stops to ask, and you answer with the same words you typed an hour
+ago. Now it's one click: the agent proposes a plan, you press the hotkey and
+click **"Go ahead"**, and it's pasted where you were. Turn on **Auto enter** for
+that prompt and Promptline presses Enter for you, so the reply is sent too.
 
 ## Install
 

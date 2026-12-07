@@ -41,11 +41,13 @@ test('visibleText drops head, script, style, svg, comments and attributes, and d
   assert.equal(count(visibleText(html), 'prompt manager'), 1);
 });
 
-test('the hero h1 reads "Copy the error. Hit the hotkey. Paste a real prompt."', () => {
+// 2026-12-07: the pitch moved from pasting a stack trace to the replies sent
+// an agent all day, approvals first ("Go ahead").
+test('the hero h1 reads "Stop retyping the same prompts. Click and paste instead."', () => {
   const hero = section(read(), '<section class="wrap hero">');
   const h1 = /<h1>([\s\S]*?)<\/h1>/.exec(hero);
   assert.ok(h1, 'missing hero <h1>');
-  assert.equal(visibleText(h1[1]), 'Copy the error. Hit the hotkey. Paste a real prompt.');
+  assert.equal(visibleText(h1[1]), 'Stop retyping the same prompts. Click and paste instead.');
 });
 
 test('the hero has a three-item <ul class="pitch"> in pitch order before the .cta', () => {
@@ -55,7 +57,7 @@ test('the hero has a three-item <ul class="pitch"> in pitch order before the .ct
   assert.ok(pitchMatch, 'missing <ul class="pitch">');
   const items = [...pitchMatch[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => visibleText(m[1]));
   assert.equal(items.length, 3);
-  assert.match(items[0], /hotkey/i);
+  assert.ok(items[0].includes('Go ahead'), 'li 1 should name the Go ahead prompt');
   assert.ok(items[0].includes('Ctrl Alt V'), 'li 1 should name the hotkey Ctrl Alt V');
   assert.match(items[1], /JSON/);
   assert.match(items[1], /Claude Code/);
