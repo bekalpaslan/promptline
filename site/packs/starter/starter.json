@@ -1,8 +1,8 @@
 {
   "name": "Starter",
   "prompts": [
-    { "title": "Root cause first", "tags": ["fix"], "text": "Here's the error:\n\n{clipboard}\n\nFind out why it happens before you fix anything." },
     { "title": "Go ahead", "tags": ["go"], "text": "Go ahead. You have the green light." },
+    { "title": "Root cause first", "tags": ["fix"], "text": "Here's the error:\n\n{clipboard}\n\nFind out why it happens before you fix anything." },
     { "title": "Go with your recommendation", "tags": ["go"], "text": "I like your recommendation. Go with it." },
     { "title": "What do you recommend?", "tags": ["ask"], "text": "What would you recommend, and why?" },
     { "title": "I didn't understand", "tags": ["ask"], "text": "I didn't understand what you meant by this:\n\n{clipboard}" },

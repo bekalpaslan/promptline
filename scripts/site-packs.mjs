@@ -32,7 +32,7 @@ export const PACKS = [
     slug: 'starter',
     seeded: true,
     title: 'Starter prompt pack for coding agents',
-    blurb: 'The short things you say to a coding agent many times a day: find the root cause first, go ahead, plan before you change anything, sum up where we are.',
+    blurb: 'The short things you say to a coding agent many times a day: go ahead, plan before you change anything, find the root cause first, sum up where we are.',
   },
   {
     file: 'claude-code.json',
