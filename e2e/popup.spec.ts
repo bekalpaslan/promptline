@@ -93,7 +93,8 @@ test("a row is one pill, the slot key on the title line, and no button inside th
   // row's middle: Ctrl is printed once, on the first, and the rest show
   // their digit alone
   await expect(rows(page).first().locator("kbd")).toHaveText(["Ctrl", "1"])
-  const row = page.getByRole("option", { name: "Root cause first", exact: true })
+  // Starter's first prompt, which the mock pins
+  const row = page.getByRole("option", { name: "Go ahead", exact: true })
   const key = row.locator("kbd").first()
   await expect(row.locator("kbd")).toHaveText(["3"])
   // A title starts on its level's column: a pack's own rows (and the
@@ -233,8 +234,8 @@ test("a screen reader hears a row's name, and its fill-in count as the descripti
   const asks = page.getByRole("option", { name: "Just the command", exact: true })
   await expect(asks).toHaveAccessibleDescription(/Asks for 1 value before pasting/)
   // The first line, pill and slot key are aria-hidden: an option's name is its title alone
-  const pinned = page.getByRole("option", { name: "Root cause first", exact: true })
-  await expect(pinned).toHaveAccessibleName("Root cause first")
+  const pinned = page.getByRole("option", { name: "Go ahead", exact: true })
+  await expect(pinned).toHaveAccessibleName("Go ahead")
   expect(await pinned.locator('[aria-hidden="true"] kbd').count()).toBeGreaterThan(0)
   await expect(page.getByRole("main")).toBeVisible()
   await expect(page.getByRole("button", { name: "New prompt from clipboard (Ctrl N)" })).toBeVisible()
@@ -1121,6 +1122,15 @@ test("the clipboard panel shows controls instead of obeying them, and says what 
 })
 
 test("an empty clipboard hollows a pinned {clipboard} row and the hint bar says Enter pastes without it", async ({ page }) => {
+  // Pin Root cause first, a {clipboard} prompt (Starter's first, the one
+  // the mock pins, is Go ahead since 2026-12-07)
+  await page.evaluate(() => {
+    const lib = (window as unknown as { __mock: { library: { snippets: { title: string; pinned: boolean; pinnedAt: number }[] } } }).__mock.library
+    const s = lib.snippets.find((x) => x.title === "Root cause first")!
+    s.pinned = true
+    s.pinnedAt = 9
+  })
+  await emit(page, "popup-shown")
   const pinned = page.getByRole("option", { name: "Root cause first", exact: true })
   const hint = page.getByText("paste without clipboard", { exact: true })
   // Under the Pinned heading the slot says the kind, not the pin again

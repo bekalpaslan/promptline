@@ -83,6 +83,8 @@ interface Showcase {
   pins: string[]
   uses: Record<string, number>
   config: Record<string, Record<string, string>>
+  // Titles set to Auto enter, a personal switch no pack file carries
+  autoEnter?: string[]
 }
 
 const shippedPacks = () =>
@@ -110,6 +112,7 @@ function showcaseSeed(sc: Showcase): Snippet[] {
         pinned: pin >= 0,
         pinnedAt: pin >= 0 ? pin + 1 : 0,
         configValues: sc.config[q.title] ?? {},
+        ...(sc.autoEnter?.includes(q.title) ? { autoEnter: true } : {}),
       }
     })
   )

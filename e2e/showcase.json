@@ -1,5 +1,5 @@
 {
-  "$comment": "The library the screenshots show (`?mock=showcase`, `npm run shots`): the packs a fresh install is seeded with, those `order` names from packs/*.json (Starter and Claude Code; Everyday and Session Flow are import files and stay out), with pins, use counts and a clipboard, so every shot shows what a new user gets and nothing personal appears. `packs` can add a demo pack; since 2026-11-30 there is none. Titles are the keys; a title here must exist in some pack.",
+  "$comment": "The library the screenshots show (`?mock=showcase`, `npm run shots`): the packs a fresh install is seeded with, those `order` names from packs/*.json (Starter and Claude Code; Everyday and Session Flow are import files and stay out), with pins, use counts, the prompts set to Auto enter and a clipboard, so every shot shows what a new user gets and nothing personal appears. `packs` can add a demo pack; since 2026-11-30 there is none. Titles are the keys; a title here must exist in some pack.",
   "clipboard": "TypeError: Cannot read properties of undefined (reading 'map')\n    at OrderList (src/components/OrderList.tsx:42:23)",
   "order": [
     "Starter",
@@ -7,16 +7,16 @@
   ],
   "packs": [],
   "pins": [
+    "Go ahead",
     "Root cause first",
     "I didn't understand",
-    "Go ahead",
     "Plan first",
     "Next work"
   ],
   "uses": {
-    "Root cause first": 41,
-    "I didn't understand": 33,
-    "Go ahead": 29,
+    "Go ahead": 41,
+    "Root cause first": 33,
+    "I didn't understand": 29,
     "Plan first": 24,
     "Next work": 18,
     "Go with your recommendation": 15,
@@ -29,5 +29,8 @@
     "Continue last chat": 5,
     "This is all": 4
   },
-  "config": {}
+  "config": {},
+  "autoEnter": [
+    "Go ahead"
+  ]
 }

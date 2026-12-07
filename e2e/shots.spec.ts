@@ -67,10 +67,13 @@ const SHOTS: Record<string, (page: Page, theme: Theme) => Promise<void>> = {
     await openWindow(page, "popup", theme)
     await expect(page.getByRole("option").first()).toBeVisible()
   },
-  // → on a row: the prompt with the clipboard already in place
+  // → on a row: the prompt with the clipboard already in place (Root
+  // cause first, the second pin under Go ahead)
   "popup-preview": async (page, theme) => {
     await openWindow(page, "popup", theme)
-    await expect(page.getByRole("option").first()).toHaveAccessibleName(/^Root cause first/)
+    await expect(page.getByRole("option").first()).toHaveAccessibleName(/^Go ahead/)
+    await page.keyboard.press("ArrowDown")
+    await expect(page.getByRole("option", { selected: true })).toHaveAccessibleName(/^Root cause first/)
     await page.keyboard.press("ArrowRight")
     await expect(page.getByRole("note", { name: "Preview" })).toContainText("TypeError")
   },
@@ -159,14 +162,23 @@ for (const theme of THEMES) {
 }
 
 // The social card (og:image, 1200x630): the manager with the popup over it,
-// in the dark theme, composed from two fresh captures so it never waits on
-// the files above
+// as the hotkey opens it (Go ahead first, with its Auto enter mark), in the
+// dark theme, composed from two fresh captures so it never waits on the
+// files above
 test("og card", async ({ page, browser }) => {
   await starterPack(page, "dark")
   await settle(page)
   const manager = await page.screenshot({ animations: "disabled", caret: "hide" })
   const popupPage = await browser.newPage({ deviceScaleFactor: 2 })
-  await SHOTS["popup-preview"](popupPage, "dark")
+  await SHOTS["popup"](popupPage, "dark")
+  // The card sells the reply you retype, not the stack trace the tour's
+  // preview shot needs: one line copied earlier
+  await popupPage.evaluate(() => {
+    const m = (window as unknown as { __mock: { clipboard: string; emit: (e: string) => void } }).__mock
+    m.clipboard = "npm run dev"
+    m.emit("popup-shown")
+  })
+  await expect(popupPage.getByText("TypeError")).toHaveCount(0)
   await settle(popupPage)
   const popup = await popupPage.screenshot({ animations: "disabled", caret: "hide" })
   await popupPage.close()

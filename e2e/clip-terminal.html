@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- The launch clip's staged scene (SITE-01, D-01, D-02): a Windows Terminal
-     running a Claude Code session, drawn in CSS, with the real popup
+     running a Claude Code session that has just proposed a plan (the
+     approval pitch since 2026-12-07), drawn in CSS, with the real popup
      (popup.html?mock=showcase) layered over it in an iframe. e2e/clip.spec.ts
      drives every state through window.scene and screenshots each held state;
      this page loads nothing but that iframe from the same Vite server — no
@@ -100,8 +101,7 @@
   .green { color: var(--green); }
   .accent { color: var(--accent); }
   .blank { height: 18px; }
-  .trace { transition: background 0s; }
-  .trace.sel { background: var(--sel); }
+  .you { color: var(--dim); }
   .inputbox {
     display: flex;
     align-items: center;
@@ -133,6 +133,24 @@
     background: var(--bg);
   }
 
+  /* The mouse pointer, drawn: a screenshot never shows the real one */
+  #pointer {
+    position: absolute;
+    z-index: 2;
+    width: 20px;
+    height: 28px;
+    margin: -1px 0 0 -1px;
+    pointer-events: none;
+    transform-origin: 1px 1px;
+    overflow: visible;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35));
+  }
+  #pointer[hidden] { display: none; }
+  #pointer.down path { transform: scale(.86); transform-origin: 1.5px 1.5px; }
+  /* The click: a ring around the tip while the button is down */
+  #pointer .ring { display: none; fill: none; stroke: #0a84ff; stroke-width: 2; opacity: .8; }
+  #pointer.down .ring { display: inline; }
+
   #keys {
     position: absolute;
     bottom: 12px;
@@ -144,6 +162,8 @@
     background: var(--chip-surface);
     box-shadow: 0 8px 24px rgba(16, 24, 40, 0.16);
   }
+  #keys[hidden] { display: none; }
+  #keys .label { align-self: center; color: var(--chip-ink); font-size: 12px; }
   #keys kbd {
     display: inline-block;
     padding: 0 6px;
@@ -173,31 +193,48 @@
   <div class="pane">
     <div class="welcome"><span class="mark">&#10023;</span> Welcome to Claude Code!<br><span class="dim">cwd: C:\Users\you\acme-shop</span></div>
     <div class="blank"></div>
-    <div>&gt; run the order list tests</div>
+    <div>&gt; add a dark mode toggle to settings</div>
     <div class="blank"></div>
-    <div><span class="accent">&#9679;</span> Bash(npm test -- OrderList)</div>
-    <div>&nbsp;&nbsp;&#9495;&nbsp;<span class="red">FAIL</span>&nbsp;&nbsp;src/components/OrderList.test.tsx</div>
-    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="red">&#10005;</span> renders an empty order (12 ms)</div>
+    <div class="plan"><span class="accent">&#9679;</span> Here's the plan:</div>
+    <div class="plan">&nbsp;&nbsp;1. Add a theme setting to settings.ts</div>
+    <div class="plan">&nbsp;&nbsp;2. A toggle in SettingsPanel.tsx</div>
+    <div class="plan">&nbsp;&nbsp;3. Apply the theme on &lt;html&gt; at startup</div>
     <div class="blank"></div>
-    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="trace">TypeError: Cannot read properties of undefined (reading 'map')</span></div>
-    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="trace">    at OrderList (src/components/OrderList.tsx:42:23)</span></div>
+    <div class="plan">&nbsp;&nbsp;Shall I go ahead?</div>
     <div class="blank"></div>
-    <div class="dim">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Tests: <span class="red">1 failed</span>, 11 passed, 12 total</div>
-    <div class="blank"></div>
-    <div><span class="accent">&#9679;</span> One test fails: OrderList reads .map on undefined. Want me to dig in?</div>
-    <div class="blank"></div>
+    <div id="sent" hidden><div class="you">&gt; <span id="sent-text"></span></div><div class="blank"></div></div>
+    <div id="working" hidden><div><span class="accent">&#9679;</span> Update(src/settings.ts)</div><div>&nbsp;&nbsp;&#9495;&nbsp;&nbsp;Added theme: "light" | "dark" | "system"</div><div class="blank"></div><div><span class="accent">&#10033;</span> <span class="accent">Working&hellip;</span></div><div class="blank"></div></div>
     <div class="inputbox">&gt;&nbsp;<span id="typed"></span><span class="caret">&nbsp;</span></div>
     <div class="hint">&nbsp;&nbsp;? for shortcuts</div>
   </div>
   <div id="keys" hidden></div>
   <iframe id="popup" title="Promptline popup" src="/popup.html?mock=showcase"></iframe>
+  <svg id="pointer" viewBox="0 0 20 28" aria-hidden="true" hidden><circle class="ring" cx="1.5" cy="1.5" r="9"/><path d="M1.5 1.5v20.2l5.1-4.9 3.6 8.4 3.4-1.5-3.5-8.2h7z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg>
   <script>
     window.scene = {
-      // Highlights the two trace lines and returns them as they'd be copied
-      select() { const t = [...document.querySelectorAll(".trace")]; t.forEach((e) => e.classList.add("sel")); return t.map((e) => e.textContent).join("\n") },
-      keys(list) { const k = document.getElementById("keys"); k.replaceChildren(...(list ?? []).map((x) => Object.assign(document.createElement("kbd"), { textContent: x }))); k.hidden = !list },
+      // Keys on screen, after an optional plain label; null hides them
+      keys(list, label) {
+        const k = document.getElementById("keys")
+        const kbds = (list ?? []).map((x) => Object.assign(document.createElement("kbd"), { textContent: x }))
+        k.replaceChildren(...(label ? [Object.assign(document.createElement("span"), { className: "label", textContent: label })] : []), ...kbds)
+        k.hidden = !list
+      },
       popup(show) { document.getElementById("popup").style.visibility = show ? "visible" : "hidden" },
-      paste(text) { document.getElementById("typed").textContent = text; document.querySelectorAll(".trace").forEach((e) => e.classList.remove("sel")) },
+      // The pointer's tip at (x, y), pressed or not; null hides it
+      pointer(at) {
+        const p = document.getElementById("pointer")
+        p.toggleAttribute("hidden", !at)
+        if (at) { p.style.left = `${at.x}px`; p.style.top = `${at.y}px`; p.classList.toggle("down", !!at.down) }
+      },
+      paste(text) { document.getElementById("typed").textContent = text },
+      // Enter: the input's text joins the transcript as the user's turn
+      send() {
+        const typed = document.getElementById("typed")
+        document.getElementById("sent-text").textContent = typed.textContent
+        typed.textContent = ""
+        document.getElementById("sent").hidden = false
+      },
+      work() { document.getElementById("working").hidden = false },
     }
   </script>
 </body>

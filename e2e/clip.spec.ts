@@ -1,6 +1,9 @@
 // The launch clip on promptline.cc and in the README (SITE-01, D-01, D-02):
-// copy, hotkey, pick, paste in a Windows Terminal running Claude Code, with
-// the real popup over it. `npm run clip` runs this via
+// Claude Code proposes a plan in a Windows Terminal, the hotkey brings the
+// real popup over it, a click on Go ahead (set to Auto enter, its mark on
+// the row) pastes it and presses Enter, and Claude starts on the plan. The
+// approval pitch since 2026-12-07; until then the clip pasted a copied stack
+// trace into Root cause first. `npm run clip` runs this via
 // playwright.clip.config.ts (playwright.config.ts ignores it), then
 // scripts/clip-encode.mjs encodes docs/clip/. Every frame is a screenshot of
 // a staged state held for a counted number of frames, never wall-clock
@@ -13,17 +16,20 @@ const SECONDS = 10
 const OUT = "test-results/clip-frames"
 const THEMES = ["light", "dark"] as const satisfies readonly string[]
 
-// Frame counts per state, summing to 150 (10.0s at 15 fps): idle 1.2s,
-// selection 0.6s, "Ctrl C" 0.8s, "Ctrl Alt V" + popup 1.0s, four letters at
-// 0.2s each, Root cause first selected 0.8s, "Enter" 0.53s, the formed
-// prompt in Claude Code's input 4.27s.
-const T = { idle: 18, select: 9, copy: 12, summon: 15, letter: 3, picked: 12, enter: 8, pasted: 64 }
+// Frame counts per state, summing to 150 (10.0s at 15 fps): the plan 1.6s,
+// "Ctrl Alt V" + popup 1.0s, the pointer coming in 0.4s and 0.2s, on Go
+// ahead 0.8s, the click 0.33s, pasted in Claude Code's input with Auto
+// enter's Enter on screen 0.93s, sent
+// 1.33s, and Claude at work on the plan 3.4s (the poster).
+const T = { plan: 24, summon: 15, enter: 6, travel: 3, hover: 12, click: 5, pasted: 14, sent: 20, working: 51 }
 
 interface Scene {
-  select(): string
-  keys(list: string[] | null): void
+  keys(list: string[] | null, label?: string): void
   popup(show: boolean): void
+  pointer(at: { x: number; y: number; down?: boolean } | null): void
   paste(text: string): void
+  send(): void
+  work(): void
 }
 interface Call {
   cmd: string
@@ -50,7 +56,9 @@ function reel(page: Page, dir: string) {
   }
 }
 
-const showcase = JSON.parse(readFileSync("e2e/showcase.json", "utf8")) as { clipboard: string }
+// The prompt the clip clicks, as the Starter pack ships it
+const starter = JSON.parse(readFileSync("packs/starter.json", "utf8")) as { prompts: { title: string; text: string }[] }
+const goAhead = starter.prompts.find((p) => p.title === "Go ahead")!
 
 function overlaps(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
@@ -61,66 +69,83 @@ for (const theme of THEMES) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" })
     await page.addInitScript(() => localStorage.setItem("theme", "system"))
     await page.goto("/e2e/clip-terminal.html")
+    const scene = <K extends keyof Scene>(k: K, ...a: Parameters<Scene[K]>) =>
+      page.evaluate(({ k, a }) => (window as unknown as { scene: Record<string, (...x: unknown[]) => void> }).scene[k](...a), { k: k as string, a: a as unknown[] })
 
     const frameEl = await page.locator("#popup").elementHandle()
     const frame = await frameEl!.contentFrame()
     if (!frame) throw new Error("popup iframe has no content frame")
     await frame.waitForFunction(() => (window as unknown as { __mock?: { calls: Call[] } }).__mock?.calls.some((c) => c.cmd === "get_snippets"))
 
+    // The showcase's clipboard is a stack trace for the screenshots; this
+    // reply takes none, so the clip's holds a line copied earlier (empty
+    // would light the popup's empty-clipboard warning)
+    await frame.evaluate(() => {
+      const m = (window as unknown as { __mock: { clipboard: string; emit: (e: string) => void } }).__mock
+      m.clipboard = "npm run dev"
+      m.emit("popup-shown")
+    })
+    await expect(frame.getByText("TypeError")).toHaveCount(0)
+
     const r = reel(page, `${OUT}/${theme}`)
-    await r.hold(T.idle)
+    await r.hold(T.plan)
 
-    const copied = await page.evaluate(() => (window as unknown as { scene: Scene }).scene.select())
-    expect(copied).toBe(showcase.clipboard)
-    await r.hold(T.select)
-
-    await page.evaluate(() => (window as unknown as { scene: Scene }).scene.keys(["Ctrl", "C"]))
-    await r.hold(T.copy)
-
-    await page.evaluate(() => (window as unknown as { scene: Scene }).scene.keys(["Ctrl", "Alt", "V"]))
-    await page.evaluate(() => (window as unknown as { scene: Scene }).scene.popup(true))
-    await expect(frame.getByRole("option").first()).toBeVisible()
-    const popupBox = await page.locator("#popup").boundingBox()
-    const traceBoxes = await page.locator(".trace").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height })))
-    if (popupBox) {
-      for (const t of traceBoxes) expect(overlaps(popupBox, t)).toBe(false)
-    }
+    await scene("keys", ["Ctrl", "Alt", "V"])
+    await scene("popup", true)
+    // Go ahead is the first pin, and says it presses Enter: the mark beside its title
+    const row = frame.getByRole("option", { name: "Go ahead, auto enter", exact: true })
+    await expect(frame.getByRole("option").first()).toHaveAccessibleName("Go ahead, auto enter")
+    const popupBox = (await page.locator("#popup").boundingBox())!
+    const planBoxes = await page.locator(".plan").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ x: b.x, y: b.y, width: b.width, height: b.height })))
+    for (const b of planBoxes) expect(overlaps(popupBox, b)).toBe(false)
     await r.hold(T.summon)
 
-    await page.evaluate(() => (window as unknown as { scene: Scene }).scene.keys(null))
-    const search = frame.getByRole("combobox", { name: "Search prompts" })
-    let typedSoFar = ""
-    for (const letter of "root") {
-      typedSoFar += letter
-      await search.press(letter)
-      await expect(search).toHaveValue(typedSoFar)
-      await r.hold(T.letter)
-    }
-
-    await expect(frame.getByRole("option").first()).toHaveAccessibleName(/^Root cause first/)
-    await r.hold(T.picked)
-
-    await page.evaluate(() => (window as unknown as { scene: Scene }).scene.keys(["Enter"]))
+    // The pointer comes in from below the popup and settles on the row,
+    // level with its title, just left of the slot key, so the title, the
+    // Auto enter mark and the text all stay in view
+    await scene("keys", null)
+    const mark = (await row.locator("[title^='Auto enter']").boundingBox())!
+    const slot = (await row.getByText("Ctrl").boundingBox())!
+    const target = { x: Math.round(slot.x - 28), y: Math.round(mark.y + mark.height / 2) }
+    const path = [
+      { x: target.x + 120, y: target.y + 150 },
+      { x: target.x + 40, y: target.y + 50 },
+    ]
+    await scene("pointer", path[0])
     await r.hold(T.enter)
+    await scene("pointer", path[1])
+    await r.hold(T.travel)
+    await page.mouse.move(target.x, target.y)
+    await scene("pointer", target)
+    await r.hold(T.hover)
 
-    await search.press("Enter")
+    await scene("pointer", { ...target, down: true })
+    await page.mouse.click(target.x, target.y)
     let calls: Call[] = []
     await expect(async () => {
       calls = await frame.evaluate(() => (window as unknown as { __mock: { calls: Call[] } }).__mock.calls.filter((c) => c.cmd === "paste_snippet"))
       expect(calls.length).toBe(1)
     }).toPass()
-    const text = String(calls[0].args!.text)
-    const clip = await frame.evaluate(() => (window as unknown as { __mock: { clipboard: string } }).__mock.clipboard)
-    // paste_snippet gets {clipboard} unexpanded; Rust substitutes it at paste time, and this is that one step
-    const formed = text.split("{clipboard}").join(clip)
-    expect(formed.startsWith("Here's the error:")).toBe(true)
-    expect(formed).toContain(showcase.clipboard)
+    // A click pastes, and Auto enter asks for the Enter after it
+    expect(calls[0].args).toMatchObject({ text: goAhead.text, paste: true, autoEnter: true })
+    await r.hold(T.click)
 
-    await page.evaluate(() => (window as unknown as { scene: Scene }).scene.popup(false))
-    await page.evaluate(() => (window as unknown as { scene: Scene }).scene.keys(null))
-    await page.evaluate((t) => (window as unknown as { scene: Scene }).scene.paste(t), formed)
-    await expect(page.locator("#typed")).toContainText("TypeError")
+    // Pasted, and the Enter nobody pressed is Auto enter's
+    await scene("pointer", null)
+    await scene("popup", false)
+    await scene("paste", goAhead.text)
+    await scene("keys", ["Enter"], "Auto enter presses")
+    await expect(page.locator("#typed")).toHaveText(goAhead.text)
+    await expect(page.locator("#pointer")).toBeHidden()
     await r.hold(T.pasted)
+
+    await scene("keys", null)
+    await scene("send")
+    await expect(page.locator("#sent-text")).toHaveText(goAhead.text)
+    await r.hold(T.sent)
+
+    await scene("work")
+    await r.hold(T.working)
 
     expect(r.count()).toBe(FPS * SECONDS)
   })
