@@ -11,7 +11,7 @@
 
 **Stop retyping the same prompts. Click and paste instead.**
 
-- **Write it once, click it forever.** Save "Go ahead" or any reply you keep
+- **Write it once, click it forever.** Save "Go ahead" or any prompt you keep
   typing; press `Ctrl+Alt+V` and click it into Claude Code, Codex or Cursor.
 - **Packs are files agents write.** One JSON file per project; point Claude
   Code or Codex at your repo and it drafts the pack for you to review.
@@ -29,7 +29,7 @@ browser, Cursor, a PR comment box, anywhere.
 Your agent stops to ask, and you answer with the same words you typed an hour
 ago. Now it's one click: the agent proposes a plan, you press the hotkey and
 click **"Go ahead"**, and it's pasted where you were. Turn on **Auto enter** for
-that prompt and Promptline presses Enter for you, so the reply is sent too.
+that prompt and Promptline presses Enter for you, so it's sent too.
 
 ## Install
 
