@@ -63,8 +63,8 @@ The feed and the X post use the repo's own `scripts/latest-json.mjs` and
 - **If CI fails:** fix, re-push and continue without asking, unless the
   fix changes behaviour; then stop and report.
 - **Skip repo chores** not listed here, however tempting.
-- **Report:** the release URL, both asset names and sizes, the three
-  copies, and the outcome of every workflow the push and the tag triggered.
+- **Report:** its order and tables are the last bullets of section 5;
+  follow that list, tables included.
 
 ## 0. The shelf
 
@@ -126,9 +126,11 @@ start from it and delete it in the bump commit.
 - Shipping a new font or other bundled third-party work? It needs its
   entry in THIRD-PARTY-NOTICES.md before the bump; that is part of the
   release, not a chore.
-- Write the notes file in the scratchpad (`notes-X.Y.Z.md`), in the
-  format of the last release: lead sentence with the link, `###` sections
-  in the user's terms, the fixed Install block with the version filled in.
+- Write the notes file as `docs/reviews/notes-X.Y.Z.md` (gitignored, so
+  it never commits, and it outlives the session; the scratchpad doesn't),
+  in the format of the last release: lead sentence with the link, `###`
+  sections in the user's terms, the fixed Install block with the version
+  filled in. The release, the feed and the X post all read it.
 
 ## 2. Bump, push, build
 
@@ -257,19 +259,27 @@ needs only the release, so it can run while the feed is still
 propagating; Scoop's checkver reads the version from the
 live feed, so it waits for that.
 
-- **winget.** `winget upgrade RussellBanks.Komac` first: the repository
-  retires old manifest schemas, and komac's version sets the one it
-  writes. Then `komac update AlpaslanBek.Promptline --version X.Y.Z --urls
-  <versioned setup url> --release-notes-url <release page> --dry-run`
-  with `$env:GITHUB_TOKEN = gh auth token` (komac's exe path is in
-  CLAUDE.md), and read `ManifestVersion`: the upgrade doesn't promise a
-  schema the repository still takes, so stop if it has retired that one.
-  An `ERROR invalid_entry` naming WebView2 in the output didn't stop
-  0.2.28. Then the same command with `--submit` instead.
-  It opens one update PR from the maintainer's fork and copies the
-  release's notes into the manifest. Check the hash:
-  `gh pr diff <pr> --repo microsoft/winget-pkgs | grep InstallerSha256`
-  must show the released one. An update PR waits for a moderator after
+- **winget: write, read, submit.** `winget upgrade RussellBanks.Komac`
+  first: the repository retires old manifest schemas, and komac's version
+  sets the one it writes. Then, with `$env:GITHUB_TOKEN = gh auth token`
+  (komac's exe path is in CLAUDE.md), write the manifests to a folder
+  without submitting:
+  `komac update AlpaslanBek.Promptline --version X.Y.Z --urls <versioned
+  setup url> --release-notes-url <release page> --exit --output
+  $env:TEMP\komac-X.Y.Z`. komac copies every field from the last version
+  and has no flag to change one, so the files are where to check and edit
+  before anything is public:
+  - `ManifestVersion` in each file: stop if the repository has retired
+    that schema (the upgrade doesn't promise one it still takes).
+  - `InstallerSha256` equals the released hash.
+  - Any field a decision changed since the last release (the listings
+    doc in `docs/reviews/` names them; 0.2.33 changed `ShortDescription`).
+    Quote a value that contains `": "` (`'A: b'`): unquoted it is invalid
+    YAML, and `komac submit` then says only "No valid packages to submit".
+
+  Then `komac submit $env:TEMP\komac-X.Y.Z\manifests\a\AlpaslanBek\Promptline\X.Y.Z --yes`
+  opens one update PR from the maintainer's fork. An `ERROR invalid_entry`
+  naming WebView2 didn't stop 0.2.28. An update PR waits for a moderator after
   validation too, so the policy bot's email saying so is normal (0.2.28):
   don't ping anyone. Nothing waits on it, and installed copies get the
   release through the feed meanwhile. Never clone winget-pkgs on Windows:
@@ -286,10 +296,8 @@ live feed, so it waits for that.
   when as for the build (their own PowerShell with the four `X_*`
   variables set; any time after the live feed shows the version). If the
   lead sentence doesn't read as a post, write a `--text` file instead.
-  The notes file lives in the session's scratchpad, which a later
-  session doesn't have; if the post happens later, regenerate it from
-  the release itself and point `--notes` at that:
-  `gh release view vX.Y.Z --json body --jq .body > notes-X.Y.Z.md`.
+  If `docs/reviews/notes-X.Y.Z.md` is gone, regenerate it from the
+  release: `gh release view vX.Y.Z --json body --jq .body`.
 - **The architecture map** needs a refresh when windows, commands, events
   or storage changed since its `meta.repository.revision`, which means a
   box or edge would change: a window, command, event, file, folder or
@@ -345,6 +353,12 @@ live feed, so it waits for that.
 
 ## What past releases taught
 
+- 0.2.33: the session's scratchpad went away mid-release with the notes
+  in it; a copy made in time saved the release step, hence
+  `docs/reviews/`. The listings work had decided a new winget
+  `ShortDescription`, which komac can't set: the manifests were written
+  with `--exit --output`, edited and submitted, and the first submit
+  failed silently on an unquoted colon. Hence write, read, submit.
 - 0.2.31: the report left donations as `?` and the row for the
   maintainer to paste; they gave the number and said "you paste it",
   hence the snapshot bullets. The floor re-estimate it then asked for sat
