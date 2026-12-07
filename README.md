@@ -1,6 +1,6 @@
 # Promptline
 
-**[promptline.cc](https://promptline.cc)** · [Download](https://github.com/bekalpaslan/promptline/releases/latest) · [Buy me a coffee](https://buymeacoffee.com/hurryupbob)
+**[promptline.cc](https://promptline.cc)** · [Download](https://github.com/bekalpaslan/promptline/releases/latest) · [Buy me a coffee](https://buymeacoffee.com/alpaslanbek)
 
 <p align="center">
   <picture>
@@ -380,7 +380,7 @@ the Explorer call in `commands.rs` and the two `hwnd()` calls in `paste.rs`.
 
 Promptline is free and stays free: the source is MIT and every release's
 installers are on GitHub. If it saves you time,
-[buy me a coffee](https://buymeacoffee.com/hurryupbob); the **Sponsor**
+[buy me a coffee](https://buymeacoffee.com/alpaslanbek); the **Sponsor**
 button at the top of the repository goes to the same page.
 
 Questions, ideas and the prompts you reach for most go to

@@ -525,7 +525,7 @@ fn open_in_explorer(args: &[&str]) -> Result<(), String> {
 /// second is GitHub's new-issue form with the bug template). A new button
 /// adds its address here; the webview cannot name one of its own.
 const OPENABLE_URLS: &[&str] = &[
-    "https://buymeacoffee.com/hurryupbob",
+    "https://buymeacoffee.com/alpaslanbek",
     "https://github.com/bekalpaslan/promptline/issues/new?template=bug_report.md",
 ];
 
@@ -758,11 +758,11 @@ mod tests {
 
     #[test]
     fn wr04_open_url_admits_only_the_links_the_app_opens() {
-        let coffee = "https://buymeacoffee.com/hurryupbob";
+        let coffee = "https://buymeacoffee.com/alpaslanbek";
         assert_eq!(openable_url(coffee), Some(coffee));
         // The scheme's case is not part of the address
         assert_eq!(
-            openable_url("HTTPS://buymeacoffee.com/hurryupbob"),
+            openable_url("HTTPS://buymeacoffee.com/alpaslanbek"),
             Some(coffee)
         );
         // Everything else is refused: other https pages, other paths and
@@ -770,16 +770,16 @@ mod tests {
         for refused in [
             "https://example.com",
             "https://buymeacoffee.com/someone-else",
-            "https://buymeacoffee.com/hurryupbob/extra",
-            "https://buymeacoffee.com/hurryupbob@evil.example",
-            "https://buymeacoffee.com.evil.example/hurryupbob",
-            "http://buymeacoffee.com/hurryupbob",
+            "https://buymeacoffee.com/alpaslanbek/extra",
+            "https://buymeacoffee.com/alpaslanbek@evil.example",
+            "https://buymeacoffee.com.evil.example/alpaslanbek",
+            "http://buymeacoffee.com/alpaslanbek",
             "file:///C:/Windows/System32/calc.exe",
             "ms-msdt:/id",
             "calc.exe",
             "",
             "https:/",
-            "éééé://buymeacoffee.com/hurryupbob",
+            "éééé://buymeacoffee.com/alpaslanbek",
             // A multi-byte character across the scheme's length is no panic
             "abcdefgé",
         ] {

@@ -18,7 +18,7 @@ import { checkForUpdates } from "@/lib/update"
 
 // The About card's two links; Rust opens only the addresses on its own list
 // (`OPENABLE_URLS` in commands.rs), so a new one goes there too
-const COFFEE_URL = "https://buymeacoffee.com/hurryupbob"
+const COFFEE_URL = "https://buymeacoffee.com/alpaslanbek"
 const BUG_REPORT_URL = "https://github.com/bekalpaslan/promptline/issues/new?template=bug_report.md"
 
 const openLink = (url: string) => {
