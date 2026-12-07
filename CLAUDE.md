@@ -435,6 +435,9 @@ build is still what ships.
      isn't on PATH in a fresh shell, its exe is at
      `%LOCALAPPDATA%\Programs\Komac\bin\komac.exe`):
      `$env:GITHUB_TOKEN = gh auth token; komac update AlpaslanBek.Promptline --version X.Y.Z --urls https://github.com/bekalpaslan/promptline/releases/download/vX.Y.Z/Promptline_X.Y.Z_x64-setup.exe --release-notes-url https://github.com/bekalpaslan/promptline/releases/tag/vX.Y.Z --submit`.
+     The release skill runs it in two halves (`--exit --output <dir>`,
+     then `komac submit <dir> --yes`) so the manifest is read, and edited
+     when a field changes, before the PR exists.
      komac downloads the exe, hashes it, carries the rest of the manifest
      over from the last version and opens the PR on `microsoft/winget-pkgs`
      from the maintainer's fork (`gh repo fork microsoft/winget-pkgs
