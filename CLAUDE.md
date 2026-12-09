@@ -310,6 +310,13 @@ Each page has its own in-memory store; a reload starts over. Unknown
 commands resolve to null and log `[mock] unhandled command …`. When you add
 a Tauri command the UI depends on, add it to the mock too.
 
+The `ui-verifier` subagent (`.claude/agents/ui-verifier.md`, Sonnet, since
+2026-12-09) runs this whole way for you: give it what changed, the window
+and the checks, and it takes a free port, walks the change at the real
+sizes, asserts through `window.__mock`, stops its server and reports pass
+or fail per check with screenshot paths, keeping the screenshots out of
+the session's context. It edits nothing.
+
 With the Playwright MCP, `browser_run_code_unsafe` runs in the browser
 sandbox: there is no `require`/`fs`. Navigate to the `?mock` URL and assert
 through `window.__mock`. Screenshots at the real window sizes: manager
