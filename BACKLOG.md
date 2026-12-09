@@ -39,6 +39,16 @@ gesture many times a day, on Windows, into a window that takes a paste.
    together; the ungated `hwnd()` calls in `paste.rs`'s `on_hotkey` and
    `show_popup` are the first things that do not compile), then
    Show HN and the launch-week table.
+   - **A candidate for that branch, dev tooling only** (recorded
+     2026-12-09, not decided): `hypothesi/mcp-server-tauri`, an MCP
+     server plus a `tauri-plugin-mcp-bridge` crate that lets an agent
+     screenshot and drive the running app, which would replace the
+     real-app-over-CDP recipe in CLAUDE.md. It opens a WebSocket, so it
+     is registered in debug builds only and never reaches a release; it
+     is a new dependency, so it is the maintainer's call under the
+     standing rules. Try it on the port branch, where the real-app check
+     the Tauri jump needs is done anyway; check its maintenance and its
+     Tauri minor first.
 
 ## Fresh-eyes review, 2026-11-02
 
