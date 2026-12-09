@@ -33,8 +33,8 @@ worktree needs). Do the work on a `chore/maintenance-<date>` branch.
    release tag.
 4. **Backlog.** Flag entries that are already done or overtaken by a
    decision. Do only small, safe entries that don't change behaviour.
-5. **Architecture map.** Refresh it if the rule in CLAUDE.md →
-   *Architecture map* applies, in its own commit.
+5. **Architecture map.** Run the `refresh-map` skill; its due check
+   decides, and a refresh lands in its own commit.
 6. **Housekeeping.** List finished worktrees, merged branches, and anything
    with a date coming due, such as the certificates and keys under the
    custody notes. Keep branches that hold shelved work, `theme/*` above all.
