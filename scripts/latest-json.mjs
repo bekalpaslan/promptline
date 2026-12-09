@@ -3,7 +3,7 @@
 //
 // tauri-plugin-updater 2.12.0's `get_urls` tries `{os}-{arch}-{installer}`
 // before falling back to `{os}-{arch}` (confirmed against the resolved crate
-// in .planning/phases/03-auto-update/03-01-SUMMARY.md, Outcome A), so this
+// in docs/planning/phases/03-auto-update/03-01-SUMMARY.md, Outcome A), so this
 // feed carries one key per Windows installer: an NSIS install updates via
 // NSIS, an MSI install via MSI.
 //

@@ -20,7 +20,7 @@ Run these before forming a view; they change nothing.
 t=$(git describe --tags --abbrev=0); echo "$t"; git log --oneline "$t"..HEAD
 git branch -a --no-merged master          # unmerged work, shelved theme/* included
 for b in $(git branch --format='%(refname:short)' --no-merged master); do echo "== $b"; git cherry master "$b" | head; done
-ls docs/reviews/ .planning/               # gitignored; .planning/ is ideas, not a queue
+ls docs/reviews/ docs/planning/               # gitignored; docs/planning/ is ideas, not a queue
 gh issue list --state open; gh pr list --state open
 node .claude/skills/dependabot/scripts/triage.cjs
 gh search prs --repo microsoft/winget-pkgs "AlpaslanBek.Promptline" --limit 3 --json number,title,state,createdAt
@@ -29,7 +29,7 @@ node scripts/snapshot.mjs; node scripts/snapshot.mjs --releases
 
 Then read: `BACKLOG.md` (*Next* first), the newest files in `docs/reviews/`
 (the latest release's notes, any maintainer-steps file and what it says is
-left), `.planning/STATE.md`, `docs/MARKETING.md` (local only; its Snapshot
+left), `docs/planning/STATE.md`, `docs/MARKETING.md` (local only; its Snapshot
 table and Decisions), and the memory notes, for decisions already made.
 
 A `theme/*` branch listed under *Kept candidates* in the `monthly-theme`
