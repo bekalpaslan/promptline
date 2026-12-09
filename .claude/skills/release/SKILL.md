@@ -30,12 +30,11 @@ releases taught. Read the Releasing section first, every time; it changes.
 6. [Package managers](#4-package-managers): winget with komac, Scoop
    with checkver.
 7. [The post, the map, the report](#5-the-post-the-map-the-report): the
-   X dry run handed over, the architecture map remap, the snapshot row,
+   X dry run handed over, the architecture map's due check, the snapshot row,
    the report shape, cleanup.
 8. [What past releases taught](#what-past-releases-taught).
 
 Scripts in `scripts/`: `bump.cjs` (five places, patch step by default),
-`remap-map.cjs` (the architecture map's line numbers to a commit),
 `verify-updater-sig.cjs` (a build's `.sig` files as an installed copy reads
 them).
 The feed and the X post use the repo's own `scripts/latest-json.mjs` and
@@ -306,36 +305,11 @@ live feed, so it waits for that.
   lead sentence doesn't read as a post, write a `--text` file instead.
   If `docs/reviews/notes-X.Y.Z.md` is gone, regenerate it from the
   release: `gh release view vX.Y.Z --json body --jq .body`.
-- **The architecture map** needs a refresh when windows, commands, events
-  or storage changed since its `meta.repository.revision`, which means a
-  box or edge would change: a window, command, event, file or folder
-  added or removed. A new guard or a fix inside an existing
-  write doesn't count (0.2.31's frozen-config save didn't), nor do moved
-  line numbers alone, since the SRC links read the pinned revision, nor
-  does a new `config.json` field (the map draws the file, not its
-  fields; 0.2.32's `codeFont` didn't). A `git diff --stat` over that
-  range lists dozens of files and decides nothing; this diffs the
-  surfaces the boxes and edges draw (registered commands, emitted
-  events, windows, data file names) between the map's revision and the
-  tag, and an empty diff means no refresh:
-
-  ```sh
-  r=$(node -p "require('./docs/architecture/promptline.architecture.json').meta.repository.revision")
-  surface() { git grep -hoE '^\s+(commands|paste|update)::[a-z_]+|\.emit(_to)?\("[a-z-]+"|WebviewWindowBuilder::new\([^,]+, *"[a-z]+"|"[a-z_-]+\.(json|log)"' "$1" -- src-tauri/src | sed -E 's/^\s+//; s/^(commands|paste|update):://' | sort -u; }
-  diff <(surface $r) <(surface vX.Y.Z)
-  ```
-
-  A `.json` name only a test uses is noise; a command that only moved
-  between files doesn't show. `node .claude/skills/release/scripts/remap-map.cjs
-  <tagged commit>` shows every pointer's move; `--write` applies it. Fix
-  any pointer flagged CHECK by hand, keep a box at three pointers with
-  labels under 48 characters, then archify validate, deliver,
-  visual-check (commands in CLAUDE.md → Architecture map), read the
-  artifact URL once in the session, publish to it, commit the JSON
-  alone, push. `--repo-root` is `git rev-parse --show-toplevel`, letter
-  for letter: `C:/users/…` for `C:/Users/…` fails as `root-not-top-level`.
-  The verdict on the viewports is `containment.status` in
-  `promptline.architecture.visual-check.json`, beside the HTML.
+- **The architecture map.** Run the `refresh-map` skill against the tag
+  (`/refresh-map vX.Y.Z`). Its first step diffs the surfaces the map
+  draws between the map's revision and the tag; an empty diff means no
+  refresh, and the report says so. When it is due, the skill moves the
+  pointers, validates, republishes and commits the JSON alone.
 - **The snapshot row.** `node scripts/snapshot.mjs` prints one row of the
   MARKETING doc's Snapshot table; no number lands in the repo.
   - **Paste it yourself.** The last cell is donations, `?` until the

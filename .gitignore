@@ -34,8 +34,14 @@ site/shots/
 site/clip/
 
 # Claude Code session state: plugin installs, local settings, harness
-# worktrees. The project's own skills are the exception and stay tracked.
+# worktrees. The project's own skills are the exception and stay tracked, and so do the
+# shared settings, their hooks and the ui-verifier agent.
 .claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/ui-verifier.md
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/monthly-theme/
@@ -44,6 +50,8 @@ site/clip/
 !.claude/skills/fresh-eyes/
 !.claude/skills/dependabot/
 !.claude/skills/maintenance/
+!.claude/skills/next-task/
+!.claude/skills/refresh-map/
 
 # Copilot-style plugin installs (the impeccable skill): not the product
 .github/agents/

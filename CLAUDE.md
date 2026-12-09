@@ -51,14 +51,14 @@ backlog, not from another audit, unless asked.
   agents never edit it.
 - `docs/architecture/` — the architecture map, for the human managing the
   project (see *Architecture map* below).
-- `.claude/skills/` — the six project skills, tracked while the rest of
+- `.claude/skills/` — the eight project skills, tracked while the rest of
   `.claude/` is ignored (each skill has its own `!.claude/skills/<name>/`
   line in `.gitignore`; a new skill is invisible to git without one): `monthly-theme` (a theme from a Figma design,
   trialled as a skin over the mock, wired through the token pipeline and
   shelved on a `theme/<id>` branch; Promptline ships one theme a month
   since 0.2.18), `release` (the *Releasing* section below with the
   maintainer's standing decisions, the shelf check for the month's
-  theme, and the scripts: version bump, map remap, updater-signature check),
+  theme, and the scripts: version bump, updater-signature check),
   `doc-audit` (every checkable claim in the docs checked against the
   code and the doc fixed, one commit per doc, on a `chore/doc-audit-…`
   branch) and `fresh-eyes` (an open-ended improvement review where the
@@ -72,10 +72,18 @@ backlog, not from another audit, unless asked.
   `maintenance` (a pass that keeps what exists healthy and true, no
   features or behaviour changes: the baseline checks, `dependabot` and
   `doc-audit`, the backlog, the map, then housekeeping, on a
-  `chore/maintenance-…` branch; it never releases).
+  `chore/maintenance-…` branch; it never releases) and `next-task` (the
+  maintainer's pick of the one next task, read-only: the state, the
+  numbers and the decisions read, the candidates ranked at-risk first,
+  then reached and kept, then what's due, then the gesture; it runs only
+  when typed, and waits for "green light") and `refresh-map` (the
+  architecture map's due check from the surfaces it draws, then the
+  pointer remap script, archify, the republish and the JSON's commit;
+  the release and maintenance skills call it).
   `/monthly-theme <figma url>`, `/release`, `/doc-audit [doc, area or
   "since vX.Y.Z"]`, `/fresh-eyes`, `/dependabot [PR, alert or
-  "config"]` and `/maintenance [step]` run them.
+  "config"]`, `/maintenance [step]`, `/next-task` and `/refresh-map
+  [tag, commit or "check"]` run them.
 - `site/` — the website at https://promptline.cc (the home page, `posts/`
   and `code-signing/`), published to
   GitHub Pages by `.github/workflows/pages.yml` on every push to `master`
@@ -151,12 +159,11 @@ Every box carries `sources` (file and line) read at the commit in
 `meta.repository.revision`, not the working tree. Keep that a pushed commit
 so the SRC links resolve on GitHub.
 
-- **Refresh** ("refresh the map") after a change to windows, commands,
-  events or storage: set `revision` to the new pushed commit, fix the
-  moved line numbers and any changed boxes or edges, then `validate`,
-  `deliver`, `visual-check` (all four viewports must pass containment) and
-  republish to the same artifact URL. A structural change updates the map in
-  its own commit, like `BEHAVIOR.md`.
+- **Refresh** ("refresh the map") with `/refresh-map` after a change to
+  windows, commands, events or storage: its due check, the pointer remap,
+  `validate`, `deliver`, `visual-check` and the republish are in the
+  skill. A structural change updates the map in its own commit, like
+  `BEHAVIOR.md`.
 - **Propose** by copying the map into `alternatives/<idea>.architecture.json`,
   keeping every id that doesn't change, and rendering `compare` against the
   map for a Before / Delta / After page.
@@ -188,9 +195,6 @@ Export menu does nothing inside claude.ai (no download permission); it
 works on the local HTML. Republishing needs the Artifact tool to have
 read that URL once in the session first, or the publish is refused; the
 "download link" warning on publish is that Export menu and is expected.
-A refresh took about ten minutes on 2026-09-23: grep the new line
-numbers, edit the JSON with a script, validate, deliver, visual-check,
-read, publish, commit.
 
 ## Checks
 
@@ -229,6 +233,18 @@ Two tests enforce the seams, so read their failure text before anything else:
 - `tests/interface.test.js`: `Object.keys` of `ui/core.js` must equal the
   members of `PromptlineCore` in `src/lib/core.ts`. Adding a core function
   means declaring it there too.
+
+Three hooks in the tracked `.claude/settings.json` (scripts in
+`.claude/hooks/`, since 2026-12-09) enforce some of this as you work. They
+add to the local `settings.local.json`; they don't replace it:
+
+- `seam-check.cjs` runs the two seam tests above after an edit to a
+  `.ts`/`.tsx` file under `src/`, `ui/core.js` or `src-tauri/src/lib.rs`,
+  and hands a failure back to the session.
+- `guard.cjs` refuses a hand edit of `site/latest.json` (Releasing step 6
+  writes it) and `npm update` without `--package-lock-only` (below).
+- `cargo-lf.cjs` restores `src-tauri/Cargo.toml` after a cargo or tauri
+  run when only its line endings changed (below); a real edit stays.
 
 Housekeeping:
 
@@ -293,6 +309,13 @@ payload)` for backend events such as `edit-prompt`, `library`, and
 Each page has its own in-memory store; a reload starts over. Unknown
 commands resolve to null and log `[mock] unhandled command …`. When you add
 a Tauri command the UI depends on, add it to the mock too.
+
+The `ui-verifier` subagent (`.claude/agents/ui-verifier.md`, Sonnet, since
+2026-12-09) runs this whole way for you: give it what changed, the window
+and the checks, and it takes a free port, walks the change at the real
+sizes, asserts through `window.__mock`, stops its server and reports pass
+or fail per check with screenshot paths, keeping the screenshots out of
+the session's context. It edits nothing.
 
 With the Playwright MCP, `browser_run_code_unsafe` runs in the browser
 sandbox: there is no `require`/`fs`. Navigate to the `?mock` URL and assert
@@ -477,7 +500,8 @@ build is still what ships.
    everything it points at (the release, the installers, the update) is
    already live.
 9. If windows, commands, events or storage changed since the last map
-   refresh, refresh the architecture map against the tagged commit (its
+   refresh, refresh the architecture map against the tagged commit
+   (`/refresh-map vX.Y.Z`, whose first step says whether it is due; its
    own commit, pushed after).
 
 **Signing key custody.** The private key is

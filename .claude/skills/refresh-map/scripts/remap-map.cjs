@@ -2,10 +2,10 @@
 // revision to a new commit, through `git diff -U0` hunks. Prints a table; a
 // line that falls inside a changed hunk is flagged for a look by hand.
 //
-//   node .claude/skills/release/scripts/remap-map.cjs <commit>           dry run
-//   node .claude/skills/release/scripts/remap-map.cjs <commit> --write   apply and set revision
+//   node .claude/skills/refresh-map/scripts/remap-map.cjs <commit>           dry run
+//   node .claude/skills/refresh-map/scripts/remap-map.cjs <commit> --write   apply and set revision
 //
-// Then: archify validate, deliver, visual-check (CLAUDE.md → Architecture map).
+// Then: archify validate, deliver, visual-check (the refresh-map skill).
 const { execSync } = require("child_process")
 const fs = require("fs")
 const path = require("path")
