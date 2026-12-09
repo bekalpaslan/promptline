@@ -103,7 +103,8 @@ comment when it decides the outcome.
 - **Decisions are the maintainer's, one at a time**, with a
   recommended default first. A merge of a passing in-range grouped PR
   and a `not_used` dismissal with the `cargo tree` proof are routine
-  and need no question; everything else is asked.
+  and need no question, as is landing an in-range fix branch whose
+  checks pass (section 3, step 3); everything else is asked.
 
 ## 1. Triage
 
@@ -143,7 +144,10 @@ delete those with `git push origin --delete <branch>`.
    PR is fixed on the PR branch; an API change means the move is a
    de-facto major and the PR is closed with that reason.
 3. Check out the branch (`gh pr checkout <n>`) and run what CI cannot
-   or did not: `npm ci` for a lock change; `npx tauri info` for any
+   or did not: `npm ci` then `npm audit` for a lock change (the audit
+   reads advisories GitHub hasn't raised an alert for yet, and a hit
+   there that is also on master goes to section 3 as an alert would);
+   `npx tauri info` for any
    Tauri move; a Playwright bump's e2e with the fresh Chromium; for a
    cargo PR, `cargo tree -d --target x86_64-pc-windows-msvc` to see
    whether the move duplicated a crate. The seven checks run in CI
@@ -169,19 +173,30 @@ delete those with `git push origin --delete <branch>`.
    dismiss `not_used` with that command in the comment. npm: `npm ls
    <package>`; a package under `shadcn` alone is build-time only.
 2. Fix in range (`first_patched_version` inside what the lock's parents
-   accept): `cargo update -p <crate> --manifest-path src-tauri/Cargo.toml`
-   or `npm update <package>` then `npm ci`, on a branch, with the checks
-   that the moved crate needs; the updater's TLS crates always get the
-   full Rust set plus a note for the release bullet.
-3. Fix only in a major: the parent has to move. For the updater or
+   accept), on a branch, with the checks that the moved crate needs; the
+   updater's TLS crates always get the full Rust set plus a note for the
+   release bullet. Rust: `cargo update -p <crate> --manifest-path
+   src-tauri/Cargo.toml`. npm: patch the package's one lock entry by
+   hand (`version`, `resolved`, and `integrity` from `npm view
+   <package>@<v> dist.integrity`; check the new version's
+   `dependencies` match the old ones), then `npm ci` and `npm audit`.
+   Not `npm update`: on Windows its lock rewrite also strips the `libc`
+   fields of the Linux binaries and drops `@emnapi/*` entries, so the
+   diff carries far more than the fix. The lock diff must be the three
+   lines.
+3. Land the fix branch once its checks pass: fast-forward master to it
+   and push, without asking (routine since 2026-12-01; a release usually
+   follows the round and needs it on master). CI on that push is the
+   last check.
+4. Fix only in a major: the parent has to move. For the updater or
    Tauri that is the deferred jump (decided 2026-10-29), so the alert is
    dismissed `tolerable_risk` with the reason and the date the jump is
    expected, or left open if it is high or critical and the maintainer
    wants it visible; ask.
-4. No fix published: a reachable one stays open (visible is the point;
+5. No fix published: a reachable one stays open (visible is the point;
    an open alert takes no comment); a build-time-only one under `shadcn`
    is dismissed `tolerable_risk` with the standing decision's wording.
-5. Dismissal reasons GitHub accepts: `fix_started`, `inaccurate`,
+6. Dismissal reasons GitHub accepts: `fix_started`, `inaccurate`,
    `no_bandwidth`, `not_used`, `tolerable_risk`. Use the one that is
    true; `no_bandwidth` is never true here.
 
@@ -206,6 +221,12 @@ under the current ignores. Closing it instead also works and a fresh PR
 follows within minutes.
 
 ## 5. The report
+
+Run the triage script again first, once the merges and any fix are on
+master: GitHub raises alerts against the new lock within minutes of a
+merge, and its push output names them (2026-12-01's alert #8 appeared
+after the first triage and was closed by the fix push). A new alert is
+handled before the report, not listed as found later.
 
 Plain text, in this order: the triage table as it stood; per PR, merged
 (squash SHA) or closed (the rule); per alert, fixed (branch and whether
@@ -258,9 +279,7 @@ release notes should carry.
   twelve moves (a grouped body is cut at GitHub's 65,536 characters,
   so later "Updates" lines vanish; the summary table survives); both
   fixed. `npm audit` after `npm ci` found a critical in `cross-spawn`
-  7.0.6 (GHSA-ghv9-86vm-4v8m) with no GitHub alert raised: run `npm
-  audit` on every lock check, not only when an alert is open. The
-  lock-only update on Windows also stripped the `libc` fields of the
-  Linux binaries, so an in-range transitive fix is a hand patch of its
-  one lock entry (version, resolved, integrity from `npm view
-  <pkg>@<v> dist.integrity`), then `npm ci` and `npm audit`.
+  7.0.6 (GHSA-ghv9-86vm-4v8m) before GitHub raised it (alert #8, after
+  #23 merged), hence the audit in section 2 and the second triage in
+  section 5. `npm update --package-lock-only` rewrote the lock's Linux
+  entries along with the fix, hence the hand patch in section 3.

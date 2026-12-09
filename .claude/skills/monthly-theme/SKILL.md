@@ -176,3 +176,14 @@ The release skill picks the shelf up by finding `design/*.tokens.json`
 files added since the last tag, on master or on an unmerged `theme/*`
 branch. A theme shelved and then rejected is a branch to delete, nothing
 more.
+
+**Kept candidates.** A theme passed over but kept for a later month stays
+on origin and is listed here, so the release skill's shelf check doesn't
+take it for the month's theme. Picking one later means re-wiring it onto
+master (its tokens file and release notes taken from the branch, the
+wiring points by `wire-theme.cjs` plus hand edits, as Plum on 2026-11-30)
+rather than a rebase, since every candidate edits the same lines; then
+delete its branch and its line here.
+
+- `theme/lagoon`, `theme/moss`, `theme/phosphor`: the 2026-11 vote's
+  candidates (PRs #18, #15, #16), kept on 2026-11-21.
