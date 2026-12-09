@@ -51,7 +51,7 @@ backlog, not from another audit, unless asked.
   agents never edit it.
 - `docs/architecture/` — the architecture map, for the human managing the
   project (see *Architecture map* below).
-- `.claude/skills/` — the six project skills, tracked while the rest of
+- `.claude/skills/` — the seven project skills, tracked while the rest of
   `.claude/` is ignored (each skill has its own `!.claude/skills/<name>/`
   line in `.gitignore`; a new skill is invisible to git without one): `monthly-theme` (a theme from a Figma design,
   trialled as a skin over the mock, wired through the token pipeline and
@@ -72,10 +72,14 @@ backlog, not from another audit, unless asked.
   `maintenance` (a pass that keeps what exists healthy and true, no
   features or behaviour changes: the baseline checks, `dependabot` and
   `doc-audit`, the backlog, the map, then housekeeping, on a
-  `chore/maintenance-…` branch; it never releases).
+  `chore/maintenance-…` branch; it never releases) and `next-task` (the
+  maintainer's pick of the one next task, read-only: the state, the
+  numbers and the decisions read, the candidates ranked at-risk first,
+  then reached and kept, then what's due, then the gesture; it runs only
+  when typed, and waits for "green light").
   `/monthly-theme <figma url>`, `/release`, `/doc-audit [doc, area or
   "since vX.Y.Z"]`, `/fresh-eyes`, `/dependabot [PR, alert or
-  "config"]` and `/maintenance [step]` run them.
+  "config"]`, `/maintenance [step]` and `/next-task` run them.
 - `site/` — the website at https://promptline.cc (the home page, `posts/`
   and `code-signing/`), published to
   GitHub Pages by `.github/workflows/pages.yml` on every push to `master`
