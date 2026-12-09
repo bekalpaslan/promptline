@@ -230,6 +230,18 @@ Two tests enforce the seams, so read their failure text before anything else:
   members of `PromptlineCore` in `src/lib/core.ts`. Adding a core function
   means declaring it there too.
 
+Three hooks in the tracked `.claude/settings.json` (scripts in
+`.claude/hooks/`, since 2026-12-09) enforce some of this as you work. They
+add to the local `settings.local.json`; they don't replace it:
+
+- `seam-check.cjs` runs the two seam tests above after an edit to a
+  `.ts`/`.tsx` file under `src/`, `ui/core.js` or `src-tauri/src/lib.rs`,
+  and hands a failure back to the session.
+- `guard.cjs` refuses a hand edit of `site/latest.json` (Releasing step 6
+  writes it) and `npm update` without `--package-lock-only` (below).
+- `cargo-lf.cjs` restores `src-tauri/Cargo.toml` after a cargo or tauri
+  run when only its line endings changed (below); a real edit stays.
+
 Housekeeping:
 
 - Remove finished worktrees (`git worktree remove`): each holds its own
