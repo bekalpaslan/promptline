@@ -154,8 +154,10 @@ CLAUDE.md *Working in parallel*:
   file is someone else's; the contract with any fixer on the other side of
   a seam, written into both prompts; one commit per finding, subject in
   the repo's style, with a test named for the finding (`a1_h3_…` in Rust,
-  `'A1-H3: …'` in node and Playwright) where one can be written; the seven
-  checks; `unix2dos` on the files it touched; its own `BEHAVIOR.md`
+  `'<behaviour> (A1-H3)'` in node and Playwright) where one can be
+  written; the seven checks except `npm run test:e2e` (its port and
+  `test-results/` are shared; you run it from the main checkout after
+  merging); `unix2dos` on the files it touched; its own `BEHAVIOR.md`
   sections only; and to report each id as DONE, DECLINED or PARTIAL with a
   Resolution block in the tracker's format.
 - You merge the branches, keep both sides of any `BEHAVIOR.md` conflict,
@@ -174,7 +176,8 @@ CLAUDE.md *Working in parallel*:
    have.
 2. **Every finding is tried by an agent that didn't report it.** The bug
    hunts showed how often a plausible, specific candidate is wrong or a
-   re-report (`BUG-HUNT-FINDINGS.md`, candidates 13–16, 19, 25 and 43).
+   re-report (`BUG-HUNT-FINDINGS.md`: candidates 13–16, 19 and 25
+   re-reported earlier ones; 40, 41 and 43 were refuted).
 3. **Nothing is dropped silently.** Refuted, duplicate and decided findings
    are listed with the reason, so the next audit doesn't re-litigate them.
 4. **The project's decisions are constraints.** What `BEHAVIOR.md` decides

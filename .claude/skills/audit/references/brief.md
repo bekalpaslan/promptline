@@ -50,8 +50,9 @@ screen-reader user, or where a check can't fail when it should.
 - **Change nothing in the checkout.** Other auditors are reading it at the
   same time. No file writes, no git commands that change state, no
   `npm install`, no `cargo fmt`. Put scratch files in your own temp folder.
-  Running tests, `cargo test <filter>`, `node`, and Vite on your port is
-  fine. Stop your Vite server before you report.
+  Running `npm test`, `cargo test <filter>`, `node`, and Vite on your port
+  is fine. Don't run `npm run test:e2e`: its port (5179) and
+  `test-results/` are shared, so cite the orchestrator's baseline instead. Stop your Vite server before you report.
 - **The project's decisions are constraints.** What `BEHAVIOR.md` decides
   on purpose and explains is not a defect, even if you'd decide otherwise.
   Where the code and `BEHAVIOR.md` disagree, report it as a disagreement:

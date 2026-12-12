@@ -11,8 +11,10 @@ the findings that showed them. Read the ones you need in full:
 This list is the floor, not the scope. Check each class that touches your
 files, say in *Checked and found sound* which ones you checked and found
 clean, and report what you find outside the list just as readily. Every
-finding cited here is closed: a class repeating in new code is a finding;
-the old finding coming back is a regression (`Prior: regresses RA H3`).
+finding cited here was fixed: a class repeating in new code is a finding;
+the old finding coming back is a regression (`Prior: regresses RA H3`). A
+finding a reviewer declined, decided or refuted is not a defect when seen
+again.
 
 ## 1. Two writers and stale snapshots
 
@@ -87,8 +89,7 @@ change or stolen by a click, a typed letter running a shortcut.
   form handled twice), BH 22 (Enter on a dropdown didn't save), BH 31 (a
   typed "u" ran Undo), BH 36 (Escape on a context menu also switched view),
   RA L21 (`e.isComposing` unguarded), RA M6 and RV UH9 (folds the keyboard
-  couldn't operate), RV M2 (focus lost leaving form mode), RV UM12
-  (a Tab hijack stranded controls).
+  couldn't operate), RV M2 (focus lost leaving form mode).
 
 ## 6. Templates and what gets pasted
 
@@ -141,8 +142,9 @@ A new-prompt draft that lingers or lands in the wrong pack, state carried
 over from the previous selection, view state (scroll, folds, selection)
 reset by an unrelated action.
 
-- BH 9, 33 and 40 (abandoned "New prompt" drafts left listed), BH 41 (the
-  editor kept the previous prompt's text after "New prompt"), RA H4 (a new
+- BH 9 and 33 (an abandoned draft lingering in its pack file and in the
+  popup; `BEHAVIOR.md` decides drafts stay listed until the startup
+  sweep), RA H4 (a new
   prompt landing in a pack that doesn't exist), BH 20 (the popup reopening
   scrolled down), BH 21 and 34 (folding threw the list or selection to the
   top), BH 37 (a rename re-expanded a collapsed pack), BH 42 (a new item
@@ -169,7 +171,8 @@ site loads.
   (`read_pack_file` and `show_in_folder` refuse paths outside the data
   folder; `open_data_dir` takes none). RA L7 (`explorer` spawned with a
   caller-supplied path).
-- `open_url` is https-only with a constant URL; the CSP (`connect-src` the
+- `open_url` opens only the addresses in `OPENABLE_URLS`
+  (`commands.rs`); the CSP (`connect-src` the
   IPC only, RV M9) and the one capability in `src-tauri/capabilities/`.
 - The updater is the one network call. Check signature verification, the
   public key (it must never change once a release carries it), versioned
