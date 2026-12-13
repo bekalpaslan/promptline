@@ -52,7 +52,15 @@ screen-reader user, or where a check can't fail when it should.
   `npm install`, no `cargo fmt`. Put scratch files in your own temp folder.
   Running `npm test`, `cargo test <filter>`, `node`, and Vite on your port
   is fine. Don't run `npm run test:e2e`: its port (5179) and
-  `test-results/` are shared, so cite the orchestrator's baseline instead. Stop your Vite server before you report.
+  `test-results/` are shared, so cite the orchestrator's baseline instead.
+  If your port is taken, use the next free one, say which in *Ran*, and
+  leave the other process alone: it is someone else's. The Playwright
+  MCP's own `.playwright-mcp/` folder is gitignored and fine.
+- **The network is read-only and narrow.** Reading GitHub's API with `gh`
+  (releases, runs, asset digests) is fine. Never fetch a release asset,
+  not even a `HEAD`: each one counts as a download, and those counts are
+  how the project measures people reached and kept. Nothing else leaves
+  the machine. Stop your Vite server before you report.
 - **The project's decisions are constraints.** What `BEHAVIOR.md` decides
   on purpose and explains is not a defect, even if you'd decide otherwise.
   Where the code and `BEHAVIOR.md` disagree, report it as a disagreement:
@@ -82,6 +90,10 @@ screen-reader user, or where a check can't fail when it should.
   regression.
 - **Low:** an edge case, polish, an accessibility gap with a way around it,
   a test-quality nit.
+
+When the outcome is High but the trigger is rare (data lost only after an
+unusual sequence), rate it Medium and say so in *What*; the verifier and
+the maintainer can raise it.
 
 ## Your report
 
