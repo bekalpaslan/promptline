@@ -152,14 +152,6 @@ test('buildFeed refuses a signature made for another version', async () => {
   );
 });
 
-test('every signature in the published feed names its version', async () => {
-  const { signedVersion } = await load();
-  const feed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'site', 'latest.json'), 'utf8'));
-  for (const [key, platform] of Object.entries(feed.platforms)) {
-    assert.equal(signedVersion(platform.signature), feed.version, key);
-  }
-});
-
 // ---- the -update copies (fresh-eyes 2026-11-02, P1a) --------------------
 
 test('updateNames names copies snapshot.mjs counts as kept, and the feed links only those', async () => {
@@ -182,6 +174,57 @@ test('updateNames names copies snapshot.mjs counts as kept, and the feed links o
   const urls = JSON.stringify(feed.platforms);
   for (const installer of Object.values(assetNames('0.2.28'))) {
     assert.ok(!urls.includes(installer), `the feed must not link ${installer}: a package manager fetches it too`);
+  }
+});
+
+// ---- the published feed (audit A1, A1-L6) --------------------------------
+
+// site/latest.json must be the feed buildFeed writes for its own version: one
+// key per installer (an install whose key is missing gets TargetsNotFound from
+// every check, up to date or not), each url the versioned -update copy, each
+// signature naming the version, and a pub date the plugin can read. The
+// release step writes it; this catches a hand edit, which the guard hook stops
+// only in a Claude session.
+async function assertPublishedFeed(feed) {
+  const { buildFeed, PLATFORM_KEYS } = await load();
+  const platforms = feed.platforms ?? {};
+  assert.deepEqual(Object.keys(platforms).sort(), Object.values(PLATFORM_KEYS).sort(), 'one platform key per installer');
+  const signatures = { nsis: platforms[PLATFORM_KEYS.nsis].signature, msi: platforms[PLATFORM_KEYS.msi].signature };
+  // buildFeed refuses a pub date the plugin can't read and a signature for
+  // another version; the comparison catches every url it wouldn't write
+  assert.deepEqual(feed, buildFeed({ version: feed.version, notes: feed.notes, pubDate: feed.pub_date, signatures }));
+}
+
+test('the published feed is the one buildFeed writes for its version: both installer keys, the versioned -update urls, an RFC 3339 pub date (A1-L6)', async () => {
+  await assertPublishedFeed(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'site', 'latest.json'), 'utf8')));
+});
+
+test("the published-feed check fails on no platforms, a missing installer key, a url that isn't the versioned -update copy, or a bad pub date (A1-L6)", async () => {
+  const { assetNames, buildFeed, PLATFORM_KEYS, REPO, updateNames } = await load();
+  const good = buildFeed({
+    version: '0.2.33',
+    notes: 'Notes.',
+    pubDate: DATE,
+    signatures: { nsis: sig('0.2.33', 'nsis'), msi: sig('0.2.33', 'msi') },
+  });
+  await assertPublishedFeed(good);
+
+  const { nsis, msi } = PLATFORM_KEYS;
+  const releases = `https://github.com/${REPO}/releases`;
+  const breaks = {
+    'no platforms': (f) => { f.platforms = {}; },
+    'no msi key': (f) => { delete f.platforms[msi]; },
+    'no nsis key': (f) => { delete f.platforms[nsis]; },
+    'a latest/download url': (f) => { f.platforms[nsis].url = `${releases}/latest/download/${updateNames('0.2.33').nsis}`; },
+    'the installer, not its -update copy': (f) => { f.platforms[nsis].url = `${releases}/download/v0.2.33/${assetNames('0.2.33').nsis}`; },
+    "another version's copy": (f) => { f.platforms[msi].url = `${releases}/download/v0.2.32/${updateNames('0.2.32').msi}`; },
+    'a date alone': (f) => { f.pub_date = '2026-12-07'; },
+  };
+  for (const [name, breakIt] of Object.entries(breaks)) {
+    const feed = structuredClone(good);
+    breakIt(feed);
+    // the check's own failure, not a crash inside it
+    await assert.rejects(assertPublishedFeed(feed), (e) => e instanceof assert.AssertionError || /^latest-json:/.test(e.message), name);
   }
 });
 
