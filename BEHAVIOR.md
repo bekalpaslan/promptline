@@ -1829,7 +1829,7 @@ back past that release, so the offer is taken back from the state, the
 tray item goes, and `update-available` carries `null` so the manager drops
 it too (a check with no offer standing emits nothing). It used to stay
 until a restart, About and the tray offering a withdrawn release that
-*Check for updates* said wasn't there (audit A1, L4).
+*Check for updates* said wasn't there (A1-L4).
 Clicking either the toast or the tray
 item shows the manager and emits `update-offer` with `{ version, notes }`;
 opening only ever happens on that click, so nothing steals focus from
@@ -1923,7 +1923,7 @@ the switch off, so turning it back on doesn't wait out a day it never
 checked in. It used to count, so a copy started with Windows whose check
 at login ran before the network was up (Wi-Fi, an always-on VPN still
 connecting) waited a full day, and one whose sessions were shorter than a
-day might never check at all (audit A1, M2). A manual check (03-03's button) reports what happened, including
+day might never check at all (A1-M2). A manual check (03-03's button) reports what happened, including
 "you're on the latest version".
 
 **Installing verifies the signature first, then runs the passive
@@ -1945,7 +1945,7 @@ where the installer doesn't already relaunch it.
 running copy's arguments and the installer relaunches with them (NSIS
 `/ARGS`, the MSI's `LAUNCHAPPARGS`), so a copy started with Windows came
 back with `--hidden`, in the tray only, though the install was begun from
-the manager (audit A1, L1). The plugin keeps those arguments to itself, so
+the manager (A1-L1). The plugin keeps those arguments to itself, so
 before downloading `install` writes `reopen-after-update` in the data
 folder, naming the version it installs, and takes it back if the install
 fails. The next start reads and removes it in `setup`, before deciding
@@ -1965,7 +1965,7 @@ surface rules on a first-day release, antivirus removing the file),
 is toasted, before it answers; a failed download or signature check never
 reaches the hook and changes neither. The plugin's default hook destroyed
 the tray icon for good, so such a failure left the app running with no
-tray icon and its error in a hidden window (audit A1, L3).
+tray icon and its error in a hidden window (A1-L3).
 
 **The feed links copies of the installers, not the installers.** From
 0.2.28 its urls name `Promptline_X.Y.Z_x64-update.exe` and `.msi`, byte
