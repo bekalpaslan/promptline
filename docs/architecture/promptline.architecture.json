@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/bekalpaslan/promptline",
-      "revision": "f868f36a8ce5b7ea6f959d8bd540ece1d673f66f"
+      "revision": "b43a28cdbefbae3401a18b80c6e7f0b1b3f03be4"
     },
     "viewBox": [
       1300,
@@ -84,7 +84,7 @@
         },
         {
           "path": "src/popup/App.tsx",
-          "line": 409,
+          "line": 402,
           "label": "invoke paste_snippet"
         }
       ]
@@ -106,12 +106,12 @@
       "sources": [
         {
           "path": "ui/core.js",
-          "line": 329,
+          "line": 337,
           "label": "rankSnippets"
         },
         {
           "path": "ui/core.js",
-          "line": 708,
+          "line": 717,
           "label": "packTree"
         },
         {
@@ -143,12 +143,12 @@
         },
         {
           "path": "src-tauri/src/lib.rs",
-          "line": 116,
+          "line": 132,
           "label": "open_manager"
         },
         {
           "path": "src/manager/UpdateOffer.tsx",
-          "line": 14,
+          "line": 15,
           "label": "UpdateOffer"
         }
       ]
@@ -169,8 +169,8 @@
       "sources": [
         {
           "path": "src-tauri/src/lib.rs",
-          "line": 339,
-          "end_line": 342,
+          "line": 396,
+          "end_line": 399,
           "label": "shortcut handler"
         }
       ]
@@ -191,13 +191,13 @@
       "sources": [
         {
           "path": "src-tauri/src/lib.rs",
-          "line": 464,
-          "end_line": 485,
+          "line": 533,
+          "end_line": 554,
           "label": "TrayIconBuilder"
         },
         {
           "path": "src-tauri/src/lib.rs",
-          "line": 277,
+          "line": 320,
           "label": "Update to X.Y.Z item"
         }
       ]
@@ -218,20 +218,20 @@
       "sources": [
         {
           "path": "src-tauri/src/lib.rs",
-          "line": 309,
-          "end_line": 578,
+          "line": 366,
+          "end_line": 647,
           "label": "run()"
         },
         {
           "path": "src-tauri/src/paste.rs",
-          "line": 403,
-          "end_line": 478,
+          "line": 582,
+          "end_line": 659,
           "label": "show_popup"
         },
         {
           "path": "src-tauri/src/paste.rs",
-          "line": 186,
-          "end_line": 297,
+          "line": 195,
+          "end_line": 315,
           "label": "paste_snippet"
         }
       ]
@@ -252,8 +252,8 @@
       "sources": [
         {
           "path": "src-tauri/src/paste.rs",
-          "line": 186,
-          "end_line": 297,
+          "line": 195,
+          "end_line": 315,
           "label": "paste_snippet"
         }
       ]
@@ -274,7 +274,7 @@
       "sources": [
         {
           "path": "src-tauri/src/platform.rs",
-          "line": 350,
+          "line": 403,
           "label": "send_ctrl_v"
         }
       ]
@@ -295,19 +295,19 @@
       "sources": [
         {
           "path": "src-tauri/src/store.rs",
-          "line": 357,
-          "end_line": 372,
+          "line": 374,
+          "end_line": 389,
           "label": "data_dir paths"
         },
         {
           "path": "src-tauri/src/store.rs",
-          "line": 79,
+          "line": 80,
           "label": "write_atomic"
         },
         {
           "path": "src-tauri/src/store.rs",
-          "line": 298,
-          "end_line": 334,
+          "line": 310,
+          "end_line": 350,
           "label": "packs · theme · palette · updateCheck fields"
         }
       ]
@@ -328,12 +328,12 @@
       "sources": [
         {
           "path": "src-tauri/src/packs.rs",
-          "line": 282,
+          "line": 287,
           "label": "sync_pack_files"
         },
         {
           "path": "src-tauri/src/packs.rs",
-          "line": 397,
+          "line": 402,
           "label": "write_pack_files"
         }
       ]
@@ -360,13 +360,13 @@
         },
         {
           "path": "src-tauri/src/update.rs",
-          "line": 221,
+          "line": 368,
           "label": "auto_check"
         },
         {
           "path": "src-tauri/src/update.rs",
-          "line": 164,
-          "end_line": 177,
+          "line": 204,
+          "end_line": 235,
           "label": "install"
         }
       ]
@@ -524,7 +524,7 @@
       "items": [
         "Library and settings as JSON in the data dir",
         "Each pack mirrored to its own file, path relative to packs/",
-        "promptline.log for what went wrong"
+        "promptline.log; a mark reopens after an update"
       ]
     }
   ]
