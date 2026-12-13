@@ -15,7 +15,11 @@
 //
 //   node scripts/latest-json.mjs --notes <notes.md> [--version X.Y.Z]
 //                                [--bundle-dir <dir>] [--out <file>]
-//                                [--pub-date <iso>]
+//                                [--pub-date <RFC 3339 date-time>]
+//
+// --pub-date defaults to now (the release step passes none); one given must
+// be RFC 3339 with an offset, as `toISOString` writes it
+// (2026-12-07T01:04:07.911Z).
 //
 // Never contacts the network; a Releasing step curls the written URLs
 // afterward.
@@ -33,6 +37,25 @@ export const REPO = "bekalpaslan/promptline"
 export const PLATFORM_KEYS = { nsis: "windows-x86_64-nsis", msi: "windows-x86_64-msi" }
 
 const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/
+
+// RFC 3339's date-time (section 5.6): a full date and time with an offset.
+// The plugin parses `pub_date` with the time crate's Rfc3339 and fails the
+// whole feed on a value it can't read, so no copy would see the release.
+// Stricter than the plugin in two ways it never needs: the separator must be
+// T or t (the plugin takes any one character) and a leap second is refused.
+const RFC3339_RE = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/
+
+/** Whether `value` is an RFC 3339 date-time with an offset that names a day
+ *  the calendar has and a time the clock shows. */
+function isRfc3339(value) {
+  const m = RFC3339_RE.exec(typeof value === "string" ? value : "")
+  if (!m) return false
+  const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number)
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+  const offsetOk = m[7] === undefined || (Number(m[7]) <= 23 && Number(m[8]) <= 59)
+  return days !== undefined && day >= 1 && day <= days && hour <= 23 && minute <= 59 && second <= 59 && offsetOk
+}
 
 /** Installer file names for a version, matching CLAUDE.md § Releasing step 3. */
 export function assetNames(version) {
@@ -77,9 +100,16 @@ export function signedVersion(signature) {
  *  key per signature given. baseUrl default is the versioned GitHub release
  *  asset URL (never `latest/download`, per the winget decision). Refuses a
  *  signature that doesn't name `version`: `requireSignedVersion` makes every
- *  copy from 0.2.28 fail at Install on one, so it must never reach the feed. */
+ *  copy from 0.2.28 fail at Install on one, so it must never reach the feed.
+ *  Refuses a pubDate that isn't an RFC 3339 date-time with an offset: every
+ *  copy's check would fail to read the feed. */
 export function buildFeed({ version, notes, pubDate, signatures, baseUrl }) {
   if (!VERSION_RE.test(version || "")) throw new Error(`latest-json: not a version (X.Y.Z or X.Y.Z-pre): ${version}`)
+  if (!isRfc3339(pubDate)) {
+    throw new Error(
+      `latest-json: the pub date must be an RFC 3339 date-time with an offset, like 2026-12-07T01:04:07.911Z, not ${pubDate}`,
+    )
+  }
   if (!signatures || !signatures.nsis || !signatures.nsis.trim()) {
     throw new Error("latest-json: signatures.nsis is required and cannot be empty")
   }
@@ -112,22 +142,31 @@ function readSig(bundleDir, dir, name) {
   return { content: fs.readFileSync(file, "utf8") }
 }
 
+const FLAGS = ["--notes", "--version", "--bundle-dir", "--out", "--pub-date"]
+
 function main(argv) {
-  const flag = (name) => {
+  // Each flag takes the word after it. One with nothing after it, or with
+  // another flag where its value belongs (`--pub-date --out x`), is refused
+  // rather than read as that word
+  const flags = {}
+  for (const name of FLAGS) {
     const i = argv.indexOf(name)
-    return i >= 0 ? argv[i + 1] : undefined
+    if (i < 0) continue
+    const value = argv[i + 1]
+    if (value === undefined || value.startsWith("--")) return usageError(`${name} needs a value`)
+    flags[name] = value
   }
-  const notesFile = flag("--notes")
+  const notesFile = flags["--notes"]
   if (!notesFile) return usageError("--notes <file> is required")
 
-  let version = flag("--version")
+  let version = flags["--version"]
   if (!version) {
     const conf = JSON.parse(fs.readFileSync(path.join(root, "src-tauri", "tauri.conf.json"), "utf8"))
     version = conf.version
   }
-  const bundleDir = flag("--bundle-dir") ?? path.join(root, "src-tauri", "target", "release", "bundle")
-  const out = flag("--out") ?? path.join(root, "site", "latest.json")
-  const pubDate = flag("--pub-date") ?? new Date().toISOString()
+  const bundleDir = flags["--bundle-dir"] ?? path.join(root, "src-tauri", "target", "release", "bundle")
+  const out = flags["--out"] ?? path.join(root, "site", "latest.json")
+  const pubDate = flags["--pub-date"] ?? new Date().toISOString()
 
   // readText: the same notes file the post step takes, and PowerShell 5.1's
   // `>` writes it as UTF-16

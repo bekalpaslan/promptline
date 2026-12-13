@@ -824,6 +824,81 @@ test("Later closes the offer and silences that version", async ({ page }) => {
   expect(call.args).toEqual({ version: "9.9.9" })
 })
 
+test("the update offer can't be dismissed while it installs (A1-M1)", async ({ page }) => {
+  await emit(page, "update-offer", V)
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Install and restart" }).click()
+  await expect(dialog.getByRole("button", { name: "Installing…" })).toBeVisible()
+  // Escape, the overlay and the × each closed it as if put off, while the
+  // download went on and the app quit under whatever came next
+  await expect(dialog.getByRole("button", { name: "Close" })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await page.mouse.click(8, 8)
+  expect(await calls(page, "dismiss_update")).toEqual([])
+  await expect(page.getByRole("heading", { name: "Promptline 9.9.9 is available" })).toBeVisible()
+})
+
+test("Install keeps keyboard focus in the offer and announces the install (A1-L5)", async ({ page }) => {
+  await emit(page, "update-offer", V)
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Install and restart" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(dialog.getByRole("status")).toHaveText(/^Downloading the update\./)
+  // The pressed button stays focused, disabled, rather than dropping focus
+  // to the body, where the next Tab reached the × and dismissed the offer.
+  // Chrome moves focus off a disabled element at its next rendering step
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  const installing = dialog.getByRole("button", { name: "Installing…" })
+  await expect(installing).toBeFocused()
+  await expect(installing).toBeDisabled()
+  await page.keyboard.press("Tab")
+  await expect(installing).toBeFocused()
+  await page.keyboard.press("Enter")
+  expect(await calls(page, "install_update")).toHaveLength(1)
+  expect(await calls(page, "dismiss_update")).toEqual([])
+})
+
+const unfailCommand = (page: P, cmd: string) =>
+  page.evaluate((cmd) => void (window as unknown as { __mock: { fail: Set<string> } }).__mock.fail.delete(cmd), cmd)
+
+test("an autosave that failed stops Install, and Install tries the save again (A1-L2)", async ({ page }) => {
+  await promptRow(page, "Loose prompt").click()
+  await failCommand(page, "update_snippet")
+  await page.getByRole("textbox", { name: "Title" }).fill("Loose prompt, unsaved")
+  await expect(page.getByText("Couldn't save: mock: update_snippet refused")).toBeVisible()
+  await emit(page, "update-offer", V)
+  await page.getByRole("button", { name: "Install and restart" }).click()
+  await expect(page.getByText(/^The update didn't start: your last edit isn't saved/)).toBeVisible()
+  // The save was tried again, and the install never asked for
+  await expect.poll(async () => (await calls(page, "update_snippet")).length).toBe(2)
+  expect(await calls(page, "install_update")).toEqual([])
+  // Install is on offer again; with the save going through, it installs
+  await unfailCommand(page, "update_snippet")
+  await page.getByRole("button", { name: "Install and restart" }).click()
+  await expect.poll(async () => (await calls(page, "install_update")).length).toBe(1)
+  const saves = await calls(page, "update_snippet")
+  expect(saves).toHaveLength(3)
+  expect(saves[2].args).toMatchObject({ edit: { title: "Loose prompt, unsaved" } })
+})
+
+test("Install pressed inside the autosave's debounce stops when that save fails (A1-L2)", async ({ page }) => {
+  await promptRow(page, "Loose prompt").click()
+  await failCommand(page, "update_snippet")
+  // Time stands still, so the 600 ms debounce is still waiting when Install
+  // is pressed
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 1000)
+  await page.getByRole("textbox", { name: "Title" }).fill("Loose prompt, unsaved")
+  await emit(page, "update-offer", V)
+  await page.getByRole("button", { name: "Install and restart" }).click()
+  // The toasts need the clock running
+  await page.clock.resume()
+  await expect(page.getByText(/^The update didn't start: your last edit isn't saved/)).toBeVisible()
+  expect(await calls(page, "update_snippet")).toHaveLength(1)
+  expect(await calls(page, "install_update")).toEqual([])
+})
+
 test("Check for updates opens the offer when a newer version is found", async ({ page }) => {
   await setUpdate(page, { next: V })
   await page.getByRole("button", { name: "Settings" }).click()
@@ -856,6 +931,34 @@ test("after Later the About card still offers the update", async ({ page }) => {
   await expect(updateButton).toBeVisible()
   await updateButton.click()
   await expect(page.getByRole("heading", { name: "Promptline 9.9.9 is available" })).toBeVisible()
+})
+
+test("a check that finds nothing newer takes the withdrawn version off the About card (A1-L4)", async ({ page }) => {
+  // The startup check found 9.9.9; the feed has since gone back a release
+  await setUpdate(page, { available: V })
+  await emit(page, "update-available", V)
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByRole("button", { name: "Update to 9.9.9" })).toBeVisible()
+  await page.getByRole("button", { name: "Check for updates" }).click()
+  await expect(page.getByText("You're on the latest version")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Update to 9.9.9" })).toHaveCount(0)
+})
+
+test("an open update offer closes and says so when a check takes its version back (A1-L4)", async ({ page }) => {
+  const heading = page.getByRole("heading", { name: "Promptline 9.9.9 is available" })
+  await setUpdate(page, { available: V })
+  await emit(page, "update-offer", V)
+  await expect(heading).toBeVisible()
+  // What Rust sends when the daily check finds nothing newer than this copy
+  await emit(page, "update-available", null)
+  await expect(heading).toHaveCount(0)
+  await expect(page.getByText("Promptline 9.9.9 is no longer offered; you're on the latest version")).toBeVisible()
+  // A later find goes to the About card, and doesn't reopen the offer unasked
+  await emit(page, "update-available", V)
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByRole("button", { name: "Update to 9.9.9" })).toBeVisible()
+  await expect(heading).toHaveCount(0)
+  expect(await calls(page, "dismiss_update")).toEqual([])
 })
 
 test("Report a bug in About opens GitHub's bug form and names the version to give it", async ({ page }) => {

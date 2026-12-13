@@ -225,7 +225,8 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
     return () => clearTimeout(t)
   }, [saveState])
 
-  const commit = useCallback(async () => {
+  // Named, so a failed save can park itself as the retry
+  const commit = useCallback(async function save(): Promise<void> {
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = null
     const cur = latest.current
@@ -239,21 +240,32 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
     // there from whatever the popup wrote since this render, and the
     // placement is the store's as of now, so a Move to made while a save
     // was pending is not written back
+    const saving = mgr.updateSnippet(snippet.id, {
+      title: cur.title.trim() || "(untitled)",
+      tags: storedTags(cur.tags),
+      pack: existing.pack || DEFAULT_PACK,
+      group: existing.group || "",
+      text: cur.text,
+      configValues: Object.fromEntries(
+        Object.entries(cur.configValues).filter(([k, v]) => names.includes(k) && v !== "")
+      ),
+    })
+    // Until the write lands, a flush (Install, Quit) waits on it rather
+    // than finding nothing pending
+    const inFlight = () => saving
+    mgr.pendingFlush.current = inFlight
     try {
-      await mgr.updateSnippet(snippet.id, {
-        title: cur.title.trim() || "(untitled)",
-        tags: storedTags(cur.tags),
-        pack: existing.pack || DEFAULT_PACK,
-        group: existing.group || "",
-        text: cur.text,
-        configValues: Object.fromEntries(
-          Object.entries(cur.configValues).filter(([k, v]) => names.includes(k) && v !== "")
-        ),
-      })
+      await saving
     } catch (e) {
       setSaveState("idle")
+      // The edit is still only in the editor: leave a flush that tries the
+      // save again, so Install doesn't go ahead as if it were on disk
+      // (A1-L2). Not when a newer edit has parked its own, or the editor
+      // has gone and cleared the slot
+      if (mgr.pendingFlush.current === inFlight) mgr.pendingFlush.current = save
       throw e
     }
+    if (mgr.pendingFlush.current === inFlight) mgr.pendingFlush.current = null
     setSaveState("saved")
     // New prompts default to the pack that last received one
     localStorage.setItem("lastPack", existing.pack || DEFAULT_PACK)
@@ -264,8 +276,9 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
     if (saveTimer.current) clearTimeout(saveTimer.current)
     // A failed save has already been toasted by updateSnippet
     saveTimer.current = setTimeout(() => void commit().catch(() => {}), 600)
-    // Park the flush so a quit request can run it before the process exits
-    mRef.current.pendingFlush.current = () => commit().catch(() => {})
+    // Park the flush so Quit and Install can run it before the process
+    // exits. It rejects when the save fails, so Install can stop (A1-L2)
+    mRef.current.pendingFlush.current = () => commit()
   }, [commit])
 
   // Flush pending edits when switching prompts / unmounting

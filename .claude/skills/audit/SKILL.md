@@ -178,7 +178,10 @@ CLAUDE.md *Working in parallel*:
   `'<behaviour> (A1-H3)'` in node and Playwright) where one can be
   written; the seven checks except `npm run test:e2e` (its port and
   `test-results/` are shared; you run it from the main checkout after
-  merging); `unix2dos` on the files it touched; its own `BEHAVIOR.md`
+  merging), with one exception: the one fixer whose findings touch the UI
+  runs it, so its new Playwright cases run before merging, and is told it
+  is the only one and to report rather than reuse a port 5179 already
+  held. A fixer who touches no Rust may skip the three Rust checks; `unix2dos` on the files it touched; its own `BEHAVIOR.md`
   sections only; and to report each id as DONE, DECLINED or PARTIAL with a
   Resolution block in the tracker's format.
 - You merge the branches, keep both sides of any `BEHAVIOR.md` conflict,
