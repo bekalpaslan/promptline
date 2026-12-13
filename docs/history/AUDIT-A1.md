@@ -234,6 +234,12 @@ the installed CLI; a real-app run would only confirm it.
   *Launching and quitting* (the autostart sentence), and the data folder's
   file table.
 - *Not yet seen in the real app:* the relaunch itself was traced, not run.
+  The mark is written by the copy that starts the update, so the first
+  update that can show it is from 0.2.34 (the first release with the fix)
+  to the release after; the maintainer chose on 2026-12-14 to watch for it
+  then rather than stage a trial install now. Check: a copy started with
+  Windows, Install from the offer, and the manager should come back after
+  the restart.
 
 ### A1-L2. A save that fails just before Install doesn't stop the install
 **Status:** DONE
@@ -310,7 +316,10 @@ a blocked launch.
 - *Docs:* `BEHAVIOR.md` *Updates*: "A refused installer launch leaves the
   app as it was".
 - *Not yet seen in the real app:* traced through the plugin and Tauri
-  source only.
+  source only. Reproducing a refused launch needs an AppLocker, WDAC or
+  ASR rule on the machine, so it stays a trace unless one turns up in the
+  field; like A1-L1 it lives in the copy that starts the update, from
+  0.2.34 on.
 
 ### A1-L4. After the feed is rolled back, a running copy keeps offering the withdrawn release while "Check for updates" says it's up to date
 **Status:** DONE

@@ -335,6 +335,14 @@ live feed, so it waits for that.
     installs out; don't call any part of it first installs. In the
     report, put the previous release's final row from `--releases`
     beside this one, so the maintainer reads the whole run.
+- **Real-app checks a release unlocks.** Some audit fixes live in the
+  install path of the copy that is running when an update starts, so only
+  an update *from* a release carrying them shows them working. Grep
+  `docs/history/AUDIT-A*.md` for "Not yet seen in the real app" and, for
+  each whose release has come (the line names it), ask the maintainer to
+  watch for it during their own update to this release; put what they saw
+  in the tracker's resolution and drop the line. A1-L1 and A1-L3 wait for
+  the update from 0.2.34 to the next release.
 - **Report**, in this order: release URL; a table of the five assets
   with sizes; a table of every workflow run the pushes and the tag
   triggered with its outcome; downstream state (Scoop commit, winget PR
