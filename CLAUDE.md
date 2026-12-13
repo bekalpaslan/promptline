@@ -48,10 +48,12 @@ backlog, not from another audit, unless asked.
   Status / Where / What / Failure / Fix, a Resolution block appended when
   done, a progress table at the top, and decisions for the human in their
   own section. The orchestrator updates the tracker from agents' reports;
-  agents never edit it.
+  agents never edit it. `/audit` runs that review and writes
+  `AUDIT-A<n>.md` here, with ids prefixed `A<n>-` so they don't collide
+  with the older trackers' bare `H1`.
 - `docs/architecture/` — the architecture map, for the human managing the
   project (see *Architecture map* below).
-- `.claude/skills/` — the eight project skills, tracked while the rest of
+- `.claude/skills/` — the nine project skills, tracked while the rest of
   `.claude/` is ignored (each skill has its own `!.claude/skills/<name>/`
   line in `.gitignore`; a new skill is invisible to git without one): `monthly-theme` (a theme from a Figma design,
   trialled as a skin over the mock, wired through the token pipeline and
@@ -79,11 +81,18 @@ backlog, not from another audit, unless asked.
   when typed, and waits for "green light") and `refresh-map` (the
   architecture map's due check from the surfaces it draws, then the
   pointer remap script, archify, the republish and the JSON's commit;
-  the release and maintenance skills call it).
+  the release and maintenance skills call it) and `audit` (a defect
+  audit of the code: one auditor per file-owned area from its
+  `areas.mjs`, which fails on a tracked file no area owns, plus a seams
+  pass and a UI walk; every finding tried by a verifier that didn't
+  report it; a `docs/history/AUDIT-A<n>.md` tracker on a
+  `chore/audit-…` branch, and on request a fix wave of file-owned
+  worktree agents).
   `/monthly-theme <figma url>`, `/release`, `/doc-audit [doc, area or
   "since vX.Y.Z"]`, `/fresh-eyes`, `/dependabot [PR, alert or
-  "config"]`, `/maintenance [step]`, `/next-task` and `/refresh-map
-  [tag, commit or "check"]` run them.
+  "config"]`, `/maintenance [step]`, `/next-task`, `/refresh-map
+  [tag, commit or "check"]` and `/audit [area, "since vX.Y.Z", "plan" or
+  "fix <ids>"]` run them.
 - `site/` — the website at https://promptline.cc (the home page, `posts/`
   and `code-signing/`), published to
   GitHub Pages by `.github/workflows/pages.yml` on every push to `master`
