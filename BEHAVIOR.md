@@ -1527,6 +1527,7 @@ cannot touch stays where it is and raises a notice):
 | `packs/generated/*.json` | The scratch file of each Generate run on the agent path, some of them copies of existing packs |
 | `*.corrupt-<unix seconds>` | A data file that failed to parse, moved aside untouched |
 | `promptline.log` | Warnings and errors from the Rust side, the file to attach to a bug report |
+| `reopen-after-update` | The version an install begun from the manager puts in place, so its relaunch opens the manager; removed at the next start |
 
 **The log file is the release build's only voice.** `main.rs` builds
 without a console, so everything the code used to `let _ =` away — a pack
@@ -1594,7 +1595,7 @@ re-fetches:
 | `paste-failed` | The target won't take input, or the paste thread could not focus it or send Ctrl+V; the popup is re-shown and shows the payload's `message` |
 | `notice` | Rust hit something the user must see (quarantined file, refused hotkey); shown until dismissed |
 | `quit-requested` | Quit or a Windows shutdown asks the manager to flush its autosave; it answers `quit_now` |
-| `update-available` | A check found a newer version; payload `{ version, notes }` |
+| `update-available` | A check found a newer version; payload `{ version, notes }`, or `null` when a later check finds nothing newer and takes the offer back |
 | `update-offer` | The toast or the tray's *Update to X.Y.Z* was clicked; the manager opens the offer (a manager built for it, from `__PROMPTLINE_OPENING__`) |
 
 Every delete in the manager goes through one `deleteWithUndo`, and both the
@@ -1687,8 +1688,10 @@ the same as a tray click.
 
 **Autostart stays in the tray.** The autostart entry passes `--hidden`, and
 `setup` builds no manager when it sees that argument; any other launch
-opens it. A login launch of a tray app that opened a 1000×800 window over
-the desktop was the opposite of what autostart is for.
+opens it, and so does the relaunch that ends an update begun from the
+manager, though it inherits `--hidden` (*Updates*). A login launch of a
+tray app that opened a 1000×800 window over the desktop was the opposite
+of what autostart is for.
 
 **The manager exists only while it is wanted.** `tauri.conf.json` declares
 it with `"create": false`, and `open_manager` builds it from that entry the
@@ -1794,6 +1797,7 @@ asynchronously, which is nothing to build on.
 
 **A GitHub-installed copy checks for a newer release on its own.** Once
 about 10 s after startup, then whenever 24 h of wall-clock time have passed
+since the last check that reached the feed
 (checked hourly rather than slept for a day at a stretch, so the check
 survives the machine sleeping through the exact moment it was due, and a
 switch flipped in Settings meanwhile takes effect without a restart),
@@ -1819,7 +1823,14 @@ checking by hand — and a check that finds the same version again shows
 nothing more; a newer one notifies again (`should_notify`). Finding a
 version also adds *Update to X.Y.Z* to the tray menu, between *Open
 Promptline* and *Quit*, which stays offered until the update installs,
-even past a toast that was silenced. Clicking either the toast or the tray
+even past a toast that was silenced, or until a later check, automatic or
+by hand, finds nothing newer than the running version: the feed was rolled
+back past that release, so the offer is taken back from the state, the
+tray item goes, and `update-available` carries `null` so the manager drops
+it too (a check with no offer standing emits nothing). It used to stay
+until a restart, About and the tray offering a withdrawn release that
+*Check for updates* said wasn't there (audit A1, L4).
+Clicking either the toast or the tray
 item shows the manager and emits `update-offer` with `{ version, notes }`;
 opening only ever happens on that click, so nothing steals focus from
 whatever the user was doing (D-05).
@@ -1882,11 +1893,17 @@ leaked once per version shown: `tauri-winrt-notification`'s `Toast` isn't
 to outlive the moment `show_toast` returns for a later click to still
 reach its handler.
 
-**A failed check is silent.** Whether it's offline, a bad response or a
-bad signature, the automatic check only writes a warning to
-`promptline.log` — nothing is shown, so a flaky connection never
-interrupts anyone. A manual check (03-03's button) reports what happened,
-including "you're on the latest version".
+**A failed check is silent, and tried again within the hour.** Whether
+it's offline, a bad response or a bad signature, the automatic check only
+writes a warning to `promptline.log` — nothing is shown, so a flaky
+connection never interrupts anyone. It doesn't count as the day's check:
+the next hourly wake tries again (`wake`); nor does a wake skipped with
+the switch off, so turning it back on doesn't wait out a day it never
+checked in. It used to count, so a copy started with Windows whose check
+at login ran before the network was up (Wi-Fi, an always-on VPN still
+connecting) waited a full day, and one whose sessions were shorter than a
+day might never check at all (audit A1, M2). A manual check (03-03's button) reports what happened, including
+"you're on the latest version".
 
 **Installing verifies the signature first, then runs the passive
 installer.** `tauri-plugin-updater` checks the download against
@@ -1902,6 +1919,32 @@ mode (a small progress window, no clicks, D-08),
 which relaunches Promptline once it's done — install itself is Rust
 awaiting `download_and_install`, then `app.restart()` for the platforms
 where the installer doesn't already relaunch it.
+
+**The relaunch opens the manager.** The plugin hands the installer the
+running copy's arguments and the installer relaunches with them (NSIS
+`/ARGS`, the MSI's `LAUNCHAPPARGS`), so a copy started with Windows came
+back with `--hidden`, in the tray only, though the install was begun from
+the manager (audit A1, L1). The plugin keeps those arguments to itself, so
+before downloading `install` writes `reopen-after-update` in the data
+folder, naming the version it installs, and takes it back if the install
+fails. The next start reads and removes it in `setup`, before deciding
+whether to open the manager (`reopen_after_update`), and opens it
+whatever its arguments say when the mark names the running version; one left by an
+install that never finished (the installer cancelled, the app quit
+mid-download) names a version that isn't running and goes without opening
+anything, so the next login launch still stays in the tray.
+
+**A refused installer launch leaves the app as it was.** Just before the
+launch the plugin runs the app's own hook (`step_aside`), which takes the
+tray icon out of the notification area, so no ghost is left once the
+process ends, and hides the windows. If Windows refuses to run the
+installer (an AppLocker or WDAC rule on `%TEMP%`, Defender's attack
+surface rules on a first-day release, antivirus removing the file),
+`install` puts the tray icon back and shows the manager, where the error
+is toasted, before it answers; a failed download or signature check never
+reaches the hook and changes neither. The plugin's default hook destroyed
+the tray icon for good, so such a failure left the app running with no
+tray icon and its error in a hidden window (audit A1, L3).
 
 **The feed links copies of the installers, not the installers.** From
 0.2.28 its urls name `Promptline_X.Y.Z_x64-update.exe` and `.msi`, byte

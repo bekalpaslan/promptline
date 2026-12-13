@@ -301,14 +301,14 @@ fn panic_line(location: Option<&std::panic::Location<'_>>, thread: Option<&str>)
     )
 }
 
-/// The tray icon's id, so `offer_update_in_tray` can find it again to swap
-/// in the "Update to X.Y.Z" item.
+/// The tray icon's id, so `set_tray_update` can find it again to swap the
+/// "Update to X.Y.Z" item in or out.
 const TRAY_ID: &str = "tray";
 
 /// "Open Promptline", then "Update to X.Y.Z" when `update` names a version
 /// waiting to install, then "Quit" — built fresh each time the update item
-/// appears or the tray is first set up, since `Menu` has no single-item
-/// update of its own label text through this API.
+/// appears or goes, or the tray is first set up, since `Menu` has no
+/// single-item update of its own label text through this API.
 fn tray_menu(
     app: &impl Manager<tauri::Wry>,
     update: Option<&str>,
@@ -330,22 +330,36 @@ fn tray_menu(
     }
 }
 
-/// Swaps the tray menu to offer the version found: called once a check (by
-/// hand or automatic) finds one. Stays offered until the update installs
-/// and the process restarts.
-pub(crate) fn offer_update_in_tray(app: &AppHandle, version: &str) {
+/// Swaps the tray menu to offer the version found, or, given `None`, to
+/// offer none: called once a check (by hand or automatic) finds one, and
+/// when a later check finds nothing newer than the running version, which
+/// means the feed was rolled back past the release offered. Otherwise it
+/// stays offered until the update installs and the process restarts.
+pub(crate) fn set_tray_update(app: &AppHandle, update: Option<&str>) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
-    let menu = match tray_menu(app, Some(version)) {
+    let menu = match tray_menu(app, update) {
         Ok(menu) => menu,
         Err(e) => {
-            log::warn!("couldn't build the tray menu with the update item: {e}");
+            log::warn!("couldn't build the tray menu: {e}");
             return;
         }
     };
     if let Err(e) = tray.set_menu(Some(menu)) {
-        log::warn!("couldn't offer the update in the tray menu: {e}");
+        log::warn!("couldn't change the update item in the tray menu: {e}");
+    }
+}
+
+/// Takes the tray icon out of the notification area or puts it back. Out
+/// is a `NIM_DELETE`, the same as dropping the icon, so a process that
+/// ends with it hidden leaves no ghost behind, but the icon, its menu and
+/// its handlers stay, ready to come back (`update::step_aside`).
+pub(crate) fn set_tray_visible(app: &AppHandle, visible: bool) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        if let Err(e) = tray.set_visible(visible) {
+            log::warn!("couldn't show or hide the tray icon: {e}");
+        }
     }
 }
 
@@ -439,8 +453,12 @@ pub fn run() {
 
             // Launched at login (the autostart entry passes --hidden): stay in
             // the tray, and build no manager until it is asked for. Any other
-            // launch opens it, declared visible so it shows as it paints.
-            if !std::env::args().any(|a| a == HIDDEN_ARG) {
+            // launch opens it, declared visible so it shows as it paints, and
+            // so does the relaunch that ends an install begun from the
+            // manager, though it carries the arguments of the copy it
+            // replaced. Read first, so the mark is consumed either way
+            let reopen = update::reopen_after_update(handle);
+            if reopen || !std::env::args().any(|a| a == HIDDEN_ARG) {
                 show_main(handle);
             }
 
