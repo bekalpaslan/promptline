@@ -6,6 +6,7 @@
 //! store build that compiled it out went with the Store listing
 //! (2026-10-29).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
@@ -86,6 +87,9 @@ pub(crate) async fn install_update(app: AppHandle) -> Result<(), String> {
 #[derive(Default)]
 pub(crate) struct UpdateSlot {
     pending: Mutex<Option<tauri_plugin_updater::Update>>,
+    /// Set by `step_aside` just before the installer launches, so a launch
+    /// that fails knows there is a tray icon and a manager to bring back
+    stepped_aside: AtomicBool,
 }
 
 /// Return what `install` took when the install failed. A check that ran
@@ -135,8 +139,11 @@ pub(crate) fn due(last: Option<SystemTime>, now: SystemTime) -> bool {
 }
 
 pub(crate) async fn check(app: &AppHandle) -> Result<Option<UpdateInfo>, String> {
+    let handle = app.clone();
     let update = app
-        .updater()
+        .updater_builder()
+        .on_before_exit(move || step_aside(&handle))
+        .build()
         .map_err(|e| e.to_string())?
         .check()
         .await
@@ -203,6 +210,14 @@ pub(crate) async fn install(app: &AppHandle) -> Result<(), String> {
         // click answers "No update is waiting" until the next check
         if let Some(slot) = app.try_state::<UpdateSlot>() {
             put_back(&slot.pending, update);
+            // Windows refused to launch the installer: what `step_aside`
+            // hid comes back, so the tray works and the manager's error
+            // toast is seen. A failed download or signature check never
+            // got that far, and leaves both where the user had them
+            if slot.stepped_aside.swap(false, Ordering::SeqCst) {
+                crate::set_tray_visible(app, true);
+                crate::show_main(app);
+            }
         }
         return Err(e.to_string());
     }
@@ -210,6 +225,28 @@ pub(crate) async fn install(app: &AppHandle) -> Result<(), String> {
     // installer's passive mode relaunches Promptline itself (D-08). This
     // covers the platforms where it doesn't.
     app.restart()
+}
+
+/// The hook the plugin runs after the download is verified and written,
+/// just before it launches the installer and, if that works, ends the
+/// process. Its own hook (`cleanup_before_exit`) clears Tauri's resource
+/// tables, the tray icon's only owner, so the icon was destroyed for good,
+/// and Tauri's docs allow no further use of the app after it; when Windows
+/// then refused the launch (an AppLocker or WDAC rule on %TEMP%, Defender's
+/// attack surface rules on a first-day release, antivirus removing the
+/// file) the app ran on with no tray icon and its error in a hidden
+/// manager (audit A1, L3). This one hides the tray icon instead, which
+/// leaves no ghost icon when the process ends either, and hides the
+/// windows as before; `install` brings both back when the launch fails.
+/// Nothing else the app needs at exit lives in those tables.
+fn step_aside(app: &AppHandle) {
+    if let Some(slot) = app.try_state::<UpdateSlot>() {
+        slot.stepped_aside.store(true, Ordering::SeqCst);
+    }
+    crate::set_tray_visible(app, false);
+    for window in app.webview_windows().values() {
+        let _ = window.hide();
+    }
 }
 
 /// First check about 10 s after startup, so it doesn't compete with

@@ -1917,6 +1917,18 @@ which relaunches Promptline once it's done — install itself is Rust
 awaiting `download_and_install`, then `app.restart()` for the platforms
 where the installer doesn't already relaunch it.
 
+**A refused installer launch leaves the app as it was.** Just before the
+launch the plugin runs the app's own hook (`step_aside`), which takes the
+tray icon out of the notification area, so no ghost is left once the
+process ends, and hides the windows. If Windows refuses to run the
+installer (an AppLocker or WDAC rule on `%TEMP%`, Defender's attack
+surface rules on a first-day release, antivirus removing the file),
+`install` puts the tray icon back and shows the manager, where the error
+is toasted, before it answers; a failed download or signature check never
+reaches the hook and changes neither. The plugin's default hook destroyed
+the tray icon for good, so such a failure left the app running with no
+tray icon and its error in a hidden window (audit A1, L3).
+
 **The feed links copies of the installers, not the installers.** From
 0.2.28 its urls name `Promptline_X.Y.Z_x64-update.exe` and `.msi`, byte
 copies only the feed links, so GitHub's download count on them says how

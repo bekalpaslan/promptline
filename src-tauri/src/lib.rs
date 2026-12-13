@@ -351,6 +351,18 @@ pub(crate) fn set_tray_update(app: &AppHandle, update: Option<&str>) {
     }
 }
 
+/// Takes the tray icon out of the notification area or puts it back. Out
+/// is a `NIM_DELETE`, the same as dropping the icon, so a process that
+/// ends with it hidden leaves no ghost behind, but the icon, its menu and
+/// its handlers stay, ready to come back (`update::step_aside`).
+pub(crate) fn set_tray_visible(app: &AppHandle, visible: bool) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        if let Err(e) = tray.set_visible(visible) {
+            log::warn!("couldn't show or hide the tray icon: {e}");
+        }
+    }
+}
+
 pub fn run() {
     // Before any window exists, so taskbar grouping and toast origin follow
     // it. A debug build stays unclaimed: it has no Start Menu shortcut to
