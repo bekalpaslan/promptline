@@ -824,6 +824,21 @@ test("Later closes the offer and silences that version", async ({ page }) => {
   expect(call.args).toEqual({ version: "9.9.9" })
 })
 
+test("the update offer can't be dismissed while it installs (A1-M1)", async ({ page }) => {
+  await emit(page, "update-offer", V)
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Install and restart" }).click()
+  await expect(dialog.getByRole("button", { name: "Installing…" })).toBeVisible()
+  // Escape, the overlay and the × each closed it as if put off, while the
+  // download went on and the app quit under whatever came next
+  await expect(dialog.getByRole("button", { name: "Close" })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await page.mouse.click(8, 8)
+  expect(await calls(page, "dismiss_update")).toEqual([])
+  await expect(page.getByRole("heading", { name: "Promptline 9.9.9 is available" })).toBeVisible()
+})
+
 test("Check for updates opens the offer when a newer version is found", async ({ page }) => {
   await setUpdate(page, { next: V })
   await page.getByRole("button", { name: "Settings" }).click()

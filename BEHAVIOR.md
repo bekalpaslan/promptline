@@ -1835,13 +1835,18 @@ first (`pendingFlush`, the same one `quit-requested` uses) — the updater
 plugin ends the process once the install starts, so anything still only
 debounced would otherwise be lost — then calls `install_update`; both
 buttons read disabled and "Installing…" until it either restarts the app
-or fails, when it says why and re-enables them. A failed download or
+or fails, when it says why and re-enables them. Until then nothing puts
+the offer away: Escape and the overlay are ignored and the × goes, since
+the download carries on whatever the dialog does and the process ends when
+the installer starts. Until 2026-12 they closed it as if Later, and the
+app then quit unannounced under whatever the user went back to editing
+(A1-M1). A failed download or
 signature check puts the update back in the state (unless a check meanwhile
 found a newer one), so Install works again and About keeps its button; the
 retry used to answer "No update is waiting". **Later** calls
 `dismiss_update(version)` (silencing just that version, D-07) and closes,
-same as Escape or a click on the overlay. `App.tsx` opens the dialog only
-when the state holds a found version, whatever event arrives.
+same as Escape, the × or a click on the overlay. `App.tsx` opens the
+dialog only when the state holds a found version, whatever event arrives.
 
 **Settings → About mirrors the same state.** A *Check for updates* button
 beside the Version row (D-04, works with the automatic check off) calls

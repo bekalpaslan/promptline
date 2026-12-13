@@ -44,9 +44,14 @@ export function UpdateOffer({
 
   const blocks = C.releaseNotesBlocks(info.notes)
 
+  // While it installs, nothing puts the offer away: Escape and the overlay
+  // are ignored and the × goes. The download carries on whatever the dialog
+  // does and the plugin ends the process when the installer starts, so
+  // closing it only hid that the app was about to quit under whatever the
+  // user went back to editing (A1-M1)
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && later()}>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(v) => !v && !installing && later()}>
+      <DialogContent showCloseButton={!installing}>
         <DialogHeader>
           <DialogTitle>Promptline {info.version} is available</DialogTitle>
           <DialogDescription>
