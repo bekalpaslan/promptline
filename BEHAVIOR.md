@@ -1844,15 +1844,36 @@ link from the feed is ever live, and nothing it carries reaches
 `innerHTML`. **Install and restart** flushes the editor's pending autosave
 first (`pendingFlush`, the same one `quit-requested` uses) — the updater
 plugin ends the process once the install starts, so anything still only
-debounced would otherwise be lost — then calls `install_update`; both
-buttons read disabled and "Installing…" until it either restarts the app
-or fails, when it says why and re-enables them. A failed download or
+debounced would otherwise be lost — then calls `install_update`. A save
+that fails stops it there: nothing installs, a toast says the edit isn't
+saved, and the next Install tries the save again, since a failed autosave
+leaves its flush parked (Quit retries it too, then quits anyway) and one
+still in flight is waited on. The flush used to swallow the failure, and
+a failed autosave left nothing to retry, so the install went ahead and
+the edit was lost (A1-L2). While it installs, both buttons read
+disabled and "Installing…" until it either restarts the app or fails,
+when it says why and re-enables them. Until then nothing puts the offer
+away: Escape and the overlay are ignored and the × goes, since
+the download carries on whatever the dialog does and the process ends when
+the installer starts. Until 2026-12 they closed it as if Later, and the
+app then quit unannounced under whatever the user went back to editing
+(A1-M1). Install keeps focus while disabled (`focusableWhenDisabled`: it
+reads `aria-disabled` and stays the dialog's one stop), and a status line
+above the buttons says the download can't be cancelled and Promptline
+restarts once it's installed, which a screen reader announces; the
+pressed button used to drop focus to the body, unannounced, and the next
+Tab reached the × (A1-L5). A failed download or
 signature check puts the update back in the state (unless a check meanwhile
 found a newer one), so Install works again and About keeps its button; the
 retry used to answer "No update is waiting". **Later** calls
 `dismiss_update(version)` (silencing just that version, D-07) and closes,
-same as Escape or a click on the overlay. `App.tsx` opens the dialog only
-when the state holds a found version, whatever event arrives.
+same as Escape, the × or a click on the overlay. `App.tsx` opens the
+dialog only when the state holds a found version, whatever event arrives,
+and closes it when `update-available` arrives with null (a later check
+found nothing newer, so the version is withdrawn): an open offer says
+"Promptline X.Y.Z is no longer offered; you're on the latest version"
+rather than vanish, and a later find goes to the About card without
+reopening it unasked (A1-L4).
 
 **Settings → About mirrors the same state.** A *Check for updates* button
 beside the Version row (D-04, works with the automatic check off) calls
