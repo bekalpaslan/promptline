@@ -1,4 +1,4 @@
-# Promptline audit A1 — 2026-12-14 — tracker
+# Promptline audit A1 — 2026-12-13 — tracker
 
 The live source of truth for this audit's findings. Every finding carries
 its severity, location, failure scenario and proposed fix; a **Status**
@@ -64,7 +64,7 @@ describes, so each fix updates it in the same commit.
 | DONE | 0 | 3 | 7 | 0 | 10 |
 | **Total** | **0** | **3** | **7** | **0** | **10** |
 
-All ten closed on 2026-12-14 by three parallel fixers split by file
+All ten closed on 2026-12-13 by three parallel fixers split by file
 (Rust: M2, M3, L1, L3 and L4's Rust half; manager: M1, L2, L5 and L4's
 manager half; feed: L6, L7), merged on `fix/audit-a1` with all seven checks
 green (node 316, Playwright 173, Rust 115). A1-L1 and A1-L3 rest on unit
@@ -236,7 +236,7 @@ the installed CLI; a real-app run would only confirm it.
 - *Not yet seen in the real app:* the relaunch itself was traced, not run.
   The mark is written by the copy that starts the update, so the first
   update that can show it is from 0.2.34 (the first release with the fix)
-  to the release after; the maintainer chose on 2026-12-14 to watch for it
+  to the release after; the maintainer chose on 2026-12-13 to watch for it
   then rather than stage a trial install now. Check: a copy started with
   Windows, Install from the offer, and the manager should come back after
   the restart.
