@@ -349,4 +349,31 @@ mod tests {
             serde_json::from_value(conf["plugins"]["updater"].clone()).unwrap();
         assert!(updater.require_signed_version);
     }
+
+    /// The minisign public key (id 80073467BF22889) every release since
+    /// 0.2.17 carries, as `tauri.conf.json` holds it.
+    const RELEASED_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgwMDczNDY3QkYyMjg4OQpSV1NKS1BKN1JuTUFDTDEydUwxQzBma0pFajVhY3VHS0sxWTFzWUw2NFhCTzFhL0RwVUl0eDU3cQo=";
+
+    // Audit A1, M3. `verify-updater-sig` checks a build against whatever key
+    // the config holds now, so a regenerated keypair whose public half is
+    // pasted in passes every step of the release, and every installed copy
+    // then refuses the update. Read through the plugin's own Config, like
+    // the test above, so a misspelt key fails here too.
+    #[test]
+    fn a1_m3_the_updater_public_key_is_the_one_released_copies_trust() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let updater: tauri_plugin_updater::Config =
+            serde_json::from_value(conf["plugins"]["updater"].clone()).unwrap();
+        assert_eq!(
+            updater.pubkey, RELEASED_PUBKEY,
+            "plugins.updater.pubkey in tauri.conf.json changed. Every installed copy \
+             (0.2.17 onward) trusts only the key compiled into it, so a release signed \
+             with another key fails at Install on all of them, and no update can reach \
+             them to fix it (CLAUDE.md, Signing key custody: the key must never change \
+             once a release carries it). Put the released key back and sign with its \
+             private half; if that is truly lost, it is the maintainer's decision, not \
+             an edit to this test."
+        );
+    }
 }
