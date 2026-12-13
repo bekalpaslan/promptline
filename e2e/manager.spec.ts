@@ -933,6 +933,34 @@ test("after Later the About card still offers the update", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Promptline 9.9.9 is available" })).toBeVisible()
 })
 
+test("a check that finds nothing newer takes the withdrawn version off the About card (A1-L4)", async ({ page }) => {
+  // The startup check found 9.9.9; the feed has since gone back a release
+  await setUpdate(page, { available: V })
+  await emit(page, "update-available", V)
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByRole("button", { name: "Update to 9.9.9" })).toBeVisible()
+  await page.getByRole("button", { name: "Check for updates" }).click()
+  await expect(page.getByText("You're on the latest version")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Update to 9.9.9" })).toHaveCount(0)
+})
+
+test("an open update offer closes and says so when a check takes its version back (A1-L4)", async ({ page }) => {
+  const heading = page.getByRole("heading", { name: "Promptline 9.9.9 is available" })
+  await setUpdate(page, { available: V })
+  await emit(page, "update-offer", V)
+  await expect(heading).toBeVisible()
+  // What Rust sends when the daily check finds nothing newer than this copy
+  await emit(page, "update-available", null)
+  await expect(heading).toHaveCount(0)
+  await expect(page.getByText("Promptline 9.9.9 is no longer offered; you're on the latest version")).toBeVisible()
+  // A later find goes to the About card, and doesn't reopen the offer unasked
+  await emit(page, "update-available", V)
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(page.getByRole("button", { name: "Update to 9.9.9" })).toBeVisible()
+  await expect(heading).toHaveCount(0)
+  expect(await calls(page, "dismiss_update")).toEqual([])
+})
+
 test("Report a bug in About opens GitHub's bug form and names the version to give it", async ({ page }) => {
   await page.getByRole("button", { name: "Settings", exact: true }).click()
   // The template asks for the version; the hint beside the button names it

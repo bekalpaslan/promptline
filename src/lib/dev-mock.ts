@@ -27,7 +27,9 @@
 //   autostart          what get_autostart answers; set_autostart changes it
 //   update             { autoCheck, available, next } — `next` is
 //                      what the next check_for_updates finds; set it before
-//                      calling to stage a discovered version
+//                      calling to stage a discovered version. A check that
+//                      finds nothing while `available` is set clears it and
+//                      emits update-available with null, as Rust does
 //   fail               a Set of command names; each of them rejects with
 //                      "mock: <cmd> refused" while it is in the set, the way
 //                      a clipboard held open or a missing folder would
@@ -310,8 +312,16 @@ export function installMock(mode: string | null) {
       available: mock.update.available,
     }),
     set_update_check: (a) => void (mock.update.autoCheck = a.enabled === true),
+    // As Rust's `check`: a find is stored and announced; nothing newer while
+    // a find is stored clears it and announces null (the feed went back)
     check_for_updates: () => {
-      if (mock.update.next) mock.update.available = mock.update.next
+      if (mock.update.next) {
+        mock.update.available = mock.update.next
+        mock.emit("update-available", mock.update.next)
+      } else if (mock.update.available) {
+        mock.update.available = null
+        mock.emit("update-available", null)
+      }
       return mock.update.next
     },
     install_update: () => null,

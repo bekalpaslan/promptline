@@ -16,7 +16,13 @@ export interface UpdateState {
   available: UpdateInfo | null
 }
 
-/** A check (automatic or by hand) found a newer version */
+/**
+ * A check (automatic or by hand) found a newer version (`UpdateInfo`), or
+ * found nothing newer while one was on offer (`null`: the feed went back a
+ * release, so Rust has cleared its slot and the tray item, and the offer is
+ * withdrawn). Rust sends nothing when a check finds nothing and nothing was
+ * on offer.
+ */
 export const UPDATE_AVAILABLE = "update-available"
 /** The toast or the tray item was clicked: open the manager's offer */
 export const UPDATE_OFFER = "update-offer"

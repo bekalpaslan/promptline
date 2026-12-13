@@ -1857,7 +1857,12 @@ found a newer one), so Install works again and About keeps its button; the
 retry used to answer "No update is waiting". **Later** calls
 `dismiss_update(version)` (silencing just that version, D-07) and closes,
 same as Escape, the × or a click on the overlay. `App.tsx` opens the
-dialog only when the state holds a found version, whatever event arrives.
+dialog only when the state holds a found version, whatever event arrives,
+and closes it when `update-available` arrives with null (a later check
+found nothing newer, so the version is withdrawn): an open offer says
+"Promptline X.Y.Z is no longer offered; you're on the latest version"
+rather than vanish, and a later find goes to the About card without
+reopening it unasked (A1-L4).
 
 **Settings → About mirrors the same state.** A *Check for updates* button
 beside the Version row (D-04, works with the automatic check off) calls

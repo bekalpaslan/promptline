@@ -1,9 +1,9 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { C } from "@/lib/core"
 import { dismissUpdate, installUpdate, type UpdateInfo } from "@/lib/update"
-import { sayErr } from "./status"
+import { say, sayErr } from "./status"
 
 // The notes are the release's own text, rendered as plain blocks
 // (`C.releaseNotesBlocks`), never as HTML: nothing from the feed reaches
@@ -24,6 +24,19 @@ export function UpdateOffer({
   flush: () => Promise<void>
 }) {
   const [installing, setInstalling] = useState(false)
+
+  // A later check that finds nothing newer takes the version back (the feed
+  // went back a release; App closes the offer, A1-L4). Said, so an open
+  // offer doesn't just vanish from under the pointer
+  const shown = useRef<string | null>(null)
+  useEffect(() => {
+    if (info) {
+      shown.current = open ? info.version : null
+    } else if (shown.current) {
+      say(`Promptline ${shown.current} is no longer offered; you're on the latest version`)
+      shown.current = null
+    }
+  }, [open, info])
 
   if (!info) return null
 

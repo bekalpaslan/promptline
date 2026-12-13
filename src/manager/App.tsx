@@ -567,10 +567,14 @@ export function App() {
     })
     const unNotice = listen<Notice>("notice", ({ payload }) => showNotice(payload))
     // A check (automatic or by hand, elsewhere) found a version: update the
-    // About card's offer, but don't pop anything over what the user is doing
-    const unUpdateAvailable = listen<UpdateInfo>(UPDATE_AVAILABLE, ({ payload }) =>
+    // About card's offer, but don't pop anything over what the user is doing.
+    // Null is a check that found nothing newer while a version was on offer
+    // (the feed went back): the offer is withdrawn, and closed, so a later
+    // find can't reopen it unasked (A1-L4)
+    const unUpdateAvailable = listen<UpdateInfo | null>(UPDATE_AVAILABLE, ({ payload }) => {
       setUpdate((u) => (u ? { ...u, available: payload } : u))
-    )
+      if (!payload) setOfferOpen(false)
+    })
     // The toast or the tray item was clicked: open the offer
     const unUpdateOffer = listen<UpdateInfo>(UPDATE_OFFER, ({ payload }) => {
       setUpdate((u) => (u ? { ...u, available: payload } : u))
