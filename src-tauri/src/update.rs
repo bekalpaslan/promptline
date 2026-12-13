@@ -6,6 +6,8 @@
 //! store build that compiled it out went with the Store listing
 //! (2026-10-29).
 
+use std::fs;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::SystemTime;
@@ -14,7 +16,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::UpdaterExt;
 
-use crate::store::{load_config_from_disk, save_config};
+use crate::store::{data_dir, load_config_from_disk, save_config, write_atomic};
 use crate::AppState;
 
 /// The AUMID and the bundle identifier (`tauri.conf.json`'s `identifier`):
@@ -204,7 +206,12 @@ pub(crate) async fn install(app: &AppHandle) -> Result<(), String> {
         .try_state::<UpdateSlot>()
         .and_then(|slot| slot.pending.lock().unwrap().take())
         .ok_or_else(|| "No update is waiting".to_string())?;
+    let dir = data_dir(app);
+    if let Err(e) = mark_reopen(&dir, &update.version) {
+        log::warn!("couldn't note that the manager should reopen after the update: {e}");
+    }
     if let Err(e) = update.download_and_install(|_, _| {}, || {}).await {
+        clear_reopen(&dir);
         // The dialog offers Install again and About still names the
         // version: both need the update back in the slot, or the second
         // click answers "No update is waiting" until the next check
@@ -225,6 +232,51 @@ pub(crate) async fn install(app: &AppHandle) -> Result<(), String> {
     // installer's passive mode relaunches Promptline itself (D-08). This
     // covers the platforms where it doesn't.
     app.restart()
+}
+
+/// In the data folder while an install begun from the manager is under
+/// way: the version it installs.
+const REOPEN_FILE: &str = "reopen-after-update";
+
+/// The plugin hands the installer the running copy's arguments, and the
+/// installer relaunches Promptline with them (NSIS `/ARGS`, the MSI's
+/// `LAUNCHAPPARGS`), so a copy started with Windows came back with
+/// `--hidden`, in the tray only, though the install was begun from the
+/// manager (audit A1, L1). The plugin keeps those arguments to itself, so
+/// the copy being replaced leaves this mark instead, and the relaunched one
+/// reads it in `setup` (`reopen_after_update`).
+fn mark_reopen(dir: &Path, version: &str) -> std::io::Result<()> {
+    write_atomic(&dir.join(REOPEN_FILE), version.as_bytes())
+}
+
+fn clear_reopen(dir: &Path) {
+    match fs::remove_file(dir.join(REOPEN_FILE)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            log::warn!("couldn't remove the reopen-after-update mark: {e}");
+        }
+        _ => {}
+    }
+}
+
+/// Reads and removes the mark, answering whether it names `running`: only
+/// the version the install put in place opens the manager. A mark left by
+/// an install that never finished (the installer cancelled or refused, the
+/// app quit mid-download) names a version that isn't running, and goes
+/// without opening anything, so a later login launch still stays in the
+/// tray.
+fn take_reopen(dir: &Path, running: &str) -> bool {
+    let Ok(text) = fs::read_to_string(dir.join(REOPEN_FILE)) else {
+        return false;
+    };
+    clear_reopen(dir);
+    text.trim() == running
+}
+
+/// Whether this start is the relaunch that ends an install begun from the
+/// manager, and should open it whatever its arguments say. Called once,
+/// early in `setup`; it consumes the mark either way.
+pub(crate) fn reopen_after_update(app: &AppHandle) -> bool {
+    take_reopen(&data_dir(app), &app.package_info().version.to_string())
 }
 
 /// The hook the plugin runs after the download is verified and written,
@@ -376,6 +428,30 @@ pub(crate) fn open_offer(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a1_l1_the_relaunch_after_an_install_from_the_manager_opens_it_once() {
+        let dir = crate::testing::temp_dir("reopen-after-update");
+        mark_reopen(&dir, "0.2.34").unwrap();
+        // The relaunch carries --hidden, but the mark names its version
+        assert!(take_reopen(&dir, "0.2.34"));
+        assert!(!dir.join(REOPEN_FILE).exists());
+        // Consumed: the next login launch stays in the tray
+        assert!(!take_reopen(&dir, "0.2.34"));
+    }
+
+    #[test]
+    fn a1_l1_a_mark_left_by_an_install_that_never_finished_opens_nothing() {
+        let dir = crate::testing::temp_dir("reopen-stale");
+        // The installer was cancelled: the old version starts again later
+        mark_reopen(&dir, "0.2.34").unwrap();
+        assert!(!take_reopen(&dir, "0.2.33"));
+        assert!(!dir.join(REOPEN_FILE).exists());
+        // A launch that refused to run takes its mark back at once
+        mark_reopen(&dir, "0.2.34").unwrap();
+        clear_reopen(&dir);
+        assert!(!take_reopen(&dir, "0.2.34"));
+    }
 
     #[test]
     fn a_failed_install_puts_the_update_back_unless_a_newer_one_arrived() {

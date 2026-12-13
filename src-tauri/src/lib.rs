@@ -453,8 +453,12 @@ pub fn run() {
 
             // Launched at login (the autostart entry passes --hidden): stay in
             // the tray, and build no manager until it is asked for. Any other
-            // launch opens it, declared visible so it shows as it paints.
-            if !std::env::args().any(|a| a == HIDDEN_ARG) {
+            // launch opens it, declared visible so it shows as it paints, and
+            // so does the relaunch that ends an install begun from the
+            // manager, though it carries the arguments of the copy it
+            // replaced. Read first, so the mark is consumed either way
+            let reopen = update::reopen_after_update(handle);
+            if reopen || !std::env::args().any(|a| a == HIDDEN_ARG) {
                 show_main(handle);
             }
 

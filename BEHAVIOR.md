@@ -1527,6 +1527,7 @@ cannot touch stays where it is and raises a notice):
 | `packs/generated/*.json` | The scratch file of each Generate run on the agent path, some of them copies of existing packs |
 | `*.corrupt-<unix seconds>` | A data file that failed to parse, moved aside untouched |
 | `promptline.log` | Warnings and errors from the Rust side, the file to attach to a bug report |
+| `reopen-after-update` | The version an install begun from the manager puts in place, so its relaunch opens the manager; removed at the next start |
 
 **The log file is the release build's only voice.** `main.rs` builds
 without a console, so everything the code used to `let _ =` away — a pack
@@ -1687,8 +1688,10 @@ the same as a tray click.
 
 **Autostart stays in the tray.** The autostart entry passes `--hidden`, and
 `setup` builds no manager when it sees that argument; any other launch
-opens it. A login launch of a tray app that opened a 1000×800 window over
-the desktop was the opposite of what autostart is for.
+opens it, and so does the relaunch that ends an update begun from the
+manager, though it inherits `--hidden` (*Updates*). A login launch of a
+tray app that opened a 1000×800 window over the desktop was the opposite
+of what autostart is for.
 
 **The manager exists only while it is wanted.** `tauri.conf.json` declares
 it with `"create": false`, and `open_manager` builds it from that entry the
@@ -1916,6 +1919,20 @@ mode (a small progress window, no clicks, D-08),
 which relaunches Promptline once it's done — install itself is Rust
 awaiting `download_and_install`, then `app.restart()` for the platforms
 where the installer doesn't already relaunch it.
+
+**The relaunch opens the manager.** The plugin hands the installer the
+running copy's arguments and the installer relaunches with them (NSIS
+`/ARGS`, the MSI's `LAUNCHAPPARGS`), so a copy started with Windows came
+back with `--hidden`, in the tray only, though the install was begun from
+the manager (audit A1, L1). The plugin keeps those arguments to itself, so
+before downloading `install` writes `reopen-after-update` in the data
+folder, naming the version it installs, and takes it back if the install
+fails. The next start reads and removes it in `setup`, before deciding
+whether to open the manager (`reopen_after_update`), and opens it
+whatever its arguments say when the mark names the running version; one left by an
+install that never finished (the installer cancelled, the app quit
+mid-download) names a version that isn't running and goes without opening
+anything, so the next login launch still stays in the tray.
 
 **A refused installer launch leaves the app as it was.** Just before the
 launch the plugin runs the app's own hook (`step_aside`), which takes the
