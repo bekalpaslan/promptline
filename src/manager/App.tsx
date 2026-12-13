@@ -585,6 +585,9 @@ export function App() {
       void (async () => {
         try {
           await pendingFlush.current?.()
+        } catch {
+          // A save that fails is toasted by updateSnippet; Quit goes ahead,
+          // as Rust would after its grace period anyway
         } finally {
           await invoke("quit_now")
         }

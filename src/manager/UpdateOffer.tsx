@@ -10,7 +10,8 @@ import { sayErr } from "./status"
 // `innerHTML`, so a malformed or hostile release note can't run script or
 // carry a live link. Install flushes the editor's pending autosave first —
 // the updater plugin ends the process once the install starts, so anything
-// still only debounced in the editor would otherwise be lost.
+// still only debounced in the editor would otherwise be lost. A save that
+// fails stops the install.
 export function UpdateOffer({
   open,
   info,
@@ -35,6 +36,15 @@ export function UpdateOffer({
     setInstalling(true)
     try {
       await flush()
+    } catch {
+      // The save has said why. Installing now would end the process with
+      // the edit only in the editor; the next Install tries the save again
+      // (A1-L2)
+      sayErr("The update didn't start: your last edit isn't saved. Install tries the save again.")
+      setInstalling(false)
+      return
+    }
+    try {
       await installUpdate()
     } catch (e) {
       sayErr(`Couldn't install the update: ${String(e)}`)

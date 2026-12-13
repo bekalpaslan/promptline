@@ -859,6 +859,46 @@ test("Install keeps keyboard focus in the offer and announces the install (A1-L5
   expect(await calls(page, "dismiss_update")).toEqual([])
 })
 
+const unfailCommand = (page: P, cmd: string) =>
+  page.evaluate((cmd) => void (window as unknown as { __mock: { fail: Set<string> } }).__mock.fail.delete(cmd), cmd)
+
+test("an autosave that failed stops Install, and Install tries the save again (A1-L2)", async ({ page }) => {
+  await promptRow(page, "Loose prompt").click()
+  await failCommand(page, "update_snippet")
+  await page.getByRole("textbox", { name: "Title" }).fill("Loose prompt, unsaved")
+  await expect(page.getByText("Couldn't save: mock: update_snippet refused")).toBeVisible()
+  await emit(page, "update-offer", V)
+  await page.getByRole("button", { name: "Install and restart" }).click()
+  await expect(page.getByText(/^The update didn't start: your last edit isn't saved/)).toBeVisible()
+  // The save was tried again, and the install never asked for
+  await expect.poll(async () => (await calls(page, "update_snippet")).length).toBe(2)
+  expect(await calls(page, "install_update")).toEqual([])
+  // Install is on offer again; with the save going through, it installs
+  await unfailCommand(page, "update_snippet")
+  await page.getByRole("button", { name: "Install and restart" }).click()
+  await expect.poll(async () => (await calls(page, "install_update")).length).toBe(1)
+  const saves = await calls(page, "update_snippet")
+  expect(saves).toHaveLength(3)
+  expect(saves[2].args).toMatchObject({ edit: { title: "Loose prompt, unsaved" } })
+})
+
+test("Install pressed inside the autosave's debounce stops when that save fails (A1-L2)", async ({ page }) => {
+  await promptRow(page, "Loose prompt").click()
+  await failCommand(page, "update_snippet")
+  // Time stands still, so the 600 ms debounce is still waiting when Install
+  // is pressed
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 1000)
+  await page.getByRole("textbox", { name: "Title" }).fill("Loose prompt, unsaved")
+  await emit(page, "update-offer", V)
+  await page.getByRole("button", { name: "Install and restart" }).click()
+  // The toasts need the clock running
+  await page.clock.resume()
+  await expect(page.getByText(/^The update didn't start: your last edit isn't saved/)).toBeVisible()
+  expect(await calls(page, "update_snippet")).toHaveLength(1)
+  expect(await calls(page, "install_update")).toEqual([])
+})
+
 test("Check for updates opens the offer when a newer version is found", async ({ page }) => {
   await setUpdate(page, { next: V })
   await page.getByRole("button", { name: "Settings" }).click()

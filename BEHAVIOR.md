@@ -1833,10 +1833,16 @@ link from the feed is ever live, and nothing it carries reaches
 `innerHTML`. **Install and restart** flushes the editor's pending autosave
 first (`pendingFlush`, the same one `quit-requested` uses) — the updater
 plugin ends the process once the install starts, so anything still only
-debounced would otherwise be lost — then calls `install_update`; both
-buttons read disabled and "Installing…" until it either restarts the app
-or fails, when it says why and re-enables them. Until then nothing puts
-the offer away: Escape and the overlay are ignored and the × goes, since
+debounced would otherwise be lost — then calls `install_update`. A save
+that fails stops it there: nothing installs, a toast says the edit isn't
+saved, and the next Install tries the save again, since a failed autosave
+leaves its flush parked (Quit retries it too, then quits anyway) and one
+still in flight is waited on. The flush used to swallow the failure, and
+a failed autosave left nothing to retry, so the install went ahead and
+the edit was lost (A1-L2). While it installs, both buttons read
+disabled and "Installing…" until it either restarts the app or fails,
+when it says why and re-enables them. Until then nothing puts the offer
+away: Escape and the overlay are ignored and the × goes, since
 the download carries on whatever the dialog does and the process ends when
 the installer starts. Until 2026-12 they closed it as if Later, and the
 app then quit unannounced under whatever the user went back to editing
