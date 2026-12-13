@@ -12,6 +12,9 @@ const SCRIPT = path.join(__dirname, '..', 'scripts', 'latest-json.mjs');
 const sig = (version, label = 'key', comment = `timestamp:1\tfile:app.exe\tversion:${version}`) =>
   Buffer.from(`untrusted comment: signature from tauri secret key\n${label}\ntrusted comment: ${comment}\nglobal\n`).toString('base64');
 
+// A pub date as the CLI writes it, `new Date().toISOString()`
+const DATE = '2026-10-01T12:00:00.000Z';
+
 // ---- buildFeed --------------------------------------------------------
 
 test('buildFeed with both signatures uses the installer-specific keys and versioned urls', async () => {
@@ -66,17 +69,17 @@ test('buildFeed with only nsis omits the msi key', async () => {
 
 test('buildFeed throws when signatures.nsis is missing or empty', async () => {
   const { buildFeed } = await load();
-  assert.throws(() => buildFeed({ version: '0.2.17', notes: '', pubDate: 'x', signatures: {} }));
-  assert.throws(() => buildFeed({ version: '0.2.17', notes: '', pubDate: 'x', signatures: { nsis: '   ' } }));
+  assert.throws(() => buildFeed({ version: '0.2.17', notes: '', pubDate: DATE, signatures: {} }));
+  assert.throws(() => buildFeed({ version: '0.2.17', notes: '', pubDate: DATE, signatures: { nsis: '   ' } }));
 });
 
 test('buildFeed throws when the version is not X.Y.Z or X.Y.Z-pre', async () => {
   const { buildFeed } = await load();
-  assert.throws(() => buildFeed({ version: 'v0.2.17', notes: '', pubDate: 'x', signatures: { nsis: sig('v0.2.17') } }));
-  assert.throws(() => buildFeed({ version: '0.2', notes: '', pubDate: 'x', signatures: { nsis: sig('0.2') } }));
+  assert.throws(() => buildFeed({ version: 'v0.2.17', notes: '', pubDate: DATE, signatures: { nsis: sig('v0.2.17') } }));
+  assert.throws(() => buildFeed({ version: '0.2', notes: '', pubDate: DATE, signatures: { nsis: sig('0.2') } }));
   // a pre-release suffix is allowed
   const { buildFeed: bf } = await load();
-  assert.doesNotThrow(() => bf({ version: '0.3.0-pre.1', notes: '', pubDate: 'x', signatures: { nsis: sig('0.3.0-pre.1') } }));
+  assert.doesNotThrow(() => bf({ version: '0.3.0-pre.1', notes: '', pubDate: DATE, signatures: { nsis: sig('0.3.0-pre.1') } }));
 });
 
 test('buildFeed echoes version and pub_date verbatim', async () => {
@@ -91,12 +94,34 @@ test('buildFeed baseUrl override is used verbatim, with only the given keys', as
   const feed = buildFeed({
     version: '9.9.9',
     notes: '',
-    pubDate: 'x',
+    pubDate: DATE,
     signatures: { nsis: sig('9.9.9') },
     baseUrl: 'http://127.0.0.1:8765/',
   });
   assert.deepEqual(Object.keys(feed.platforms), ['windows-x86_64-nsis']);
   assert.equal(feed.platforms['windows-x86_64-nsis'].url, 'http://127.0.0.1:8765/Promptline_9.9.9_x64-update.exe');
+});
+
+// ---- the pub date (audit A1, A1-L7) --------------------------------------
+
+test("buildFeed refuses a pub date that isn't an RFC 3339 date-time with an offset (A1-L7)", async () => {
+  const { buildFeed } = await load();
+  const input = { version: '1.2.3', notes: '', signatures: { nsis: sig('1.2.3') } };
+  for (const pubDate of [
+    undefined,
+    'x',
+    '2026-12-07', // a date alone: the audit's failure, which every copy's check fails to read
+    '2026-12-07T01:04:07', // no offset
+    'Mon, 07 Dec 2026 01:04:07 GMT', // toUTCString, not toISOString
+    '2026-02-29T00:00:00Z', // no such day in 2026
+    '2026-12-07T24:00:00Z',
+    '2026-12-07T01:04:07+24:00', // an offset hour the plugin refuses
+  ]) {
+    assert.throws(() => buildFeed({ ...input, pubDate }), /RFC 3339/, String(pubDate));
+  }
+  for (const pubDate of ['2026-12-07T01:04:07.911Z', '2026-12-07T02:04:07+01:00', '2026-12-06T20:04:07-05:00', '2024-02-29T00:00:00Z']) {
+    assert.doesNotThrow(() => buildFeed({ ...input, pubDate }), pubDate);
+  }
 });
 
 // ---- the signed version (fresh-eyes 2026-11-02, P1d) --------------------
@@ -114,7 +139,7 @@ test('signedVersion reads the version out of the trusted comment', async () => {
 test('buildFeed refuses a signature that names no version, as 0.2.17 to 0.2.25 did', async () => {
   const { buildFeed } = await load();
   const legacy = sig('', 'key', 'timestamp:1\tfile:app.exe');
-  const input = { version: '1.2.3', notes: '', pubDate: 'x' };
+  const input = { version: '1.2.3', notes: '', pubDate: DATE };
   assert.throws(() => buildFeed({ ...input, signatures: { nsis: legacy } }), /nsis signature names no version/);
   assert.throws(() => buildFeed({ ...input, signatures: { nsis: sig('1.2.3'), msi: legacy } }), /msi signature names no version/);
 });
@@ -122,7 +147,7 @@ test('buildFeed refuses a signature that names no version, as 0.2.17 to 0.2.25 d
 test('buildFeed refuses a signature made for another version', async () => {
   const { buildFeed } = await load();
   assert.throws(
-    () => buildFeed({ version: '1.2.3', notes: '', pubDate: 'x', signatures: { nsis: sig('1.2.2') } }),
+    () => buildFeed({ version: '1.2.3', notes: '', pubDate: DATE, signatures: { nsis: sig('1.2.2') } }),
     /names version 1\.2\.2, not 1\.2\.3/,
   );
 });
@@ -151,7 +176,7 @@ test('updateNames names copies snapshot.mjs counts as kept, and the feed links o
   const feed = buildFeed({
     version: '0.2.28',
     notes: '',
-    pubDate: 'x',
+    pubDate: DATE,
     signatures: { nsis: sig('0.2.28', 'nsis'), msi: sig('0.2.28', 'msi') },
   });
   const urls = JSON.stringify(feed.platforms);
@@ -283,5 +308,45 @@ test('CLI exits non-zero and names the missing file when the msi .sig is absent'
     assert.ok(stderr.includes('missing'));
     assert.ok(stderr.includes('x64_en-US.msi.sig'));
     assert.ok(!fs.existsSync(out));
+  });
+});
+
+// A bundle dir with both 9.9.9 signatures and a notes file; returns the notes path
+function writeBundle(dir) {
+  fs.mkdirSync(path.join(dir, 'nsis'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'msi'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'nsis', 'Promptline_9.9.9_x64-setup.exe.sig'), `${sig('9.9.9', 'nsis')}\n`);
+  fs.writeFileSync(path.join(dir, 'msi', 'Promptline_9.9.9_x64_en-US.msi.sig'), `${sig('9.9.9', 'msi')}\n`);
+  fs.writeFileSync(path.join(dir, 'notes.md'), 'Lead.\n');
+  return path.join(dir, 'notes.md');
+}
+
+test("CLI exits non-zero and writes nothing when the pub date isn't RFC 3339 (A1-L7)", () => {
+  withTmp((dir) => {
+    const notes = writeBundle(dir);
+    const out = path.join(dir, 'latest.json');
+    const result = spawnSync(process.execPath, [
+      SCRIPT, '--version', '9.9.9', '--notes', notes, '--bundle-dir', dir, '--out', out, '--pub-date', '2026-12-07',
+    ]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr.toString(), /RFC 3339/);
+    assert.ok(!fs.existsSync(out));
+  });
+});
+
+test('CLI refuses a flag with no value, or with another flag where its value belongs (A1-L7)', () => {
+  withTmp((dir) => {
+    const notes = writeBundle(dir);
+    const out = path.join(dir, 'latest.json');
+    for (const args of [
+      // read "--out" as the date before, and wrote it into the feed
+      ['--version', '9.9.9', '--notes', notes, '--bundle-dir', dir, '--pub-date', '--out', out],
+      ['--notes', notes, '--bundle-dir', dir, '--out', out, '--version'],
+    ]) {
+      const result = spawnSync(process.execPath, [SCRIPT, ...args]);
+      assert.equal(result.status, 1, args.join(' '));
+      assert.match(result.stderr.toString(), /needs a value/);
+      assert.ok(!fs.existsSync(out));
+    }
   });
 });
