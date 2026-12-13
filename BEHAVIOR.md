@@ -1794,6 +1794,7 @@ asynchronously, which is nothing to build on.
 
 **A GitHub-installed copy checks for a newer release on its own.** Once
 about 10 s after startup, then whenever 24 h of wall-clock time have passed
+since the last check that reached the feed
 (checked hourly rather than slept for a day at a stretch, so the check
 survives the machine sleeping through the exact moment it was due, and a
 switch flipped in Settings meanwhile takes effect without a restart),
@@ -1882,11 +1883,17 @@ leaked once per version shown: `tauri-winrt-notification`'s `Toast` isn't
 to outlive the moment `show_toast` returns for a later click to still
 reach its handler.
 
-**A failed check is silent.** Whether it's offline, a bad response or a
-bad signature, the automatic check only writes a warning to
-`promptline.log` — nothing is shown, so a flaky connection never
-interrupts anyone. A manual check (03-03's button) reports what happened,
-including "you're on the latest version".
+**A failed check is silent, and tried again within the hour.** Whether
+it's offline, a bad response or a bad signature, the automatic check only
+writes a warning to `promptline.log` — nothing is shown, so a flaky
+connection never interrupts anyone. It doesn't count as the day's check:
+the next hourly wake tries again (`wake`); nor does a wake skipped with
+the switch off, so turning it back on doesn't wait out a day it never
+checked in. It used to count, so a copy started with Windows whose check
+at login ran before the network was up (Wi-Fi, an always-on VPN still
+connecting) waited a full day, and one whose sessions were shorter than a
+day might never check at all (audit A1, M2). A manual check (03-03's button) reports what happened, including
+"you're on the latest version".
 
 **Installing verifies the signature first, then runs the passive
 installer.** `tauri-plugin-updater` checks the download against

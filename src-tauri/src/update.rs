@@ -194,8 +194,9 @@ pub(crate) async fn install(app: &AppHandle) -> Result<(), String> {
 /// everything else `setup` does.
 const STARTUP_DELAY: std::time::Duration = std::time::Duration::from_secs(10);
 /// The loop wakes hourly rather than sleeping a full day: a monotonic
-/// sleep stalls across system sleep, and re-reading the config on each
-/// wake means the Settings switch takes effect without a restart (D-03).
+/// sleep stalls across system sleep, re-reading the config on each wake
+/// means the Settings switch takes effect without a restart (D-03), and a
+/// check that failed is tried again at the next wake (`wake`).
 const WAKE: std::time::Duration = std::time::Duration::from_secs(3600);
 
 /// Registers the plugin, then a startup check followed by an
@@ -214,31 +215,52 @@ pub(crate) fn start(app: &AppHandle) {
         std::thread::sleep(STARTUP_DELAY);
         let mut last: Option<SystemTime> = None;
         loop {
-            let now = SystemTime::now();
-            if due(last, now) {
-                let enabled = load_config_from_disk(&handle)
-                    .map(|c| c.update_check)
-                    .unwrap_or(true);
-                if enabled {
-                    tauri::async_runtime::block_on(auto_check(&handle));
-                }
-                last = Some(now);
-            }
+            last = wake(
+                last,
+                SystemTime::now(),
+                || {
+                    load_config_from_disk(&handle)
+                        .map(|c| c.update_check)
+                        .unwrap_or(true)
+                },
+                || tauri::async_runtime::block_on(auto_check(&handle)),
+            );
             std::thread::sleep(WAKE);
         }
     });
 }
 
+/// One wake of the loop: when a check is `due` and the switch is on, run
+/// it, and answer when the last one that reached the feed ran. Only a
+/// check that got an answer counts: one that failed (the network not up
+/// yet at login, a VPN still connecting) or was skipped with the switch
+/// off leaves `last` alone, so the next hourly wake tries again rather
+/// than a day later. A copy whose sessions are shorter than a day used to
+/// depend on the check at login alone (audit A1, M2).
+fn wake(
+    last: Option<SystemTime>,
+    now: SystemTime,
+    enabled: impl FnOnce() -> bool,
+    check: impl FnOnce() -> bool,
+) -> Option<SystemTime> {
+    if due(last, now) && enabled() && check() {
+        Some(now)
+    } else {
+        last
+    }
+}
+
 /// The startup and daily check: a failure stays silent (a warning in
 /// promptline.log), a find offers the tray item always and the toast
 /// only when `should_notify` says this version hasn't been shown yet.
-async fn auto_check(app: &AppHandle) {
+/// Answers whether the check reached the feed, found something or not.
+async fn auto_check(app: &AppHandle) -> bool {
     let found = match check(app).await {
         Err(e) => {
             log::warn!("update check failed: {e}");
-            return;
+            return false;
         }
-        Ok(None) => return,
+        Ok(None) => return true,
         Ok(Some(info)) => info,
     };
     crate::offer_update_in_tray(app, &found.version);
@@ -249,7 +271,7 @@ async fn auto_check(app: &AppHandle) {
             Ok(c) => c,
             Err(e) => {
                 log::warn!("update check: couldn't read the config: {e}");
-                return;
+                return true;
             }
         };
         let notify = should_notify(&found.version, &config.update_notified);
@@ -264,6 +286,7 @@ async fn auto_check(app: &AppHandle) {
     if notify {
         show_toast(app, &found.version);
     }
+    true
 }
 
 fn show_toast(app: &AppHandle, version: &str) {
@@ -328,6 +351,46 @@ mod tests {
         // A clock moved back makes `duration_since` fail; treated as due
         // rather than waiting out a full day again
         assert!(due(Some(now + std::time::Duration::from_secs(3600)), now));
+    }
+
+    #[test]
+    fn a1_m2_a_check_that_failed_or_was_switched_off_is_tried_again_at_the_next_wake() {
+        use std::cell::Cell;
+        let hour = std::time::Duration::from_secs(3600);
+        let login = SystemTime::now();
+        let checks = Cell::new(0);
+        let check = |reached: bool| {
+            let checks = &checks;
+            move || {
+                checks.set(checks.get() + 1);
+                reached
+            }
+        };
+
+        // The check at login fails (Wi-Fi or the VPN not up yet): nothing
+        // counts, so the wake an hour later checks again
+        let last = wake(None, login, || true, check(false));
+        assert_eq!(last, None);
+        let last = wake(last, login + hour, || true, check(true));
+        assert_eq!(last, Some(login + hour));
+        assert_eq!(checks.get(), 2);
+
+        // Once one reached the feed, the next waits out the day
+        let last = wake(last, login + 2 * hour, || true, check(true));
+        assert_eq!(last, Some(login + hour));
+        assert_eq!(checks.get(), 2);
+        let last = wake(last, login + 25 * hour, || true, check(true));
+        assert_eq!(last, Some(login + 25 * hour));
+        assert_eq!(checks.get(), 3);
+
+        // Switched off: no check, and nothing counts, so switching it on
+        // checks at the next wake rather than up to a day later
+        let last = wake(None, login, || false, check(true));
+        assert_eq!(last, None);
+        assert_eq!(checks.get(), 3);
+        let last = wake(last, login + hour, || true, check(true));
+        assert_eq!(last, Some(login + hour));
+        assert_eq!(checks.get(), 4);
     }
 
     #[test]
