@@ -1594,7 +1594,7 @@ re-fetches:
 | `paste-failed` | The target won't take input, or the paste thread could not focus it or send Ctrl+V; the popup is re-shown and shows the payload's `message` |
 | `notice` | Rust hit something the user must see (quarantined file, refused hotkey); shown until dismissed |
 | `quit-requested` | Quit or a Windows shutdown asks the manager to flush its autosave; it answers `quit_now` |
-| `update-available` | A check found a newer version; payload `{ version, notes }` |
+| `update-available` | A check found a newer version; payload `{ version, notes }`, or `null` when a later check finds nothing newer and takes the offer back |
 | `update-offer` | The toast or the tray's *Update to X.Y.Z* was clicked; the manager opens the offer (a manager built for it, from `__PROMPTLINE_OPENING__`) |
 
 Every delete in the manager goes through one `deleteWithUndo`, and both the
@@ -1820,7 +1820,14 @@ checking by hand — and a check that finds the same version again shows
 nothing more; a newer one notifies again (`should_notify`). Finding a
 version also adds *Update to X.Y.Z* to the tray menu, between *Open
 Promptline* and *Quit*, which stays offered until the update installs,
-even past a toast that was silenced. Clicking either the toast or the tray
+even past a toast that was silenced, or until a later check, automatic or
+by hand, finds nothing newer than the running version: the feed was rolled
+back past that release, so the offer is taken back from the state, the
+tray item goes, and `update-available` carries `null` so the manager drops
+it too (a check with no offer standing emits nothing). It used to stay
+until a restart, About and the tray offering a withdrawn release that
+*Check for updates* said wasn't there (audit A1, L4).
+Clicking either the toast or the tray
 item shows the manager and emits `update-offer` with `{ version, notes }`;
 opening only ever happens on that click, so nothing steals focus from
 whatever the user was doing (D-05).

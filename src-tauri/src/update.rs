@@ -97,6 +97,11 @@ fn put_back<T>(slot: &Mutex<Option<T>>, value: T) {
     }
 }
 
+/// Empty the slot, answering whether it held an offer to take back.
+fn withdraw<T>(slot: &Mutex<Option<T>>) -> bool {
+    slot.lock().unwrap().take().is_some()
+}
+
 pub(crate) fn pending_info(app: &AppHandle) -> Option<UpdateInfo> {
     let slot = app.try_state::<UpdateSlot>()?;
     let pending = slot.pending.lock().unwrap();
@@ -137,6 +142,7 @@ pub(crate) async fn check(app: &AppHandle) -> Result<Option<UpdateInfo>, String>
         .await
         .map_err(|e| e.to_string())?;
     let Some(update) = update else {
+        withdraw_offer(app);
         return Ok(None);
     };
     let info = UpdateInfo {
@@ -150,6 +156,22 @@ pub(crate) async fn check(app: &AppHandle) -> Result<Option<UpdateInfo>, String>
     Ok(Some(info))
 }
 
+/// A check that finds nothing newer while an offer stands: the feed was
+/// rolled back past the release offered, so the offer goes too, from the
+/// slot, the tray and the manager (`update-available` with `null`). It used
+/// to stay until a restart, so About and the tray kept offering a withdrawn
+/// release that "Check for updates" said wasn't there (audit A1, L4). With
+/// no offer standing, nothing is emitted.
+fn withdraw_offer(app: &AppHandle) {
+    let Some(slot) = app.try_state::<UpdateSlot>() else {
+        return;
+    };
+    if withdraw(&slot.pending) {
+        crate::set_tray_update(app, None);
+        let _ = app.emit("update-available", None::<UpdateInfo>);
+    }
+}
+
 /// The manual button (Settings' About card): unlike the automatic loop
 /// it marks the version notified regardless, since the user has now
 /// seen it here.
@@ -159,7 +181,7 @@ pub(crate) async fn check_by_hand(app: &AppHandle) -> Result<Option<UpdateInfo>,
         log::warn!("update check failed: {e}");
     }
     if let Ok(Some(info)) = &result {
-        crate::offer_update_in_tray(app, &info.version);
+        crate::set_tray_update(app, Some(&info.version));
         let state = app.state::<AppState>();
         let _guard = state.store.lock().unwrap();
         if let Ok(mut config) = load_config_from_disk(app) {
@@ -263,7 +285,7 @@ async fn auto_check(app: &AppHandle) -> bool {
         Ok(None) => return true,
         Ok(Some(info)) => info,
     };
-    crate::offer_update_in_tray(app, &found.version);
+    crate::set_tray_update(app, Some(&found.version));
     let notify = {
         let state = app.state::<AppState>();
         let _guard = state.store.lock().unwrap();
@@ -327,6 +349,17 @@ mod tests {
         let slot = Mutex::new(Some("0.2.32"));
         put_back(&slot, "0.2.31");
         assert_eq!(*slot.lock().unwrap(), Some("0.2.32"));
+    }
+
+    #[test]
+    fn a1_l4_a_check_that_finds_nothing_takes_back_a_standing_offer_once() {
+        // The feed was rolled back past the release offered: the offer
+        // goes, and says so (the caller rebuilds the tray and emits null)
+        let slot = Mutex::new(Some("0.2.34"));
+        assert!(withdraw(&slot));
+        assert_eq!(*slot.lock().unwrap(), None);
+        // Nothing standing: nothing to take back, so nothing is emitted
+        assert!(!withdraw(&slot));
     }
 
     #[test]
