@@ -96,11 +96,26 @@ export function UpdateOffer({
             })()}
           </div>
         )}
+        {/* Always in the tree, so the line is announced when it fills; out
+            of the layout (sr-only) until then. Pressing Install disabled the
+            focused button and dropped focus to the body, so a screen reader
+            heard nothing, and the next Tab reached the × (A1-L5) */}
+        <p role="status" className={installing ? "text-ui text-muted-foreground" : "sr-only"}>
+          {installing && "Downloading the update. It can't be cancelled now; Promptline restarts once it's installed."}
+        </p>
         <DialogFooter>
           <Button size="sm" variant="secondary" disabled={installing} onClick={later}>
             Later
           </Button>
-          <Button size="sm" disabled={installing} onClick={() => void install()}>
+          {/* Focusable while disabled (aria-disabled, not the attribute), so
+              focus stays on it, the one stop left in the dialog */}
+          <Button
+            size="sm"
+            disabled={installing}
+            focusableWhenDisabled
+            className="aria-disabled:opacity-50"
+            onClick={() => void install()}
+          >
             {installing ? "Installing…" : "Install and restart"}
           </Button>
         </DialogFooter>

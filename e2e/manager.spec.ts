@@ -839,6 +839,26 @@ test("the update offer can't be dismissed while it installs (A1-M1)", async ({ p
   await expect(page.getByRole("heading", { name: "Promptline 9.9.9 is available" })).toBeVisible()
 })
 
+test("Install keeps keyboard focus in the offer and announces the install (A1-L5)", async ({ page }) => {
+  await emit(page, "update-offer", V)
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Install and restart" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(dialog.getByRole("status")).toHaveText(/^Downloading the update\./)
+  // The pressed button stays focused, disabled, rather than dropping focus
+  // to the body, where the next Tab reached the × and dismissed the offer.
+  // Chrome moves focus off a disabled element at its next rendering step
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  const installing = dialog.getByRole("button", { name: "Installing…" })
+  await expect(installing).toBeFocused()
+  await expect(installing).toBeDisabled()
+  await page.keyboard.press("Tab")
+  await expect(installing).toBeFocused()
+  await page.keyboard.press("Enter")
+  expect(await calls(page, "install_update")).toHaveLength(1)
+  expect(await calls(page, "dismiss_update")).toEqual([])
+})
+
 test("Check for updates opens the offer when a newer version is found", async ({ page }) => {
   await setUpdate(page, { next: V })
   await page.getByRole("button", { name: "Settings" }).click()

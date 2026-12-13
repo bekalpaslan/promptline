@@ -1840,7 +1840,12 @@ the offer away: Escape and the overlay are ignored and the × goes, since
 the download carries on whatever the dialog does and the process ends when
 the installer starts. Until 2026-12 they closed it as if Later, and the
 app then quit unannounced under whatever the user went back to editing
-(A1-M1). A failed download or
+(A1-M1). Install keeps focus while disabled (`focusableWhenDisabled`: it
+reads `aria-disabled` and stays the dialog's one stop), and a status line
+above the buttons says the download can't be cancelled and Promptline
+restarts once it's installed, which a screen reader announces; the
+pressed button used to drop focus to the body, unannounced, and the next
+Tab reached the × (A1-L5). A failed download or
 signature check puts the update back in the state (unless a check meanwhile
 found a newer one), so Install works again and About keeps its button; the
 retry used to answer "No update is waiting". **Later** calls
