@@ -29,6 +29,7 @@ export const AREAS = [
       "scripts/latest-json.mjs",
       "scripts/update-trial.mjs",
       "site/latest.json",
+      "tests/latest-json.test.js",
       ".claude/skills/release/scripts/verify-updater-sig.cjs",
     ],
   },
@@ -134,7 +135,6 @@ export const EXCLUDED = [
   { files: ["docs/**"], why: "trackers, the map and media: /doc-audit and /refresh-map" },
   { files: ["package-lock.json", "src-tauri/Cargo.lock"], why: "lock files: /dependabot" },
   { files: ["src-tauri/icons/**"], why: "binary icons" },
-  { files: [".claude/agents/**"], why: "agent definitions are prose" },
   { files: ["LICENSE"], why: "licence text" },
 ];
 
@@ -172,7 +172,7 @@ export function classify(paths) {
 }
 
 function git(args, cwd) {
-  return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 function lines(root, p) {
@@ -204,7 +204,14 @@ function main(argv) {
   let changed = null;
   if (opt.since) {
     changed = new Map();
-    const numstat = git(["diff", "--numstat", "-z", "--no-renames", `${opt.since}..HEAD`], root);
+    let numstat;
+    try {
+      numstat = git(["diff", "--numstat", "-z", "--no-renames", `${opt.since}..HEAD`], root);
+    } catch {
+      // Exit 1 means unmapped files to the skill, so a bad ref must not use it.
+      console.error(`cannot diff against "${opt.since}": not a tag, branch or commit here`);
+      return 2;
+    }
     // -z numstat: "added\tremoved\tpath\0" per file
     for (const rec of numstat.split("\u0000").filter(Boolean)) {
       const [a, r, p] = rec.split("\t");
@@ -231,7 +238,7 @@ function main(argv) {
   }
 
   if (opt.json) {
-    console.log(JSON.stringify({ head, since: opt.since, areas, unassigned, excluded: skipped.length }, null, 2));
+    console.log(JSON.stringify({ head, since: opt.since, areas, unassigned, excluded: skipped }, null, 2));
   } else if (opt.area) {
     for (const r of areas[0].files) console.log(r.path);
   } else {

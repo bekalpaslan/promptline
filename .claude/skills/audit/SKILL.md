@@ -58,32 +58,44 @@ multi-agent work.
 - `npm ci` if `node_modules` is missing or older than the lock, and a
   `cargo build --manifest-path src-tauri/Cargo.toml` so auditors' `cargo
   test` runs don't each compile from cold.
-- The seven checks from CLAUDE.md *Checks*, once, for the baseline. A red
-  check is recorded in the tracker, not fixed here; say so before fanning
+- The seven checks from CLAUDE.md *Checks*, once, for the baseline, plus
+  CI on master (`gh run list --branch master --limit 1`) and the version
+  in the five places (CLAUDE.md *Releasing*, step 2). Auditors don't run
+  `npm run test:e2e` (its port and `test-results/` are shared); they cite
+  this run. A red check is recorded in the tracker, not fixed here; say so before fanning
   out if it would undermine the run (a broken build, say).
 
 ### 2. Plan
 
 - Run `areas.mjs` with the scope. Exit 1 means unmapped files: map them
   first.
-- One auditor per area. Split an area over about 4 000 lines of code into
-  two by files (the tooling and shared-ui areas usually need it; generated
-  and preview HTML counts for less). In `since` mode, skip empty areas and
-  merge small ones into one auditor.
+- One auditor per area, each under about 4 000 lines of code it must
+  read. Count what needs reading: Rust tests below `#[cfg(test)]`,
+  `design/*.tokens.json`, the component previews and the generated
+  `site/packs/*/` pages count for little. At 2026-12 that meant tooling
+  three ways (`e2e/`; `tests/`; scripts, CI, hooks and skill scripts) and
+  shared-ui two (`ui/core.js` with `src/lib/`; components, styles,
+  `design/`). In `since` mode, skip empty areas and merge small ones into
+  one auditor.
 - Add, for a whole-repository run (and for `since` when they apply):
   - **The seams pass**: one auditor who owns no files and reads the
     contracts between them: every `invoke` against its Rust handler and
     the mock in `src/lib/dev-mock.ts`, every `emit` against its `listen`,
     argument names and payload shapes, config fields against
     `migrations.rs`. File-owned auditors miss what sits between files.
-    Give it `brief.md` with *Files:* "the contracts; start from
-    `commands.rs`, `lib.rs`'s `generate_handler!`, `dev-mock.ts`, and each
-    `emit(` and `listen(`" and checklist class 14 named.
-  - **The UI walk**: one auditor per window (manager, popup) who drives it
-    in the browser against the fake backend at the real sizes, keyboard
-    first, then the pointer, then both themes, and reports through
-    `brief.md` like the others. This is where classes 4, 5, 16 and 17
-    surface.
+    Give it `brief.md` with *Area:* `seams` (checklist class 14) and
+    *Files:* "none owned; the contracts, starting from `commands.rs`,
+    `lib.rs`'s `generate_handler!`, `src/lib/dev-mock.ts`, and each
+    `emit(` and `listen(`". *Files read* then means contracts traced.
+  - **The UI walk**: one auditor per window who drives it in the browser
+    against the fake backend at the real sizes, keyboard first, then the
+    pointer, then both themes. Give each `brief.md` with *Area:*
+    `walk-manager` or `walk-popup` (checklist classes 4, 5, 16, 17) and
+    *Files:* "none owned; walk `/?mock` (or `/popup.html?mock`) and its
+    variants (`=empty`, `=first`, `=library-error`) at the real sizes".
+    *Files read* then means pages and states walked. Two walkers can't
+    share one Playwright MCP profile: give one the Playwright MCP and the
+    other the Chrome DevTools MCP.
 - Give every agent that might start Vite its own port (5175–5178 are often
   taken; pick from 5180 up).
 - For `plan`, stop here and show the table: areas, files, lines, agents.
@@ -98,7 +110,8 @@ find: an opinion in a brief becomes the finding.
 
 One entry per underlying defect, whatever each auditor called it and
 however many found it. The seams pass and the area auditors will overlap.
-Give each a provisional id (`F1`, `F2`…) and keep every auditor's
+Give each a provisional id `<area>-F<n>` (auditors number their own
+`F1`, `F2`…, so bare numbers collide) and keep every auditor's
 *Checked and found sound*, *Questions* and *For other skills* lists.
 
 ### 5. Verify
@@ -106,10 +119,15 @@ Give each a provisional id (`F1`, `F2`…) and keep every auditor's
 Every finding goes to a verifier that didn't report it, with `verify.md`.
 Batch Medium and Low by area (one verifier per batch); give each High its
 own verifier. Tell each verifier the other findings' titles so it can spot
-duplicates.
+duplicates. For a High a trace can't settle, start its verifier with
+`isolation: "worktree"` and add to its brief: "You may write a failing
+test in your worktree after `git reset --hard <Commit>`, `npm ci` and a
+Rust build.
 
 - `CONFIRMED` and `CORRECTED` go into the tracker, corrected where
   corrected.
+- `DECISION` goes under *Decisions* as `A<n>-D…`, with the verifier's
+  question, options and pick.
 - `REFUTED`, `DUPLICATE` and `DECIDED` go under *Dropped*, one line each.
 - `NEEDS REAL APP` goes in as `UNVERIFIED` with the verifier's steps. For a
   High, offer the maintainer the CDP route from CLAUDE.md *Verifying UI
@@ -128,7 +146,10 @@ rest under *Coverage*.
 
 ### 7. Write the tracker and report
 
-- Write `docs/history/AUDIT-A<n>.md` from `references/tracker.md`. Ids are
+- Write `docs/history/AUDIT-A<n>.md` from `references/tracker.md`. Write
+  *Security posture* from the class-12 lines in the auditors' *Checked
+  and found sound*, and *Coverage* from `areas.mjs --json` (its
+  `excluded` list carries the reasons). Ids are
   `A<n>-H1`, `A<n>-M1`, `A<n>-L1`, `A<n>-D1`, numbered within each
   severity after sorting by how much each costs users.
 - Commit the tracker alone (plus any `areas.mjs` mapping change) on the

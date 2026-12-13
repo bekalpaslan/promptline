@@ -73,6 +73,7 @@ constraints, not findings (<name the ones that came up>).
 **Failure:** <steps or input> → <what happens> (should: <what should>)
 **Fix:** <the proposed fix>
 **Verified:** <CONFIRMED or CORRECTED, and how: trace, test, mock walk>
+**Human check:** <the verifier's steps: UNVERIFIED findings only>
 **Prior:** <none | regresses <id> | BACKLOG item>
 
 ## Medium

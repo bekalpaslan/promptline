@@ -43,17 +43,23 @@ For each finding:
    - `CORRECTED`: real, but the scenario, the place, the cause or the
      severity is different. Give the corrected fields.
    - `REFUTED`: it doesn't happen. Say why, with `path:line`.
-   - `DUPLICATE`: of `<id>` in this audit or an earlier tracker (if that one
-     is closed and this is the same failure back, it's `CONFIRMED` with
-     `Prior: regresses <id>` instead).
+   - `DUPLICATE`: of `<id>` in this audit or an earlier tracker, or of a
+     `BACKLOG.md` item (name it). If the earlier finding is closed and this
+     is the same failure back, it's `CONFIRMED` with `Prior: regresses
+     <id>` instead.
+   - `DECISION`: real, but the outcome is the maintainer's call: the code
+     and `BEHAVIOR.md` disagree, or the fix would change a documented
+     decision. Give the question, the options with their cost, and your
+     pick.
    - `DECIDED`: the behaviour is a decision `BEHAVIOR.md` explains. Quote it.
    - `NEEDS REAL APP`: only the running app can settle it (pasting, the
      hotkey, focus, window show and hide, file dialogs, what Rust does to a
      payload). Give the steps a human would take and what each outcome
      would mean.
 5. **Check the severity** against the scale the auditor had (High: data
-   loss, a trust boundary, the core gesture broken commonly, the updater,
-   a crash at start; Medium: wrong in normal use, silent failure, a check
+   loss, a trust boundary, the core gesture broken commonly, the updater
+   installing what it shouldn't or stranding installs, a crash at start;
+   Medium: wrong in normal use, silent failure, a check
    missing a class; Low: edge, polish, a test nit). Agree, or propose
    another with the reason.
 
@@ -67,5 +73,6 @@ Severity: <agreed | proposed: X, because …>
 How: <what you read and ran, and what it showed>
 Corrected: <fields, for CORRECTED only>
 Record: <the duplicate, decision or backlog item, if any>
+Decision: <question, options with cost, pick: for DECISION only>
 Human check: <steps, for NEEDS REAL APP only>
 ```
