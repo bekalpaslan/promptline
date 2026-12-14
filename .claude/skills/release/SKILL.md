@@ -47,6 +47,9 @@ The feed and the X post use the repo's own `scripts/latest-json.mjs` and
   places and keeps line endings; one commit titled `Bump to X.Y.Z`.
 - **Previous release.** `gh release list` gives the latest tag. Link it in
   the lead sentence and copy the notes format from `gh release view <tag>`.
+  The *Download promptline* SourceForge button at the end of that body is
+  not part of the format: SourceForge's importer appends it to every
+  release after it is published, so the notes leave it out.
 - **What changed.** `git log <tag>..master` and the BEHAVIOR.md diff over
   that range are the sources; the current tracker in `docs/history/`
   holds resolutions worded for a reader. Anything that moves data, changes
@@ -268,7 +271,8 @@ live feed, so it waits for that.
 
 - **winget: write, read, submit.** `winget upgrade RussellBanks.Komac`
   first: the repository retires old manifest schemas, and komac's version
-  sets the one it writes. Then, with `$env:GITHUB_TOKEN = gh auth token`
+  sets the one it writes (exit 43, "No available upgrade found", means
+  it is current: go on). Then, with `$env:GITHUB_TOKEN = gh auth token`
   (komac's exe path is in CLAUDE.md), write the manifests to a folder
   without submitting:
   `komac update AlpaslanBek.Promptline --version X.Y.Z --urls <versioned
@@ -291,6 +295,14 @@ live feed, so it waits for that.
   don't ping anyone. Nothing waits on it, and installed copies get the
   release through the feed meanwhile. Never clone winget-pkgs on Windows:
   its paths are too long for the checkout.
+  A submit that fails may already have pushed its branch to the fork, and
+  a second `komac submit` is then refused ("Ref cannot be created"). Before
+  retrying, look for the branch (`gh api "repos/bekalpaslan/winget-pkgs/branches?per_page=100" --jq '.[].name' | grep X.Y.Z`)
+  and, when it holds the three manifests, open the PR from it:
+  `gh pr create --repo microsoft/winget-pkgs --base master --head bekalpaslan:<branch>`
+  with komac's title, `New version: AlpaslanBek.Promptline version X.Y.Z`,
+  and the last PR's body (`gh pr view <n> --repo microsoft/winget-pkgs --json body`);
+  then `gh pr edit` its CodeFlow link to the new PR's number.
 - **Scoop.** `checkver.ps1 -App promptline -Dir ..\scoop-bucket\bucket
   -Update` once the live feed shows the version (it reads the version
   from the feed), then commit and push the bucket.
@@ -339,7 +351,8 @@ live feed, so it waits for that.
   install path of the copy that is running when an update starts, so only
   an update *from* a release carrying them shows them working. Grep
   `docs/history/AUDIT-A*.md` for "Not yet seen in the real app" and, for
-  each whose release has come (the line names it), ask the maintainer to
+  each whose release has come (the bullet that line opens names the first
+  update that can show it), ask the maintainer to
   watch for it during their own update to this release; put what they saw
   in the tracker's resolution and drop the line. A1-L1 and A1-L3 wait for
   the update from 0.2.34 to the next release.
@@ -354,6 +367,10 @@ live feed, so it waits for that.
 
 ## What past releases taught
 
+- 0.2.34: `komac submit` pushed its branch, then GitHub answered 502
+  before the PR existed; the retry was refused because the ref was
+  already there. The PR was opened with `gh pr create` from that branch,
+  hence the recovery in step 4.
 - 0.2.33: the session's scratchpad went away mid-release with the notes
   in it; a copy made in time saved the release step, hence
   `docs/reviews/`. The listings work had decided a new winget
