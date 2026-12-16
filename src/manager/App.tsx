@@ -5,7 +5,7 @@ import { RiCloseLine } from "@remixicon/react"
 import { Toaster } from "@/components/ui/sonner"
 import { Button } from "@/components/ui/button"
 import { Keys } from "@/components/prompt-bits"
-import { C, isStoreError, type Library, type OrderBy, type PackMeta, type Snippet, type SnippetEdit } from "@/lib/core"
+import { C, isStoreError, type Library, type LinkedFileState, type OrderBy, type PackMeta, type Snippet, type SnippetEdit } from "@/lib/core"
 import { applyPrefs } from "@/lib/prefs"
 import { ManagerCtx, groupKey, type DeleteOpts, type LibraryFocus, type LibraryState, type ManagerApi, type Prefs, type Renaming, type View } from "./state"
 import { type Config, DEFAULT_PACK, defaultPackFor, isLockedIn, packNames as packNamesOf } from "@/lib/library"
@@ -19,6 +19,9 @@ import { GenerateDialog } from "./GenerateDialog"
 import { UpdateOffer } from "./UpdateOffer"
 import { opening } from "./opening"
 import { getUpdateState, setUpdateCheck, UPDATE_AVAILABLE, UPDATE_OFFER, type UpdateInfo, type UpdateState } from "@/lib/update"
+
+/** A linked pack file as last read: its text, or why it couldn't be read */
+type LinkRead = { raw: string } | { error: string }
 
 /** Something Rust needs the user to see; see `notify` in store.rs */
 interface Notice {
@@ -309,6 +312,107 @@ export function App() {
     setSettingsOpen(open)
     if (open) setView({ kind: "prompt" })
   }, [])
+
+  // Linked pack files (BEHAVIOR.md "Linked pack files"): a pack's `link` is
+  // read when it appears and whenever the manager comes forward, since a
+  // git pull or a branch switch happens in another window. Reads are kept
+  // by path, so a rename keeps them; what a file holds against the library
+  // is derived, so an import that takes its prompts clears the mark at once.
+  const [linkReads, setLinkReads] = useState<Record<string, LinkRead>>({})
+  const linkKey = useMemo(() => packMeta.flatMap((p) => (p.link ? [p.link] : [])).join("\n"), [packMeta])
+  const readLinks = useCallback(async (paths: string[]) => {
+    const reads = await Promise.all(
+      paths.map((path) =>
+        invoke<string>("read_pack_file", { path }).then(
+          (raw): [string, LinkRead] => [path, { raw }],
+          (e): [string, LinkRead] => [path, { error: String(e) }]
+        )
+      )
+    )
+    setLinkReads(Object.fromEntries(reads))
+  }, [])
+  useEffect(() => {
+    const paths = linkKey ? linkKey.split("\n") : []
+    if (!paths.length) {
+      setLinkReads({})
+      return
+    }
+    void readLinks(paths)
+    const again = () => {
+      if (document.visibilityState === "visible") void readLinks(paths)
+    }
+    window.addEventListener("focus", again)
+    document.addEventListener("visibilitychange", again)
+    return () => {
+      window.removeEventListener("focus", again)
+      document.removeEventListener("visibilitychange", again)
+    }
+  }, [linkKey, readLinks])
+  const linkStates = useMemo(() => {
+    const out: Record<string, LinkedFileState> = {}
+    for (const p of packMeta) {
+      const read = p.link ? linkReads[p.link] : undefined
+      if (!read) continue
+      out[p.name] =
+        "raw" in read
+          ? C.linkedFileState(read.raw, snippets)
+          : { status: "missing", fresh: 0, note: `Can't open it: ${read.error}` }
+    }
+    return out
+  }, [packMeta, linkReads, snippets])
+  const linkedRaw = useCallback(
+    (name: string) => {
+      const link = packMeta.find((p) => p.name === name)?.link
+      const read = link ? linkReads[link] : undefined
+      return read && "raw" in read ? read.raw : null
+    },
+    [packMeta, linkReads]
+  )
+  // The pack whose linked file is under review in Settings → Packs
+  const [linkReview, setLinkReview] = useState<string | null>(null)
+  const reviewLink = useCallback((name: string | null) => {
+    setLinkReview(name)
+    if (name) showSettings(true)
+  }, [showSettings])
+
+  const linkPackFile = useCallback(async (name: string) => {
+    let packs: PackMeta[] | null
+    try {
+      packs = await invoke<PackMeta[] | null>("link_pack_file", { name })
+    } catch (e) {
+      await refreshPacks()
+      sayErr(`Couldn't link the file: ${String(e)}`)
+      return
+    }
+    if (!packs) return // the picker was cancelled
+    setPackMeta(packs)
+    const path = packs.find((p) => p.name === name)?.link
+    if (!path) return
+    // Read it here as well as in the effect, to say at once what it holds
+    let raw: string
+    try {
+      raw = await invoke<string>("read_pack_file", { path })
+    } catch (e) {
+      sayErr(`"${name}" follows the file now, but it couldn't be read: ${String(e)}`)
+      return
+    }
+    setLinkReads((r) => ({ ...r, [path]: { raw } }))
+    const state = C.linkedFileState(raw, snippetsRef.current)
+    if (state.status === "changed") reviewLink(name)
+    else if (state.status === "unreadable") sayErr(`"${name}" follows the file now. ${state.note}`)
+    else say(`"${name}" follows the file now. ${state.note}`)
+  }, [refreshPacks, reviewLink])
+
+  const unlinkPackFile = useCallback(async (name: string) => {
+    try {
+      await applyPacks(invoke<PackMeta[]>("unlink_pack_file", { name }))
+    } catch (e) {
+      sayErr(`Couldn't unlink the file: ${String(e)}`)
+      return
+    }
+    setLinkReview((r) => (r === name ? null : r))
+    say(`"${name}" no longer follows its file; the file is untouched`)
+  }, [applyPacks])
 
   const setSelection = useCallback((sel: Set<string>, anchor?: string | null) => {
     setSelectionState(sel)
@@ -679,6 +783,12 @@ export function App() {
       arrangePacks,
       deletePack,
       addPackFile,
+      linkStates,
+      linkedRaw,
+      linkPackFile,
+      unlinkPackFile,
+      linkReview,
+      reviewLink,
       renamePack,
       deleteWithUndo,
       select,
@@ -708,7 +818,7 @@ export function App() {
       readAutostart,
       setAutostart,
     }),
-    [snippets, libraryState, packMeta, activeId, selection, selectionAnchor, hotkey, prefs, view, openOverview, openAll, grouped, setGrouped, query, showSettings, orderBy, setOrderBy, isLocked, packNames, allTags, persist, updateSnippet, setPackLocked, setPackColor, arrangePacks, deletePack, addPackFile, renamePack, deleteWithUndo, select, setSelection, newPrompt, folds, togglePackFold, toggleGroupFold, foldAll, unfold, carryGroupFold, renaming, renamingGroup, addPack, savePrefs, settingsOpen, update, openUpdateOffer, setAutoUpdateCheck, autostart, readAutostart, setAutostart]
+    [snippets, libraryState, packMeta, activeId, selection, selectionAnchor, hotkey, prefs, view, openOverview, openAll, grouped, setGrouped, query, showSettings, orderBy, setOrderBy, isLocked, packNames, allTags, persist, updateSnippet, setPackLocked, setPackColor, arrangePacks, deletePack, addPackFile, linkStates, linkedRaw, linkPackFile, unlinkPackFile, linkReview, reviewLink, renamePack, deleteWithUndo, select, setSelection, newPrompt, folds, togglePackFold, toggleGroupFold, foldAll, unfold, carryGroupFold, renaming, renamingGroup, addPack, savePrefs, settingsOpen, update, openUpdateOffer, setAutoUpdateCheck, autostart, readAutostart, setAutostart]
   )
 
   // null until the config has loaded: the banner, the tooltip and the hints

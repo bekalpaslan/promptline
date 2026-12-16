@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react"
-import { C, type OrderBy, type PackMeta, type Snippet, type SnippetEdit } from "@/lib/core"
+import { C, type LinkedFileState, type OrderBy, type PackMeta, type Snippet, type SnippetEdit } from "@/lib/core"
 import type { UpdateInfo, UpdateState } from "@/lib/update"
 
 export { DEFAULT_PACK, MAX_PINS } from "@/lib/library"
@@ -114,6 +114,18 @@ export interface ManagerApi {
   deletePack: (name: string) => Promise<void>
   /** Give a pack without a file one (add_pack_file), filled from the library; resolves with the path */
   addPackFile: (name: string) => Promise<string>
+  /** Each linked pack's file against the library, by pack name; absent until its first read */
+  linkStates: Record<string, LinkedFileState>
+  /** The text of a pack's linked file as last read, or null (not linked, not read, or unreadable) */
+  linkedRaw: (name: string) => string | null
+  /** Pick a file for a pack to follow (link_pack_file); opens the review when it holds prompts the library doesn't */
+  linkPackFile: (name: string) => Promise<void>
+  /** Stop a pack following its file (unlink_pack_file); the file is left as it is */
+  unlinkPackFile: (name: string) => Promise<void>
+  /** The pack whose linked file is under review in Settings → Packs, or null */
+  linkReview: string | null
+  /** Open (Settings with it) or close a linked file's review */
+  reviewLink: (name: string | null) => void
   /** Rename a pack on its metadata and every prompt, atomically in Rust (rename_pack). */
   renamePack: (from: string, to: string) => Promise<void>
   /**

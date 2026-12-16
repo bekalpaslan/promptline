@@ -1530,3 +1530,36 @@ test('bodyExcerpt follows bodyScore: every word of a multi-word query, or nothin
   assert.equal(core.bodyExcerpt('  ', body), null);
   assert.equal(core.bodyExcerpt('bug', ''), null);
 });
+
+// ---- linked pack files -----------------------------------------------------
+
+test('linkedFileState counts the prompts a linked file holds that the library does not', () => {
+  const library = [{ title: 'Review', text: 'Review this diff' }];
+  const file = JSON.stringify({
+    name: 'Team',
+    prompts: [
+      { title: 'Review', text: 'Review this diff' },
+      { title: 'Ship', text: 'Ship it' },
+      { title: 'Review', text: 'Review this diff, harder' },
+    ],
+  });
+  assert.deepEqual(core.linkedFileState(file, library), { status: 'changed', fresh: 2, note: '2 new or changed prompts to review' });
+});
+
+test('linkedFileState reads a file whose every prompt is in the library as up to date', () => {
+  // A checkout or an export that rewrote the bytes changes nothing
+  const library = [{ title: 'Ship', text: 'Ship it' }];
+  const file = JSON.stringify({ name: 'Renamed in the file', prompts: [{ title: 'Ship', text: 'Ship it' }] });
+  assert.deepEqual(core.linkedFileState(file, library), { status: 'current', fresh: 0, note: 'Up to date' });
+});
+
+test('linkedFileState says why a file is not one pack, and offers nothing', () => {
+  const conflict = '<<<<<<< HEAD\n{"name":"Team","prompts":[]}\n=======\n';
+  const bad = core.linkedFileState(conflict, []);
+  assert.equal(bad.status, 'unreadable');
+  assert.equal(bad.fresh, 0);
+  assert.match(bad.note, /^Can't read it: not JSON/);
+  const two = JSON.stringify([{ name: 'A', prompts: [] }, { name: 'B', prompts: [] }]);
+  assert.deepEqual(core.linkedFileState(two, []), { status: 'unreadable', fresh: 0, note: 'It holds 2 packs; a linked file holds one' });
+  assert.equal(core.linkedFileState('', []).status, 'unreadable');
+});

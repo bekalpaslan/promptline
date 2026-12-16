@@ -18,7 +18,12 @@
 //   calls              every invoke as { cmd, args }, oldest first
 //   clipboard          what get_clipboard_text answers; set it to change it
 //   files              path → text of the files Generate made; read_pack_file
-//                      answers from it, so set one to stand in for an agent
+//                      answers from it, so set one to stand in for an agent.
+//                      A linked file lives here too: edit it to stand in for
+//                      a git pull, delete it to make the file missing
+//   pick               the file the next link_pack_file "picks"
+//                      (C:\repo\.promptline\team.json, seeded with a small
+//                      team pack the first time); null cancels the picker
 //   emit(event, data)  fire a backend event ("edit-prompt", "popup-shown",
 //                      "paste-failed" with { message }, …)
 //   library            the current { snippets, revision }
@@ -140,6 +145,15 @@ function seed(empty: boolean): Snippet[] {
   )
 }
 
+// What a team keeps in its repository, as the linked file starts
+const TEAM_FILE_PACK = {
+  name: "Team",
+  prompts: [
+    { title: "Our review checklist", tags: ["review"], text: "Review this diff against our checklist: tests, names, error paths." },
+    { title: "Release notes in our voice", tags: ["release"], text: "Write release notes for these commits in the user's terms." },
+  ],
+}
+
 export function installMock(mode: string | null) {
   const showcase = mode === "showcase" ? showcaseData() : null
   const lib: Library = { snippets: showcase ? showcaseSeed(showcase) : seed(mode === "empty"), revision: 1 }
@@ -170,6 +184,7 @@ export function installMock(mode: string | null) {
     calls,
     clipboard: showcase?.clipboard ?? "TypeError: cannot read properties of undefined (reading 'id')",
     files: {} as Record<string, string>,
+    pick: "C:\\repo\\.promptline\\team.json" as string | null,
     library: lib,
     pasteResult: "pasted" as "pasted" | "copied",
     fail: new Set<string>(),
@@ -292,7 +307,41 @@ export function installMock(mode: string | null) {
     // File readers answer with a small pack, so the import paths can be
     // walked: Settings' "import from this pack's file" reads it, and the
     // generate dialog's agent step reads what `files` holds for its file
-    read_pack_file: (a) => mock.files[String(a.path)] ?? JSON.stringify(MOCK_FILE_PACK(String(a.path)), null, 2),
+    read_pack_file: (a) => {
+      const path = String(a.path)
+      // A linked file is the user's: it is there or it isn't
+      if (packs.some((p) => p.link === path)) {
+        if (mock.files[path] === undefined) throw `${path}: The system cannot find the file specified. (os error 2)`
+        return mock.files[path]
+      }
+      return mock.files[path] ?? JSON.stringify(MOCK_FILE_PACK(path), null, 2)
+    },
+    // The picker "picks" `pick`; Rust's refusals are kept: a file another
+    // pack follows, and one in the data folder
+    link_pack_file: (a) => {
+      const name = String(a.name)
+      const path = mock.pick
+      if (path === null) return null
+      if (path.toLowerCase().includes("\\io.github.bekalpaslan.promptline\\") || path.startsWith("C:\\mock\\")) {
+        throw "That file is one Promptline writes. Link a file in your project instead, such as <repo>\\.promptline\\<pack>.json"
+      }
+      const other = packs.find((p) => p.name !== name && p.link?.toLowerCase() === path.toLowerCase())
+      if (other) throw `Pack "${other.name}" already follows that file`
+      mock.files[path] ??= JSON.stringify(TEAM_FILE_PACK, null, 2)
+      packs = packs.some((p) => p.name === name)
+        ? packs.map((p) => (p.name === name ? { ...p, link: path } : p))
+        : [...packs, { name, locked: false, path: "", link: path }]
+      return packs
+    },
+    unlink_pack_file: (a) => {
+      packs = packs.map((p) => {
+        if (p.name !== a.name) return p
+        const next = { ...p }
+        delete next.link
+        return next
+      })
+      return packs
+    },
     import_pack_file: () => JSON.stringify(MOCK_FILE_PACK("picked.json"), null, 2),
     // The Save dialog "picks" a file named from `name`; `calls` holds the text
     export_pack_file: (a) => `C:\\mock\\export\\${String(a.name)}.json`,

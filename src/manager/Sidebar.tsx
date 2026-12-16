@@ -3,6 +3,7 @@ import {
   RiAddLine,
   RiDraggable,
   RiEqualizer2Line,
+  RiLink,
   RiLock2Fill,
   RiSearchLine,
 } from "@remixicon/react"
@@ -757,13 +758,17 @@ export function Sidebar() {
     // The pack's colour, if any: the swatch at the right, and its name
     // after the lock's for a screen reader, which hears what the dot shows
     const color = C.packColor(m.packMeta.find((p) => p.name === name)?.color)
+    // A linked pack's file (BEHAVIOR.md "Linked pack files"): a quiet link
+    // glyph, in the accent while the file holds prompts to review and in
+    // Warn when it can't be read; the label says which
+    const link = m.linkStates[name]
     return (
       <div
         {...treeitemProps(rowByKey.get(`pack:${name}`)!)}
         data-drop-target={dropHere || undefined}
         aria-expanded={!isCollapsed}
         aria-selected={selected}
-        aria-label={`${name}, ${q ? `${count} of ${total}` : count} prompt${total === 1 ? "" : "s"}${m.isLocked(name) ? ", locked" : ""}${color ? `, ${color.label.toLowerCase()}` : ""}`}
+        aria-label={`${name}, ${q ? `${count} of ${total}` : count} prompt${total === 1 ? "" : "s"}${m.isLocked(name) ? ", locked" : ""}${color ? `, ${color.label.toLowerCase()}` : ""}${link ? `, linked file: ${link.note.toLowerCase()}` : ""}`}
         // Short: a native tooltip cuts around 80 characters, and the keys
         // are in the menu's hints and BEHAVIOR.md rather than every row
         title={`${name} — right-click or ⋯ for actions`}
@@ -823,6 +828,16 @@ export function Sidebar() {
           onOpen={(x, y) => openPackCtx(x, y, name, count)}
         />
         <PackSwatch color={color?.id} />
+        {link && (
+          <RiLink
+            data-link={link.status}
+            aria-hidden
+            className={cn(
+              "size-3 shrink-0",
+              link.status === "changed" ? "text-primary" : link.status === "current" ? "text-muted-foreground opacity-70" : "text-(--warn)"
+            )}
+          />
+        )}
         {m.isLocked(name) && <RiLock2Fill className="size-3 shrink-0 text-(--warn)" aria-hidden />}
         {/* While searching: the hits out of the pack's size */}
         <Count>{q ? `${count} / ${total}` : count}</Count>

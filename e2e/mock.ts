@@ -61,6 +61,16 @@ export function readFile(page: Page, path: string): Promise<string> {
   return page.evaluate((path) => (window as unknown as { __mock: { files: Record<string, string> } }).__mock.files[path], path)
 }
 
+// Stands in for the user deleting or moving a file (a linked pack's, say)
+export function deleteFile(page: Page, path: string) {
+  return page.evaluate((path) => void delete (window as unknown as { __mock: { files: Record<string, string> } }).__mock.files[path], path)
+}
+
+// The file the next link_pack_file "picks" in its dialog; null cancels it
+export function setPick(page: Page, path: string | null) {
+  return page.evaluate((path) => void ((window as unknown as { __mock: { pick: string | null } }).__mock.pick = path), path)
+}
+
 // Makes every call of `cmd` reject from now on (the mock's `fail` set)
 export function failCommand(page: Page, cmd: string) {
   return page.evaluate((cmd) => void (window as unknown as { __mock: { fail: Set<string> } }).__mock.fail.add(cmd), cmd)

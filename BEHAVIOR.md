@@ -1509,6 +1509,73 @@ and Settings → Backup and import → Import… → From file…, the one route
 reaches every file the dialog makes, with a Show file button because the picker
 doesn't start in that folder.
 
+### Linked pack files
+
+**A pack can follow a file in the user's project** (2026-12-16, BACKLOG
+*Next* item 4), typically `<repo>\.promptline\<pack>.json` committed beside
+`CLAUDE.md`, so a team's prompts live in git and a teammate who clones the
+repo links the same file and has them. *Link a file…* is on a pack's menu
+in the sidebar and at the foot of its panel in Settings → Packs; the path
+comes from Rust's Open dialog (`link_pack_file`), never from the webview,
+and is stored on the pack's metadata as `link`, absolute, beside `path`.
+The two are separate on purpose: `path` stays the pack's own file under
+`packs/`, the app's output as above, and `link` is the user's file, which
+the app **reads and never writes**. So nothing the sync does, no rename
+and no delete can touch a file in someone's repository: `retire_pack_file`
+only ever sees `path`, and deleting the pack drops the link with the rest of
+its metadata and leaves the file where it is. `link` is personal state like
+`locked` and `color`: never in a pack file or an export.
+
+`link_pack_file` refuses a file under the data folder (one the app writes;
+a pack following it would follow the app's own output) and a file another
+pack already follows (compared without case, as Windows names files),
+since two packs taking one file's prompts would split every change between
+them. A pack that is only a name on prompts gets metadata by it, as
+locking does. *Unlink* (`unlink_pack_file`) drops the link and leaves the
+file alone.
+
+**The manager reads every linked file when the link appears and whenever
+it comes forward** (window focus and visibility), since a pull, a branch
+switch or a teammate's edit happens in another window; reads are kept by
+path, so a rename keeps them. What a file holds is judged by content, not
+timestamps (`C.linkedFileState`): the count of its prompts the import
+checklist would offer as new, by the checklist's own dupe rule (same title
+and text in the library), so the mark and the checklist always agree, and a
+checkout or an export that rewrites the bytes without changing a prompt
+leaves nothing to review. Four states, each a line under the path in the
+pack's panel and a phrase in the sidebar header's label ("Team, 6 prompts,
+linked file: up to date"):
+
+- **up to date**: the link glyph on the header in the muted ink;
+- **N new or changed prompts to review**: the glyph in the accent, the
+  panel's Review… button primary, and the menu's *Review linked file (N)…*;
+- **can't read it**: the file isn't one pack (a merge left conflict
+  markers, it holds an array of packs, it is empty), with the reason from
+  `diagnosePack`; the glyph in Warn and Review disabled;
+- **can't open it**: the file is gone (moved, deleted, on another branch)
+  or unreadable; Warn, with the error.
+
+Neither of the last two touches the library: the pack keeps its prompts,
+and the next read that finds one pack picks up from there.
+
+**A change comes in only through the checklist, and only when asked.** The
+mark is quiet: nothing opens by itself, since git rewrites the file on its
+own schedule. Review… (or the menu item, which opens Settings with the
+pack's panel open and scrolled into view) shows the import checklist with
+the pack as its target, whatever name the file declares, and the usual
+rules: dupes unticked, hidden characters flagged and unticked, a locked
+pack refused. Linking a file that holds prompts the library doesn't opens
+the review at once; one with nothing new says so in the status bar.
+
+**What this slice leaves out**, recorded so it isn't read as a bug: an edit
+made in the app is not written back to the linked file (export the pack
+over it with *Export to file…* to commit it); a prompt removed from the file
+stays in the pack, since an import adds; and the Undo of a pack delete puts
+back its prompts, lock and colour but not its link (a link is made only
+through Rust's dialog, so Undo has no path it may hand back). The popup
+draws no mark. BACKLOG's *Linked pack file* has the write-back design and
+its two-writer hazards.
+
 ## State and where it lives
 
 `%APPDATA%\io.github.bekalpaslan.promptline\` (the bundle identifier; it was
@@ -2329,8 +2396,10 @@ parses `config.json` to learn whether it is the first.
 **What the webview may point Rust at.** `read_pack_file` and
 `show_in_folder` take a path from the frontend and admit it only when it
 canonicalises to a file under the data folder (`path_within`, so `..` and
-junctions can't escape); every path the frontend can know comes from
-there. `open_data_dir` (Settings → "Open folder") takes no path at all:
+junctions can't escape), or when it is exactly, as a string, the `link`
+some pack holds (`is_linked_path`): a link admits that one file and nothing
+beside it, and a link is only ever made through Rust's Open dialog
+(`link_pack_file`); every path the frontend can know comes from there. `open_data_dir` (Settings → "Open folder") takes no path at all:
 it opens the data folder itself, the one place the library, the packs and
 the log file all are. `open_url` opens only the addresses listed in
 `OPENABLE_URLS` (today the two behind Settings → About's "Buy me a

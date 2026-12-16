@@ -12,10 +12,10 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 use crate::migrations::session_hotkey;
 use crate::packs::{
-    arrange_packs_in, back_pack_in, export_file_name, new_pack_file, pack_copy_json,
-    packs_after_sync, relativize_pack_path, remove_pack_in, rename_pack_file, rename_pack_in,
-    resolve_pack_path, retire_pack_file, set_pack_color_in, set_pack_locked_in, sync_pack_files,
-    validate_pack_name, with_resolved_pack_paths, PackMeta,
+    arrange_packs_in, back_pack_in, export_file_name, is_linked_path, link_pack_in, new_pack_file,
+    pack_copy_json, packs_after_sync, relativize_pack_path, remove_pack_in, rename_pack_file,
+    rename_pack_in, resolve_pack_path, retire_pack_file, set_pack_color_in, set_pack_locked_in,
+    sync_pack_files, unlink_pack_in, validate_pack_name, with_resolved_pack_paths, PackMeta,
 };
 use crate::store::{
     check_revision, config_frozen, current_revision, data_dir, first_free, library,
@@ -358,6 +358,7 @@ pub(crate) fn add_pack(
         name,
         locked: false,
         color: None,
+        link: None,
         path,
     });
     save_config(&app, &config)?;
@@ -480,11 +481,20 @@ fn path_within(base: &Path, path: &str) -> Result<PathBuf, String> {
 }
 
 /// A path the frontend hands back, admitted only when it is under the data
-/// folder: every path it can know comes from there (`get_config`,
-/// `create_generated_file`), and a webview that had
-/// been compromised must not be able to read or reveal anything else.
+/// folder or is exactly a file some pack follows (`PackMeta.link`): every
+/// path it can know comes from there (`get_config`,
+/// `create_generated_file`, `link_pack_file`), and a webview that had
+/// been compromised must not be able to read or reveal anything else. A
+/// linked file is matched as the string Rust handed out, not by prefix, so
+/// a link admits that one file and nothing beside it.
 fn data_file(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
-    path_within(&data_dir(app), path)
+    match path_within(&data_dir(app), path) {
+        Ok(p) => Ok(p),
+        Err(e) => match load_config_from_disk(app) {
+            Ok(config) if is_linked_path(&config, path) => Ok(PathBuf::from(path)),
+            _ => Err(e),
+        },
+    }
 }
 
 #[tauri::command]
@@ -497,6 +507,56 @@ pub(crate) fn read_pack_file(app: AppHandle, path: String) -> Result<String, Str
 pub(crate) fn show_in_folder(app: AppHandle, path: String) -> Result<(), String> {
     let path = data_file(&app, &path)?;
     open_in_explorer(&["/select,", &path.to_string_lossy()])
+}
+
+/// `path` canonicalised, without the `\\?\` prefix Windows puts on it.
+fn canonical(path: &Path) -> Result<PathBuf, String> {
+    let full = fs::canonicalize(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = full.to_string_lossy();
+    Ok(PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text)))
+}
+
+/// Link a pack to a file the user picks ("Link a file…"), typically
+/// `<repo>\.promptline\<pack>.json`, so the pack follows a file kept in
+/// git. The path comes from Rust's dialog, never from the webview; the
+/// app never writes the file. Answers the registry as `get_config` gives
+/// it, or None when the user cancels. The manager reads the file next and
+/// opens the import checklist on what it holds.
+#[tauri::command]
+pub(crate) async fn link_pack_file(
+    app: AppHandle,
+    name: String,
+) -> Result<Option<Vec<PackMeta>>, String> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .set_title(format!("Link \"{name}\" to a pack file"))
+        .add_filter("JSON pack", &["json"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let path = canonical(file.path())?;
+    let data = canonical(&data_dir(&app))?;
+    let state = app.state::<AppState>();
+    let _guard = state.store.lock().unwrap();
+    let mut config = load_config_from_disk(&app)?;
+    link_pack_in(&mut config, &data, &name, &path)?;
+    save_config(&app, &config)?;
+    packs_after_sync(&app).map(Some)
+}
+
+/// Stop a pack following its linked file; the file is left as it is.
+#[tauri::command]
+pub(crate) fn unlink_pack_file(
+    app: AppHandle,
+    state: State<AppState>,
+    name: String,
+) -> Result<Vec<PackMeta>, String> {
+    let _guard = state.store.lock().unwrap();
+    let mut config = load_config_from_disk(&app)?;
+    unlink_pack_in(&mut config, &name);
+    save_config(&app, &config)?;
+    packs_after_sync(&app)
 }
 
 /// Open the data folder itself in Explorer (Settings → "Open folder"): the

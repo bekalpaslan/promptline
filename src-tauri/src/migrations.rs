@@ -339,6 +339,7 @@ mod tests {
                 name: "Work".into(),
                 locked: false,
                 color: None,
+                link: None,
                 path: old_pack.to_string_lossy().to_string(),
             }],
             ..Config::default()
