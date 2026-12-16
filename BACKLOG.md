@@ -28,9 +28,25 @@ gesture many times a day, on Windows, into a window that takes a paste.
    the repo sees them. **Why now:** nothing a user does with Promptline is
    visible to anyone else, and this is the one item that changes that, so
    it overturns "reputation before features" (2026-09-28) for this item
-   alone. **Decision:** before or after the round. Pick was before, but
-   the round went out without it (item 5), so the item now stands on its
-   own and waits on the maintainer's call.
+   alone. **Decided 2026-12-16:** go ahead, on its own now that the round
+   is done (item 5).
+   - ~~**Slice 1, link and review**~~ done 2026-12-16 on
+     `feat/linked-pack`: `PackMeta.link` beside `path`, read and never
+     written; *Link a file…* / *Unlink* through `link_pack_file` and
+     `unlink_pack_file`; `read_pack_file` and `show_in_folder` admit
+     exactly a registered link; a content-based mark on the sidebar header
+     and the pack's panel (`C.linkedFileState`), re-read when the manager
+     comes forward; Review opens the import checklist aimed at the pack.
+     BEHAVIOR.md "Linked pack files" has the rules.
+   - **Slice 2, write-back:** the app writes the pack to its linked file
+     too, behind a self-write guard (write only when the file still holds
+     what the app last wrote or read; otherwise mark and hold) and a
+     debounce, so a pull is never overwritten before it is reviewed.
+   - **Also open:** removals (a prompt deleted from the file stays in the
+     pack: a review that offers removals as well as adds); the popup
+     drawing the mark; Undo of a pack delete restoring the link; a real-app
+     check that WebView2's window focus fires the re-read after a `git
+     pull` in a terminal.
 5. ~~**The Windows-only round**~~ done: r/ClaudeAI (about 2026-11-08) and
    r/ChatGPTCoding (2026-11-13), ahead of item 4. The Claude Code Discord
    was dropped on 2026-11-21. Show HN waits for the port.

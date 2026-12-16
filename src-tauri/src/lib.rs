@@ -420,6 +420,8 @@ pub fn run() {
             commands::save_prefs,
             commands::import_pack_file,
             commands::export_pack_file,
+            commands::link_pack_file,
+            commands::unlink_pack_file,
             commands::create_generated_file,
             commands::read_pack_file,
             commands::show_in_folder,

@@ -598,4 +598,5 @@ Settings → About.
   the open prompt's crumb line; appearance choices live in Settings.
 - Every Tauri command the webview can call takes no path it hasn't been
   given by Rust (`read_pack_file`, `show_in_folder` refuse paths outside
-  the data folder; `open_data_dir` takes none).
+  the data folder, except exactly a pack's `link`, which only Rust's
+  dialog in `link_pack_file` makes; `open_data_dir` takes none).

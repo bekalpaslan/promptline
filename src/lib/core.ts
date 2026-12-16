@@ -52,6 +52,8 @@ export interface PackMeta {
   path?: string
   /** The swatch on its header: a `PackColor` id; absent while unset. Personal state like `locked`. */
   color?: string
+  /** The file in the user's project this pack follows (link_pack_file), absolute; never written by the app. Personal state. */
+  link?: string
 }
 
 /** One of the colours a pack can take: a theme token, named (`PACK_COLORS` in ui/core.js) */
@@ -113,6 +115,17 @@ export interface ImportRow extends ParsedPrompt {
   dupe: boolean
   hidden: HiddenFound[]
   include: boolean
+}
+
+/**
+ * A linked pack file's state (`C.linkedFileState`): `missing` is the
+ * manager's own, when the file can't be read at all. `note` is the line
+ * shown under the path.
+ */
+export interface LinkedFileState {
+  status: "current" | "changed" | "unreadable" | "missing"
+  fresh: number
+  note: string
 }
 
 /** The modifier flags and key of a keydown, as the hotkey recorder reads them */
@@ -250,6 +263,8 @@ interface PromptlineCore {
   importRows: (packs: ParsedPack[], library: Pick<Snippet, "title" | "text">[]) => ImportRow[]
   /** The ticked rows as prompts to add, renamed into `targetName` when given, minus those bound for a locked pack */
   curateImport: (rows: ImportRow[], isLocked: (pack: string) => boolean, targetName?: string, packNames?: string[]) => { prompts: Pick<Snippet, "title" | "text" | "tags" | "pack" | "group">[]; skippedLocked: number }
+  /** What a pack's linked file holds against the library: prompts to review, up to date, or why it can't be read */
+  linkedFileState: (raw: string | null | undefined, library: Pick<Snippet, "title" | "text">[]) => LinkedFileState
   /** Tag characters, bidi controls, control characters and invisibles in `text`, by kind; [] when there are none */
   hiddenChars: (text: string | null | undefined) => HiddenFound[]
   /** "14 tag characters and 2 direction controls" */

@@ -14,11 +14,14 @@ import { say, sayErr } from "./status"
 export function ImportCuration({
   raw: initialRaw,
   defaultName,
+  targetPack,
   onClose,
   onImported,
 }: {
   raw: string
   defaultName?: string
+  /** A linked file's review: its prompts land in this pack, whatever name the file declares */
+  targetPack?: string
   onClose: () => void
   /** Called after a successful import, in addition to onClose. */
   onImported?: () => void
@@ -34,6 +37,7 @@ export function ImportCuration({
   const [busy, setBusy] = useState(false)
   const [packName, setPackName] = useState(() => {
     if (!diag.ok || !singlePack) return ""
+    if (targetPack) return targetPack
     const name = diag.packs[0].name
     return name === "Imported" && defaultName ? defaultName : name
   })

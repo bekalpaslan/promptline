@@ -36,6 +36,14 @@ pub(crate) struct PackMeta {
     // a config from before it reads and writes the same.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) color: Option<String>,
+    // The file this pack follows, chosen by the user (`link_pack_file`),
+    // typically `<repo>\.promptline\<pack>.json` so a team's prompts live
+    // in git. Always absolute, never written by the app: the pack's own
+    // file (`path`) stays the app's output, and the linked file comes in
+    // only through the import checklist. Personal state like `locked`, so
+    // never in a pack file or an export. Left out while unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) link: Option<String>,
 }
 
 /// The file a `PackMeta.path` points at, as a path to open: a relative
@@ -266,6 +274,7 @@ fn back_packs(app: &AppHandle, config: &mut Config, snippets: &[Snippet]) {
                     name,
                     locked: false,
                     color: None,
+                    link: None,
                     path,
                 });
                 changed = true;
@@ -498,6 +507,7 @@ pub(crate) fn set_pack_locked_in(config: &mut Config, name: &str, locked: bool) 
             name: name.into(),
             locked,
             color: None,
+            link: None,
             path: String::new(),
         }),
     }
@@ -515,9 +525,65 @@ pub(crate) fn set_pack_color_in(config: &mut Config, name: &str, color: Option<S
             name: name.into(),
             locked: false,
             color,
+            link: None,
             path: String::new(),
         }),
     }
+}
+
+/// Link a pack to the file at `path` (absolute, from the picker), giving
+/// the pack metadata if it was only a name on prompts. Refused when the
+/// file is under the data folder (those are files the app writes; a pack
+/// following one would follow the app's own output) or when another pack
+/// already follows it (two packs taking the same file's prompts would
+/// split every change between them).
+pub(crate) fn link_pack_in(
+    config: &mut Config,
+    data_dir: &Path,
+    name: &str,
+    path: &Path,
+) -> Result<(), String> {
+    if path.starts_with(data_dir) {
+        return Err(
+            "That file is one Promptline writes. Link a file in your project instead, such as <repo>\\.promptline\\<pack>.json"
+                .into(),
+        );
+    }
+    let text = path.to_string_lossy().into_owned();
+    if let Some(other) = config.packs.iter().find(|p| {
+        p.name != name
+            && p.link
+                .as_deref()
+                .is_some_and(|l| l.eq_ignore_ascii_case(&text))
+    }) {
+        return Err(format!("Pack \"{}\" already follows that file", other.name));
+    }
+    match config.packs.iter_mut().find(|p| p.name == name) {
+        Some(p) => p.link = Some(text),
+        None => config.packs.push(PackMeta {
+            name: name.into(),
+            locked: false,
+            color: None,
+            link: Some(text),
+            path: String::new(),
+        }),
+    }
+    Ok(())
+}
+
+/// Stop a pack following its linked file. The file itself is untouched:
+/// it is the user's, in their repository.
+pub(crate) fn unlink_pack_in(config: &mut Config, name: &str) {
+    if let Some(p) = config.packs.iter_mut().find(|p| p.name == name) {
+        p.link = None;
+    }
+}
+
+/// Whether `path` is exactly the file some pack follows, as `get_config`
+/// handed it to the frontend: the one way `read_pack_file` and
+/// `show_in_folder` reach outside the data folder.
+pub(crate) fn is_linked_path(config: &Config, path: &str) -> bool {
+    config.packs.iter().any(|p| p.link.as_deref() == Some(path))
 }
 
 /// Drop a pack's metadata; the stored path of its file, for retiring.
@@ -535,6 +601,7 @@ pub(crate) fn back_pack_in(config: &mut Config, name: &str, path: String) {
             name: name.into(),
             locked: false,
             color: None,
+            link: None,
             path,
         }),
     }
@@ -620,6 +687,7 @@ pub(crate) fn rename_pack_in(
             name: to.to_string(),
             locked: false,
             color: None,
+            link: None,
             path: String::new(),
         });
     }
@@ -815,18 +883,21 @@ mod tests {
                 name: "P".into(),
                 locked: false,
                 color: None,
+                link: None,
                 path: "p.json".into(),
             },
             PackMeta {
                 name: "Empty".into(),
                 locked: false,
                 color: None,
+                link: None,
                 path: dir.join("empty.json").to_string_lossy().into_owned(),
             },
             PackMeta {
                 name: "Unbacked".into(),
                 locked: false,
                 color: None,
+                link: None,
                 path: String::new(),
             },
         ];
@@ -859,6 +930,7 @@ mod tests {
             name: "D".into(),
             locked: false,
             color: None,
+            link: None,
             path: "d.json".into(),
         }];
         let mut draft = snip("New prompt", "", "");
@@ -890,6 +962,7 @@ mod tests {
                 name: "Gone".into(),
                 locked: false,
                 color: None,
+                link: None,
                 path: dir
                     .join("missing")
                     .join("gone.json")
@@ -900,6 +973,7 @@ mod tests {
                 name: "Fine".into(),
                 locked: false,
                 color: None,
+                link: None,
                 path: "fine.json".into(),
             },
         ];
@@ -977,24 +1051,28 @@ mod tests {
             name: "Work".into(),
             locked: false,
             color: None,
+            link: None,
             path: packs.join("work.json").to_string_lossy().into_owned(),
         });
         config.packs.push(PackMeta {
             name: "Team".into(),
             locked: true,
             color: None,
+            link: None,
             path: elsewhere.into(),
         });
         config.packs.push(PackMeta {
             name: "Already".into(),
             locked: false,
             color: None,
+            link: None,
             path: "already.json".into(),
         });
         config.packs.push(PackMeta {
             name: "None".into(),
             locked: false,
             color: None,
+            link: None,
             path: String::new(),
         });
         // A config from before 0.2.9: the path under packs/ becomes relative,
@@ -1074,6 +1152,7 @@ mod tests {
             name: "Work".into(),
             locked: false,
             color: None,
+            link: None,
             path: String::new(),
         });
         let mut draft = snip("New prompt", "", "");
@@ -1107,6 +1186,7 @@ mod tests {
             name: "General".into(),
             locked: false,
             color: None,
+            link: None,
             path: String::new(),
         });
         let mut s = snip("A", "", "x");
@@ -1126,12 +1206,14 @@ mod tests {
             name: "Old".into(),
             locked: true,
             color: None,
+            link: None,
             path: "C:\\old.json".into(),
         });
         config.packs.push(PackMeta {
             name: "Other".into(),
             locked: false,
             color: None,
+            link: None,
             path: String::new(),
         });
         let mut snippets = vec![sample("a"), sample("b"), sample("c")];
@@ -1168,6 +1250,7 @@ mod tests {
             name: "Work".into(),
             locked: false,
             color: None,
+            link: None,
             path: "work.json".into(),
         });
         set_pack_locked_in(&mut config, "Work", true);
@@ -1189,6 +1272,7 @@ mod tests {
             name: "Work".into(),
             locked: true,
             color: None,
+            link: None,
             path: "work.json".into(),
         });
         set_pack_color_in(&mut config, "Work", Some("red".into()));
@@ -1224,12 +1308,14 @@ mod tests {
             name: "Work".into(),
             locked: true,
             color: None,
+            link: None,
             path: "work.json".into(),
         });
         config.packs.push(PackMeta {
             name: "Unbacked".into(),
             locked: false,
             color: None,
+            link: None,
             path: String::new(),
         });
         assert_eq!(
@@ -1249,6 +1335,7 @@ mod tests {
             name: "General".into(),
             locked: false,
             color: None,
+            link: None,
             path: String::new(),
         });
         let mut s = snip("A", "", "x");
@@ -1278,6 +1365,7 @@ mod tests {
             name: "Work".into(),
             locked: true,
             color: None,
+            link: None,
             path: String::new(),
         });
         back_pack_in(&mut config, "Work", "work.json".into());
@@ -1296,6 +1384,7 @@ mod tests {
             name: name.into(),
             locked,
             color: None,
+            link: None,
             path: format!("{}.json", name.to_lowercase()),
         };
         let mut config = Config {
@@ -1324,6 +1413,7 @@ mod tests {
             name: name.into(),
             locked: false,
             color: None,
+            link: None,
             path: path.into(),
         });
         config
@@ -1378,5 +1468,113 @@ mod tests {
         let mut config = file_pack("WORK", "work.json");
         assert!(rename_pack_file(&dir, &mut config, "Work", "WORK").is_none());
         assert!(dir.join("work.json").is_file());
+    }
+
+    fn linked(name: &str, path: &str, link: Option<&str>) -> PackMeta {
+        PackMeta {
+            name: name.into(),
+            locked: false,
+            color: None,
+            link: link.map(Into::into),
+            path: path.into(),
+        }
+    }
+
+    #[test]
+    fn a_pack_links_to_a_file_outside_the_data_folder() {
+        let data = temp_dir("link-data");
+        let repo = temp_dir("link-repo").join(".promptline").join("team.json");
+        let mut config = Config::default();
+        config.packs.push(linked("Team", "team.json", None));
+        link_pack_in(&mut config, &data, "Team", &repo).unwrap();
+        let text = repo.to_string_lossy().into_owned();
+        assert_eq!(config.packs[0].link.as_deref(), Some(text.as_str()));
+        // Its own file is untouched: the link is a second, separate path
+        assert_eq!(config.packs[0].path, "team.json");
+        assert!(is_linked_path(&config, &text));
+        // Only that exact string: a neighbour in the same folder is not admitted
+        let neighbour = repo.with_file_name("secrets.json");
+        assert!(!is_linked_path(&config, &neighbour.to_string_lossy()));
+        unlink_pack_in(&mut config, "Team");
+        assert!(config.packs[0].link.is_none());
+        assert!(!is_linked_path(&config, &text));
+    }
+
+    #[test]
+    fn linking_a_pack_that_is_only_a_name_gives_it_metadata() {
+        let data = temp_dir("link-name-data");
+        let repo = temp_dir("link-name-repo").join("p.json");
+        let mut config = Config::default();
+        link_pack_in(&mut config, &data, "Loose", &repo).unwrap();
+        assert_eq!(config.packs.len(), 1);
+        assert_eq!(config.packs[0].name, "Loose");
+        assert!(config.packs[0].path.is_empty());
+        assert!(config.packs[0].link.is_some());
+    }
+
+    #[test]
+    fn a_link_into_the_data_folder_or_to_another_packs_file_is_refused() {
+        let data = temp_dir("link-refuse-data");
+        let mut config = Config::default();
+        let own = data.join("packs").join("work.json");
+        assert!(link_pack_in(&mut config, &data, "Work", &own).is_err());
+        assert!(config.packs.is_empty());
+        let repo = temp_dir("link-refuse-repo").join("team.json");
+        link_pack_in(&mut config, &data, "Team", &repo).unwrap();
+        // Same file, other case: one file on Windows
+        let shouted = PathBuf::from(repo.to_string_lossy().to_uppercase());
+        let err = link_pack_in(&mut config, &data, "Other", &shouted).unwrap_err();
+        assert!(err.contains("\"Team\""), "{err}");
+        // Relinking the same pack to the same file is fine
+        link_pack_in(&mut config, &data, "Team", &repo).unwrap();
+    }
+
+    #[test]
+    fn a_linked_file_is_never_written_or_retired() {
+        let dir = temp_dir("link-never-written");
+        let repo = temp_dir("link-never-written-repo").join("team.json");
+        let theirs = "{\"name\":\"Team\",\"prompts\":[]}";
+        fs::write(&repo, theirs).unwrap();
+        let link = repo.to_string_lossy().into_owned();
+        let packs = vec![linked("Team", "team.json", Some(&link))];
+        let mut s = snip("Mine", "t", "body");
+        s.pack = "Team".into();
+        // The sync writes the pack's own file and leaves the linked one alone
+        assert_eq!(write_pack_files(&dir, &packs, &[s]).written, 1);
+        assert!(dir.join("team.json").is_file());
+        assert_eq!(fs::read_to_string(&repo).unwrap(), theirs);
+        // Deleting the pack hands back its own file for retiring, never the link
+        let mut config = Config {
+            packs,
+            ..Config::default()
+        };
+        assert_eq!(
+            remove_pack_in(&mut config, "Team").as_deref(),
+            Some("team.json")
+        );
+        assert!(repo.is_file());
+    }
+
+    #[test]
+    fn a_rename_carries_the_link_along() {
+        let mut config = Config::default();
+        config
+            .packs
+            .push(linked("Team", "", Some(r"C:\repo\.promptline\team.json")));
+        let mut snippets: Vec<Snippet> = Vec::new();
+        rename_pack_in(&mut config, &mut snippets, "Team", "Crew").unwrap();
+        assert_eq!(config.packs[0].name, "Crew");
+        assert_eq!(
+            config.packs[0].link.as_deref(),
+            Some(r"C:\repo\.promptline\team.json")
+        );
+    }
+
+    #[test]
+    fn a_config_without_links_reads_and_writes_the_same() {
+        let json = r#"{"name":"Work","locked":false,"path":"work.json"}"#;
+        let meta: PackMeta = serde_json::from_str(json).unwrap();
+        assert!(meta.link.is_none());
+        assert_eq!(serde_json::to_string(&meta).unwrap(), json);
     }
 }

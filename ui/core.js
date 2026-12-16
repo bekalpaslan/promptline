@@ -867,6 +867,29 @@
     return rows;
   }
 
+  // ---- Linked pack files -----------------------------------------------------------
+  // What a pack's linked file (`PackMeta.link`, a file in the user's repo)
+  // holds against the library, read each time the manager comes forward.
+  // Content, not timestamps: a git checkout or a pull that rewrites the
+  // file without changing a prompt, or an export the user just wrote into
+  // it, leaves nothing to review. `fresh` counts the prompts the import
+  // checklist would offer as new (the dupe rule is importRows'), so the
+  // mark and the checklist always agree. A file that isn't a pack, or holds
+  // more than one, is `unreadable` with the reason; the library is never
+  // touched either way. A file that can't be read at all is the caller's
+  // `missing`.
+  function linkedFileState(raw, library) {
+    const d = diagnosePack(raw);
+    if (!d.ok) return { status: 'unreadable', fresh: 0, note: `Can't read it: ${d.message}` };
+    if (d.packs.length !== 1) {
+      return { status: 'unreadable', fresh: 0, note: `It holds ${d.packs.length} packs; a linked file holds one` };
+    }
+    const fresh = importRows(d.packs, library || []).filter(r => !r.dupe).length;
+    return fresh
+      ? { status: 'changed', fresh, note: `${plural(fresh, 'new or changed prompt')} to review` }
+      : { status: 'current', fresh: 0, note: 'Up to date' };
+  }
+
   // ---- Hidden characters -----------------------------------------------------------
   // Characters that render as nothing, or reorder what is shown, yet reach
   // whatever the text is pasted into: a model reads Unicode tag characters
@@ -1321,6 +1344,7 @@
     tagsByCount,
     importRows,
     curateImport,
+    linkedFileState,
     hiddenChars,
     describeHidden,
     hotkeyKeyName,

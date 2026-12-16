@@ -224,6 +224,26 @@ export function useLibraryMenus(opts: {
     ])
   }
 
+  // The linked file (BEHAVIOR.md "Linked pack files"): link one, or review
+  // what it holds and unlink it
+  const packLinkItems = (name: string): CtxItem[] => {
+    const meta = m.packMeta.find((p) => p.name === name)
+    if (!meta?.link) {
+      return [{ kind: "item", label: "Link a file…", hint: "A pack file in your project", run: () => void m.linkPackFile(name) }]
+    }
+    const state = m.linkStates[name]
+    return [
+      {
+        kind: "item",
+        label: state?.status === "changed" ? `Review linked file (${state.fresh})…` : "Review linked file…",
+        hint: state?.note,
+        disabled: !state || state.status === "missing" || state.status === "unreadable",
+        run: () => m.reviewLink(name),
+      },
+      { kind: "item", label: "Unlink file", run: () => void m.unlinkPackFile(name) },
+    ]
+  }
+
   // File actions for file-backed packs; non-backed packs get an upgrade action
   const packFileItems = (name: string): CtxItem[] => {
     const meta = m.packMeta.find((p) => p.name === name)
@@ -319,6 +339,7 @@ export function useLibraryMenus(opts: {
         run: () => void exportToFile(packJson(m.snippets, name), name, `Pack "${name}"`),
       },
       ...packFileItems(name),
+      ...packLinkItems(name),
       { kind: "sep" },
       {
         // A group is a label, so it starts life on a prompt: this creates a

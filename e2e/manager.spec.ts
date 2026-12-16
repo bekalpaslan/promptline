@@ -1,7 +1,7 @@
 // The manager against the fake backend: the tree, the editor's autosave,
 // the filter, the overview and Settings. BEHAVIOR.md "Shape" is the spec.
 import { expect, test } from "@playwright/test"
-import { calls, emit, failCommand, library, open, readFile, setClipboard, setUpdate, writeFile } from "./mock"
+import { calls, deleteFile, emit, failCommand, library, open, readFile, setClipboard, setPick, setUpdate, writeFile } from "./mock"
 
 type P = Parameters<typeof open>[0]
 const tree = (page: P) => page.getByRole("tree", { name: "Library" })
@@ -1448,4 +1448,79 @@ test("unticking Start with Windows in Settings takes the banner's claim down", a
 test("a library whose popup has been seen shows no first-run banner", async ({ page }) => {
   await expect(tree(page)).toBeVisible()
   await expect(page.getByText("in any app to open your prompts")).toBeHidden()
+})
+
+// ---- linked pack files (BEHAVIOR.md "Linked pack files") -------------------
+
+const TEAM_FILE = "C:\\repo\\.promptline\\team.json"
+// The manager coming forward, which is when Rust's file is read again
+const comeForward = (page: P) => page.evaluate(() => window.dispatchEvent(new Event("focus")))
+const linkMockGroups = async (page: P) => {
+  await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Link a file…" }).click()
+}
+
+test("a pack linked to a project file reviews the file's prompts into that pack", async ({ page }) => {
+  await linkMockGroups(page)
+  expect((await calls(page, "link_pack_file"))[0].args).toEqual({ name: "Mock Groups" })
+  // The review opens in Settings → Packs, aimed at the pack, whatever the file calls itself
+  await expect(page.getByText("2 prompts", { exact: true })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "as pack:" })).toHaveValue("Mock Groups")
+  await expect(page.getByText(`Follows ${TEAM_FILE}`)).toBeVisible()
+  await page.getByRole("button", { name: "Add 2 prompts" }).click()
+  await expect.poll(async () => (await library(page)).filter((s) => s.pack === "Mock Groups").length).toBe(6)
+  await expect(tree(page).getByRole("treeitem", { name: "Mock Groups, 6 prompts, linked file: up to date" })).toBeVisible()
+  // The app read the file and never wrote it
+  expect(await calls(page, "export_pack_file")).toEqual([])
+})
+
+test("a linked file that changes on disk marks its pack, and its menu opens the review", async ({ page }) => {
+  await linkMockGroups(page)
+  await page.getByRole("button", { name: "Add 2 prompts" }).click()
+  await expect(tree(page).getByRole("treeitem", { name: /linked file: up to date$/ })).toBeVisible()
+  // A teammate's prompt arrives with a git pull, in another window
+  const file = JSON.parse(await readFile(page, TEAM_FILE)) as { name: string; prompts: object[] }
+  file.prompts.push({ title: "Triage this bug", tags: [], text: "Find the cause before the fix." })
+  await writeFile(page, TEAM_FILE, JSON.stringify(file))
+  await comeForward(page)
+  const header = tree(page).getByRole("treeitem", { name: "Mock Groups, 6 prompts, linked file: 1 new or changed prompt to review" })
+  await expect(header).toBeVisible()
+  await header.click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Review linked file (1)…" }).click()
+  await expect(page.getByText("3 prompts (2 already in library)")).toBeVisible()
+  await page.getByRole("button", { name: "Add 1 prompt" }).click()
+  await expect.poll(async () => (await library(page)).find((s) => s.title === "Triage this bug")?.pack).toBe("Mock Groups")
+  await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 7 prompts, linked file: up to date$/ })).toBeVisible()
+})
+
+test("a linked file that goes missing or stops being a pack is said, and the library is left alone", async ({ page }) => {
+  await linkMockGroups(page)
+  await page.getByRole("button", { name: "Cancel" }).click()
+  const before = await library(page)
+  await deleteFile(page, TEAM_FILE)
+  await comeForward(page)
+  await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts, linked file: can't open it: / })).toBeVisible()
+  // A merge that left conflict markers
+  await writeFile(page, TEAM_FILE, '<<<<<<< HEAD\n{"name":"Team","prompts":[]}\n=======\n')
+  await comeForward(page)
+  await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts, linked file: can't read it: not json/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Review…" })).toBeDisabled()
+  expect(await library(page)).toEqual(before)
+  // Unlinking leaves the file as it is and the pack unmarked
+  await tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts, linked/ }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Unlink file" }).click()
+  expect((await calls(page, "unlink_pack_file"))[0].args).toEqual({ name: "Mock Groups" })
+  await expect(tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" })).toBeVisible()
+  expect(await readFile(page, TEAM_FILE)).toContain("<<<<<<< HEAD")
+})
+
+test("a link to a file Promptline writes is refused and said; a cancelled picker does nothing", async ({ page }) => {
+  await setPick(page, null)
+  await linkMockGroups(page)
+  await expect.poll(() => calls(page, "link_pack_file")).toHaveLength(1)
+  await expect(page.getByRole("heading", { name: "Settings" })).toHaveCount(0)
+  await setPick(page, "C:\\mock\\packs\\everyday.json")
+  await linkMockGroups(page)
+  await expect(page.getByText(/^Couldn't link the file: That file is one Promptline writes/)).toBeVisible()
+  await expect(tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" })).toBeVisible()
 })
