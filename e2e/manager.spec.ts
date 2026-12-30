@@ -247,10 +247,13 @@ test("each level steps 17 px in on the text from a chevron on the box's edge, th
   // edge and its name at 17 (the slot stood flush at the edge with the
   // chevron centred, ink 7 px in, until 2026-11-30)
   const packBox = (await pack.boundingBox())!
-  expect((await slotLeft(pack)) - packBox.x).toBeCloseTo(-3, 0)
-  expect(packName - packBox.x).toBeCloseTo(17, 0)
+  // The box runs to the panel's edge (2026-12-30); the tree's own edge, the
+  // search box's, is its 8 px padding in
+  const edge = packBox.x + 8
+  expect((await slotLeft(pack)) - edge).toBeCloseTo(-3, 0)
+  expect(packName - edge).toBeCloseTo(17, 0)
   const ink = await pack.locator("button svg path").first().evaluate((e) => e.getBoundingClientRect().left)
-  expect(Math.abs(ink - packBox.x)).toBeLessThan(1.5)
+  expect(Math.abs(ink - edge)).toBeLessThan(1.5)
   const boxes = await Promise.all([pack, loose, group, grouped].map((l) => l.boundingBox()))
   for (const b of boxes.slice(1)) {
     expect(b!.x).toBeCloseTo(boxes[0]!.x, 0)
@@ -366,10 +369,28 @@ test("a pinned prompt's row carries a quiet pin at its right and no bar", async 
   await expect(pinned.locator("[data-pin]")).toHaveCount(1)
   await expect(plain.locator("[data-pin]")).toHaveCount(0)
   const [rowBox, pinBox] = await Promise.all([pinned.boundingBox(), pinned.locator("[data-pin]").boundingBox()])
-  // Flush on the rows' right edge: no side padding (8 px until 2026-10-22, 4 for a day)
-  expect(pinBox!.x + pinBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width, 0)
+  // 8 px in from the row's end, on the counts' column: the row runs to the
+  // panel's edge (its own test, below)
+  expect(pinBox!.x + pinBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width - 8, 0)
   expect(await pinned.evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none")
   await expect(page.getByRole("complementary", { name: "Prompts" }).getByText("pinned", { exact: true })).toHaveCount(0)
+})
+
+test("a sidebar row's highlight runs the panel's whole width, square, with its count 8 px in", async ({ page }) => {
+  const pack = tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" })
+  await pack.click()
+  const list = await tree(page).locator("xpath=..").evaluate((e) => {
+    const left = e.getBoundingClientRect().left
+    return { left, right: left + e.clientWidth }
+  })
+  for (const row of [pack, tree(page).getByRole("treeitem", { name: "Debugging, 2 prompts" }), promptRow(page, "Loose prompt")]) {
+    const box = (await row.boundingBox())!
+    expect(box.x).toBeCloseTo(list.left, 0)
+    expect(box.x + box.width).toBeCloseTo(list.right, 0)
+    expect(await row.evaluate((e) => getComputedStyle(e).borderRadius)).toBe("0px")
+  }
+  const count = (await pack.getByText("4", { exact: true }).boundingBox())!
+  expect(count.x + count.width).toBeCloseTo(list.right - 8, 0)
 })
 
 test("Left folds a pack and Right unfolds it", async ({ page }) => {

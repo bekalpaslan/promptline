@@ -109,6 +109,14 @@ const INDENT_PACK_CHILDREN = "[--tree-indent:1.0625rem]"
 const INDENT_GROUP_CHILDREN = "[--tree-indent:2.125rem]"
 const INDENT = "pl-[var(--tree-indent,0px)] pr-0"
 
+// The sidebar's rows and headers run the panel's whole width with square
+// ends (the user's call, 2026-12-30): inset and rounded, the selected row
+// read as a bordered box, and its count touched the end of the fill. The
+// panel's 8 px inset is the row's own padding, so the chevrons, names and
+// counts stand where they did, on the search box's edges. The popup's rows
+// keep the rounded fill inside its search box's width.
+export const TREE_BLEED = "rounded-none pl-[calc(var(--tree-indent,0px)+0.5rem)] pr-2"
+
 // The glyph slot a header's chevron (or the pin and search glyphs on the
 // popup's Pinned and Results headers) sits in: 20 px wide and the row's
 // 20 px line tall (so a header keeps its height), the 16 px glyph at its

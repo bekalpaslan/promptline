@@ -237,6 +237,15 @@ has moved it, focus, a search hit), not structure, per the design system's "ink 
 `heading` tokens are ink colours. In the overview a group is a heading over
 a hairline, not a panel.
 
+**In the sidebar the highlight runs the panel's whole width, with square
+ends** (`TREE_BLEED`, the user's call on 2026-12-30): selected, hovered or
+under a drag, a row is a band from one edge of the panel to the other (to
+the scrollbar while the list scrolls). Inset and rounded, it read as a
+bordered box and the count touched the end of the fill. The panel's 8 px
+inset is the row's own padding, so chevrons, names, counts and pins stand
+on the search box's edges as before. The popup's rows keep the rounded fill
+inside the search box's width, and its counts flush on it.
+
 **The one colour a tree may carry is a pack's own**, and it is the user's
 choice, not the app's: a pack given a colour (*Packs and their files*)
 shows an 8 px dot (`PackSwatch`, `components/tree.tsx`) at the right of
