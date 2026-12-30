@@ -28,7 +28,7 @@ browser, Cursor, a PR comment box, anywhere.
 
 Your agent stops to ask, and you answer with the same words you typed an hour
 ago. Now it's one click: the agent proposes a plan, you press the hotkey and
-click **"Go ahead"**, and it's pasted where you were. Turn on **Auto enter** for
+click **"Go ahead"**, and it's pasted where you were. Turn on **Auto paste** for
 that prompt and Promptline presses Enter for you, so it's sent too.
 
 ## Install
@@ -211,7 +211,8 @@ Unset config parameters downgrade to fill-in fields instead of pasting holes.
 The editor's **Placeholders** card shows what the prompt's text holds, each
 as a chip with an × that takes it out of the text, the config values beside
 their names, and one "insert…" chip for adding more: a typed name, or a
-built-in or a field name the rest of your library already uses.
+built-in or a field name the rest of your library already uses. A new prompt
+also lays out the built-ins and the names its pack uses, a click each.
 
 ## The popup
 
@@ -248,7 +249,7 @@ built-in or a field name the rest of your library already uses.
   window you used, so a run of short replies to an agent is one click each.
   Drag the hint bar to move it; **Esc** (or the hotkey, while the popup is
   in front) closes it and ends Keep open
-- **Auto enter** (a toggle under a prompt's text in the editor) presses
+- **Auto paste** (a toggle under a prompt's text in the editor) presses
   Enter for you after the paste, for quick replies like "LGTM" or `/clear`.
   The popup marks those rows with ↵ and its hint bar says "paste and
   enter"; a copy never enters. It stays in your library and never travels

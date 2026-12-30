@@ -403,7 +403,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
             className="min-h-[calc(4lh+1.5rem)] max-h-[calc(10lh+1.5rem)] resize-none rounded-none border-0 bg-transparent px-3 py-3 leading-relaxed placeholder:text-muted-foreground/80 focus-visible:ring-0 dark:bg-transparent"
           />
         </div>
-        {/* Auto enter: the field's footer. Off, it is the "Prompt" header's
+        {/* Auto paste: the field's footer. Off, it is the "Prompt" header's
             quiet twin under the field. On, it lights up in Warn, the colour
             that says "this changes what happens" in every theme (pins,
             locks, "paste without clipboard"): the unset-config strip's tint,
@@ -423,7 +423,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
           title="The popup presses Enter after pasting this prompt, so it is sent at once. For quick replies; never for commands you want to read first"
         >
           <Switch
-            aria-label="Auto enter"
+            aria-label="Auto paste"
             checked={!!snippet.autoEnter}
             onCheckedChange={(on) => {
               const id = snippet.id
@@ -434,7 +434,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
             className="data-checked:bg-(--warn) data-checked:focus-visible:ring-(--warn)/50"
             thumbClassName="data-checked:bg-background"
           />
-          <span className={cn("text-ui font-semibold", !snippet.autoEnter && "section-title")}>Auto enter</span>
+          <span className={cn("text-ui font-semibold", !snippet.autoEnter && "section-title")}>Auto paste</span>
           <span className={cn("min-w-0 truncate text-xs", snippet.autoEnter && "text-foreground")}>· presses Enter after the popup pastes it</span>
         </label>
         {badNames.length > 0 && (
@@ -448,6 +448,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
       <TagStrip snippetId={snippet.id} tags={tags} onChange={editTags} />
 
       <ParamsPanel
+        snippet={snippet}
         text={text}
         textRef={textRef}
         configValues={configValues}

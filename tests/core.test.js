@@ -1066,6 +1066,18 @@ test('dropNumberedCopies leaves out the copies of a name that is present, keeps 
   assert.deepEqual(core.dropNumberedCopies([]), []);
 });
 
+test('usedPlaceholders ranks names by how many prompts hold them, and keeps {{config}} apart from {field}', () => {
+  const texts = (...list) => list.map(text => ({ text }));
+  assert.deepEqual(
+    core.usedPlaceholders(texts('{goal} {goal} {goal}', '{file} on {{branch}}', '{file} {goal_2} {goal}', '{{branch}} {file}')),
+    [{ name: 'file', config: false }, { name: 'branch', config: true }, { name: 'goal', config: false }],
+    'counted per prompt, ties A-Z, no numbered copy'
+  );
+  assert.deepEqual(core.usedPlaceholders(texts('{clipboard} {date} {Goal} {0}')), [], 'built-ins, near-misses and slots are not names');
+  assert.deepEqual(core.usedPlaceholders(texts('{team}', '{{team}}', '{{team}}')), [{ name: 'team', config: true }], 'one entry, the way it is mostly written');
+  assert.deepEqual(core.usedPlaceholders([]), []);
+});
+
 test('numbered names fill, expand and downgrade like any other (the paste path)', () => {
   assert.equal(core.fillFields('{goal} / {goal_2}', { goal: 'a', goal_2: 'b' }), 'a / b');
   assert.equal(core.expandConfig('{{repo_2}}', { repo_2: 'x' }), 'x');

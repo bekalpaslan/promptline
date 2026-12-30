@@ -77,6 +77,26 @@
     });
   }
 
+  // The names these prompts ask for or save a value under, most used first
+  // (by how many prompts hold each, then A-Z), less the numbered copies.
+  // `config` says the name is written {{name}} in more of them than {name}.
+  function usedPlaceholders(snippets) {
+    const use = new Map();
+    for (const s of snippets) {
+      const fields = customFields(s.text), configs = configNames(s.text);
+      for (const name of new Set([...fields, ...configs])) {
+        const u = use.get(name) || { prompts: 0, field: 0, config: 0 };
+        u.prompts++;
+        if (fields.includes(name)) u.field++;
+        if (configs.includes(name)) u.config++;
+        use.set(name, u);
+      }
+    }
+    return dropNumberedCopies(use.keys())
+      .sort((a, b) => use.get(b).prompts - use.get(a).prompts || a.localeCompare(b))
+      .map(name => ({ name, config: use.get(name).config > use.get(name).field }));
+  }
+
   // Remove every {name} / {{name}} from the text, tidying only the
   // whitespace the token leaves behind: a token between two spaces leaves
   // one, a token alone on its line takes the line with it. Nothing else in
@@ -1295,6 +1315,7 @@
     customFields,
     nextCopyName,
     dropNumberedCopies,
+    usedPlaceholders,
     removeParamToken,
     configNames,
     configValue,

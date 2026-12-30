@@ -294,7 +294,7 @@ domain renewal, with P2's Raycast fix alongside.
   `packs/`, which today the next save overwrites. **Added with the
   promotion:** the file already carries title, tags and text only
   (`sync_pack_files`), so committing one shares no uses, pins, config
-  values or Auto enter. A teammate links the same file through the same
+  values or Auto paste. A teammate links the same file through the same
   picker, since the app can't know where a repo is. Git rewrites the
   file on its own (a pull, a branch switch, a rebase in steps, a merge
   that leaves conflict markers), so a change is a quiet mark on the pack

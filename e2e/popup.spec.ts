@@ -919,8 +919,8 @@ test("Keep open: Ctrl+K or the button keeps the popup up after a paste, and Esc 
   await expect(toggle).toHaveAttribute("aria-pressed", "false")
 })
 
-test("a prompt set to Auto enter says so, and only a paste asks Rust to press Enter", async ({ page }) => {
-  // The top row is set to Auto enter (the editor's toggle)
+test("a prompt set to Auto paste says so, and only a paste asks Rust to press Enter", async ({ page }) => {
+  // The top row is set to Auto paste (the editor's toggle)
   const top = await page.getByRole("option").first().locator("bdi").first().innerText()
   const title = await page.evaluate((top) => {
     const lib = (window as unknown as { __mock: { library: { snippets: { title: string; pinned: boolean; autoEnter?: boolean }[] } } }).__mock.library
@@ -929,7 +929,7 @@ test("a prompt set to Auto enter says so, and only a paste asks Rust to press En
     return s.title
   }, top)
   await emit(page, "popup-shown")
-  const row = page.getByRole("option", { name: `${title}, auto enter`, exact: true })
+  const row = page.getByRole("option", { name: `${title}, auto paste`, exact: true })
   await expect(row.first()).toBeVisible()
   await expect(row.first()).toHaveAttribute("aria-selected", "true")
   // The bar's Enter says what it will do, and stays one line
@@ -946,7 +946,7 @@ test("a prompt set to Auto enter says so, and only a paste asks Rust to press En
   expect((await calls(page, "paste_snippet"))[1].args?.autoEnter).toBe(true)
 })
 
-test("the resting hint bar stays one line with Keep open, an Auto enter row, or both, at every width", async ({ page }) => {
+test("the resting hint bar stays one line with Keep open, an Auto paste row, or both, at every width", async ({ page }) => {
   const hint = (label: string) => page.getByText(label, { exact: true })
   const oneLine = async (first: string, last: string, what: string) => {
     const [a, b] = await Promise.all([hint(first).boundingBox(), hint(last).boundingBox()])

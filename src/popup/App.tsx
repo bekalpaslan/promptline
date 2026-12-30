@@ -397,7 +397,7 @@ export function App() {
   const send = useCallback(async (snippet: Snippet, text: string, paste: boolean) => {
     let result: string | null
     try {
-      // A prompt set to Auto enter has Rust press Enter after the Ctrl+V; a
+      // A prompt set to Auto paste has Rust press Enter after the Ctrl+V; a
       // copy never does
       result = await invoke<string | null>("paste_snippet", { text, paste, id: snippet.id, autoEnter: paste && !!snippet.autoEnter })
     } catch (e) {
@@ -1259,7 +1259,7 @@ export function App() {
   const formEmpty = form ? form.fields.filter((f) => !(formValues[f] ?? "").trim()).length : 0
   const formSends = !!form && C.nextEmptyField(form.fields, formValues, formFocus) === -1
   const formVerb = form?.paste ? (form.snippet.autoEnter ? "paste and enter" : "paste") : "copy"
-  // The selected row is set to Auto enter: the bar's Enter says so
+  // The selected row is set to Auto paste: the bar's Enter says so
   const selSends = !!selEntry?.s.autoEnter
   const hint = (
     <HintBar

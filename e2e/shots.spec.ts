@@ -162,7 +162,7 @@ for (const theme of THEMES) {
 }
 
 // The social card (og:image, 1200x630): the manager with the popup over it,
-// as the hotkey opens it (Go ahead first, with its Auto enter mark), in the
+// as the hotkey opens it (Go ahead first, with its Auto paste mark), in the
 // dark theme, composed from two fresh captures so it never waits on the
 // files above
 test("og card", async ({ page, browser }) => {

@@ -85,7 +85,7 @@ export function HintBar({
   empty: boolean
   /** The selected row would paste a hole where the clipboard goes */
   selHole: boolean
-  /** The selected row is set to Auto enter */
+  /** The selected row is set to Auto paste */
   selSends: boolean
   /** The preview card is open from the keyboard, and whether it holds more than fits */
   keyCard: boolean

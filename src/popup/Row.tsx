@@ -130,8 +130,8 @@ export const Row = memo(function Row({
       role="option"
       aria-selected={selected}
       aria-describedby={describedBy}
-      // A prompt set to Auto enter says so: Enter here also presses Enter there
-      aria-label={s.autoEnter ? `${s.title}, auto enter` : s.title}
+      // A prompt set to Auto paste says so: Enter here also presses Enter there
+      aria-label={s.autoEnter ? `${s.title}, auto paste` : s.title}
       // No name tooltip: it would sit on top of the preview card the same
       // hover opens (the card carries the full title). Only the
       // empty-clipboard warning is worth a title.
@@ -166,9 +166,9 @@ export const Row = memo(function Row({
             address, read with the title, not with the tags */}
         <span className="flex min-w-0 items-center gap-1.5">
           <HighlightedTitle title={s.title} indices={indices} />
-          {/* Auto enter: the Enter it will press, beside the title */}
+          {/* Auto paste: the Enter it will press, beside the title */}
           {s.autoEnter && (
-            <span aria-hidden title="Auto enter: Enter is pressed for you after pasting" className="flex shrink-0 text-muted-foreground">
+            <span aria-hidden title="Auto paste: Enter is pressed for you after pasting" className="flex shrink-0 text-muted-foreground">
               <RiCornerDownLeftLine className="size-3.5" />
             </span>
           )}

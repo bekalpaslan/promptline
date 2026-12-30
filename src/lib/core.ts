@@ -17,7 +17,7 @@ export interface Snippet {
   pinnedAt: number
   configValues: Record<string, string>
   /**
-   * Auto enter: press Enter after pasting it (the editor's toggle under the
+   * Auto paste: press Enter after pasting it (the editor's toggle under the
    * prompt). Personal state like `pinned`: never in a pack file, export or
    * import. Absent while off (Rust leaves it out of snippets.json).
    */
@@ -177,6 +177,8 @@ interface PromptlineCore {
   /** Another copy of a field with its own value: the next free `<stem>_<n>`, from 2 */
   nextCopyName: (name: string, text: string) => string
   dropNumberedCopies: (names: Iterable<string>) => string[]
+  /** The field and config names these prompts use, most used first; `config` = mostly written {{name}} */
+  usedPlaceholders: (snippets: Pick<Snippet, "text">[]) => { name: string; config: boolean }[]
   removeParamToken: (text: string, name: string) => string
   configNames: (text: string) => string[]
   expandConfig: (text: string, values?: Record<string, string>) => string

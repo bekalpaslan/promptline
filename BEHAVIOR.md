@@ -289,8 +289,16 @@ that takes the token out of the text (`removeParamToken`), plus one
 "insert…" chip whose menu takes a typed name (`{{name}}` in braces for a
 config parameter) and offers the built-ins and the library's field names
 the text lacks; the three cards of "Advanced options" offered every name
-in the library to a prompt that used one. Tags are the prompt's own as
-chips with an ×, and a box that completes every other tag as it is typed.
+in the library to a prompt that used one. The card has the menu's two
+groups, under its kind of heading: *System*, the built-ins, there when the
+text holds one; and *Custom*, always there: the fields, the insert chip,
+and under them the config parameters with their values. A new prompt holds
+none, so its groups also lay out what could go in, as + chips: every
+built-in, and the names its pack's other prompts use (most used first, six
+at most, `usedPlaceholders`). A name turns into the text's own chip once it
+is in. The offers stay while the prompt is being written and are gone the
+next time it opens. Tags are the prompt's own as chips with an ×, and a box
+that completes every other tag as it is typed.
 
 **The editor autosaves, and says so in one place.** Every edit lands
 through a 600 ms debounce (`update_snippet`, only the fields the editor
@@ -1142,7 +1150,7 @@ replies to an agent. While it is on (`AppState.keep_open`):
   icon).
 - The hint bar shows `Ctrl K kept open` where `Esc close` was.
 
-**Auto enter** is a switch on a prompt (the editor's footer under the
+**Auto paste** is a switch on a prompt (the editor's footer under the
 prompt field, the switch leading: quiet like the "Prompt" header while
 off, lit in Warn while on, the unset-config strip's tint, since Warn is
 the colour that means "this changes what happens" in every theme; the
@@ -1153,7 +1161,7 @@ queue keeps the keys in order; the pause is for an app that takes a large
 paste slowly, a terminal collapsing it) and presses Enter. Only a paste
 enters: a copy, Ctrl+Enter, the manager-in-front fallback and a refused
 target never do. The popup says it before Enter does it: a ↵ mark beside
-the row's title, the row's accessible name ("…, auto enter"), the hint
+the row's title, the row's accessible name ("…, auto paste"), the hint
 bar's `↵ paste and enter` (`enter without clipboard` in Warn, where the
 paste would carry a hole),
 the action panel's "Paste and enter", the form's "paste and enter", and
@@ -1161,6 +1169,9 @@ the action panel's "Paste and enter", the form's "paste and enter", and
 Keep open's `Ctrl K kept open`, crowds the bar: while either shows, actions
 wait for 540 px, preview for about 585, fold and the clipboard key leave it, and
 beside `paste and enter`, copy goes below 400.
+It was called *Auto enter* until 2026-12-30; the stored key and the code
+keep that name (`autoEnter`), so a library already set needs no migration.
+
 It is **personal state**, like `pinned`: `snippet.autoEnter` lives in
 `snippets.json` only (left out while false), never in a pack file, an
 export or an import, so a shared or agent-written pack can't arrive set to
