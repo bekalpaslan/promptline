@@ -874,7 +874,7 @@ export function App() {
                 it sits, its use count, Pin, its menu), and only that: with
                 an overview or Settings in the pane there is no bar (an empty
                 ruled strip stood there, 2026-10-10). The Settings gear that
-                stood here alone lives in the sidebar's foot. */}
+                stood here alone sits at the sidebar's top right. */}
             <EditorCrumbs />
             {settingsOpen ? (
               <Settings />

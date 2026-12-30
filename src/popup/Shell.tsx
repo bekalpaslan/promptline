@@ -71,7 +71,7 @@ export function Shell({
     // both windows (2026-10-10; the darker of the two was the better).
     // Its insets are the sidebar's too: 8 px at the sides and the top,
     // 8 px between strips (the sidebar's search row, New and tree), and
-    // the hint bar at the foot edge to edge, as the sidebar's foot is (the
+    // the hint bar at the foot edge to edge (the
     // user wanted the two windows' margins the same, 2026-10-10; both were
     // 12 px at the sides and top until the user's call of 2026-11-08).
     <div data-tauri-drag-region className="flex h-dvh flex-col gap-2 overflow-hidden rounded-2xl border border-input bg-sidebar px-2 pt-2 text-foreground shadow-(--shadow-shell)">
@@ -138,9 +138,9 @@ export function Shell({
           Keep open pin, keeps its own press (startWindowDrag skips it). */}
       <div
         className={cn(
-          // The sidebar's foot (components/foot.tsx), with the hints in mono
+          // The foot (components/foot.tsx), with the hints in mono
           // and 6 px apart; it breaks out of the shell's side padding to
-          // run edge to edge like the sidebar's. The 38 px of right padding
+          // run edge to edge. The 38 px of right padding
           // are the pin's gutter (the inset, the 24 px button, a hint gap),
           // so a hint never runs under it; the bar's hints have that much
           // less room than the window, and the tiers below allow for it
@@ -158,7 +158,7 @@ export function Shell({
             and the sidebar's Settings gear in every other way (a 24 px
             button with a 16 px icon on the bar's 8 px inset, pressed in
             the secondary fill, not the accent, which is the selected
-            row's): the two feet end in the same control. It replaced a
+            row's). It replaced a
             toggle beside the search box and the open hand that marked the
             bar while kept open (2026-10-31): the pin says what the bar is
             for, a palette kept beside the work and moved by this bar. Tab

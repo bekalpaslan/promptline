@@ -806,6 +806,32 @@
     return rest;
   }
 
+  // The sidebar while a prompt is dragged: the tree without the lifted row,
+  // and where that row sat. A group it leaves empty stays, so the row can go
+  // back, and `count` stays each pack's own. Null when the prompt isn't in
+  // the tree; never mutates.
+  function liftPrompt(tree, id) {
+    let home = null;
+    const without = (items, pack, group) => {
+      const index = items.findIndex(s => s.id === id);
+      if (index === -1) return items;
+      home = { pack, group, index };
+      return items.filter(s => s.id !== id);
+    };
+    const lifted = tree.map(p => ({
+      ...p,
+      ungrouped: without(p.ungrouped, p.name, ''),
+      groups: p.groups.map(g => ({ ...g, items: without(g.items, p.name, g.name) })),
+    }));
+    return home && { tree: lifted, home };
+  }
+
+  // Where a prompt lands among `items` when the list sorts itself: the index
+  // the sort gives it. Under "custom" the drop picks the index instead.
+  function landingIndex(items, prompt, orderBy) {
+    return sortPrompts([...items, prompt], orderBy).findIndex(s => s.id === prompt.id);
+  }
+
   // Every row of the grouped sidebar as drawn, in order: the keyboard's
   // tree (one tabbable row, Up/Down move through these, Right steps to the
   // row after an open pack or group, Left goes to `parent`) and the flat
@@ -1364,6 +1390,8 @@
     groupOrder,
     displayOrder,
     placePrompt,
+    liftPrompt,
+    landingIndex,
     treeRows,
     freeName,
     packNamed,

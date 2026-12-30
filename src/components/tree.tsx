@@ -11,8 +11,8 @@ import { SELECTED_BAR } from "@/components/menu-styles"
 // was a 1.5 px Warn bar at the row's left edge in both trees and on the
 // card, with a legend at the sidebar's foot, until 2026-10-10, when the
 // user found the bar a glow and asked for a colourless pin instead.
-export function PinMark() {
-  return <RiPushpin2Line data-pin aria-hidden className="size-3 shrink-0 text-muted-foreground opacity-70" />
+export function PinMark({ className }: { className?: string }) {
+  return <RiPushpin2Line data-pin aria-hidden className={cn("size-3 shrink-0 text-muted-foreground opacity-70", className)} />
 }
 
 // A pack's colour, when it has one (BEHAVIOR.md "Packs and their files"):

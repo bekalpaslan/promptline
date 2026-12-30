@@ -1066,6 +1066,27 @@ test('dropNumberedCopies leaves out the copies of a name that is present, keeps 
   assert.deepEqual(core.dropNumberedCopies([]), []);
 });
 
+test('liftPrompt draws the tree without the dragged prompt, keeps the group it empties, and says where it sat', () => {
+  const s = (id, pack, group = '') => ({ id, title: id, text: 'x', pack, group });
+  const tree = core.packTree([s('a', 'P'), s('b', 'P'), s('c', 'P', 'G'), s('d', 'Q')], ['P', 'Q'], 'P');
+  const before = JSON.stringify(tree);
+  const { tree: lifted, home } = core.liftPrompt(tree, 'c');
+  assert.deepEqual(home, { pack: 'P', group: 'G', index: 0 });
+  assert.deepEqual(lifted[0].groups, [{ name: 'G', items: [] }], 'the emptied group stays to go back to');
+  assert.deepEqual(core.liftPrompt(tree, 'b').home, { pack: 'P', group: '', index: 1 });
+  assert.equal(core.liftPrompt(tree, 'gone'), null);
+  assert.equal(JSON.stringify(tree), before, 'never mutates');
+});
+
+test('landingIndex is where the sort puts a prompt, pins first', () => {
+  const s = (id, uses, pinned = false) => ({ id, title: id, uses, pinned });
+  const items = [s('pin', 0, true), s('nine', 9), s('two', 2)];
+  assert.equal(core.landingIndex(items, s('five', 5), 'uses'), 2);
+  assert.equal(core.landingIndex(items, s('new', 1, true), 'uses'), 0);
+  assert.equal(core.landingIndex(items, s('zed', 5), 'title'), 3);
+  assert.equal(core.landingIndex([], s('x', 1), 'uses'), 0);
+});
+
 test('usedPlaceholders ranks names by how many prompts hold them, and keeps {{config}} apart from {field}', () => {
   const texts = (...list) => list.map(text => ({ text }));
   assert.deepEqual(

@@ -300,7 +300,7 @@ also lays out the built-ins and the names its pack uses, a click each.
   packs in the same order. Groups move within their pack the same way
 - Every control is reachable from the keyboard, including context menus, and
   labelled for screen readers
-- **Settings** (⚙, at the sidebar's foot): record a hotkey by pressing it,
+- **Settings** (⚙, at the sidebar's top right): record a hotkey by pressing it,
   then **Apply** it; autostart (a login launch stays in the tray; the
   manager opens from the tray icon); theme (Instrument, the default,
   Indigo, Clay, Graphite or Plum, each with a light and a dark side); mode (System / Light / Dark,

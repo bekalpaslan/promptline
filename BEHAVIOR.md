@@ -71,18 +71,25 @@ rename and the delete-group dialog it drives, so both surfaces offer the
 same menu; only "Move up/down" is sidebar-only, since the overview's grid
 has no row order to move within. Packs and groups move from that menu (and
 Alt+Up/Down) only: a header is no drag handle, since a press on it
-selects it. A prompt row lifts on press-and-hold and moves: the row stays
-where it is, dimmed, while a ghost of its title travels with the pointer,
-the pack or group header under the pointer (a header, or any row under it;
-a row inside a group means the group) takes the hover fill and a Focus
-ring, and the release moves the prompt there, the same write the row's
-"Move to" menu makes. The prompt's own pack or group and a locked pack are
-no target, and nothing animates. Through 0.2.22 the drag arranged
-instead: the rows parted and slid for the lifted row (`C.placePrompt`,
-`flip.ts`) and the drop saved an order; before 0.2.19 an insertion line
-marked the spot. The user wanted a move, not an arrangement (2026-10-10),
-so ordering stays on Alt+Up/Down and the menu's Move up/down (the Display
-menu says so), which still take the custom order through
+selects it. A prompt row lifts on press-and-hold and moves: a ghost of its
+title travels with the pointer, and the tree shows where the release will
+put it (2026-12-30). A slot the row's height, ringed in Focus with the
+title dimmed in it, stands in the pack or group under the pointer (a
+header, or any row under it; a row inside a group means the group), whose
+header takes the hover fill, and the other rows slide to make room
+(`row-slide.ts`, 160 ms, none with reduced motion). **The slot is the
+truth, not the pointer**: while the list sorts itself (Most used, A–Z) it
+opens at the prompt's sorted place (`C.landingIndex`), and only under
+Custom, where the order is the user's, does it follow the pointer between
+the rows, the prompt's own pack included, and save that place. So a drop
+never switches the sort, which is what the user turned down in the drag
+that arranged (through 0.2.22; 2026-10-10 to 2026-12-30 only the target's
+header lit up and nothing moved). With no target (a locked pack, outside
+the list, its own pack or group while the list sorts itself) the slot is
+back where the row came from. A folded pack or group shows the slot under
+its header and stays folded. The slot holds until the write lands, so the
+row doesn't jump home in between. Ordering without the mouse stays on
+Alt+Up/Down and the menu's Move up/down, which switch to Custom through
 `C.placePrompt`. In one list there is nothing to drop on, so rows don't
 lift there. A lifted row is put back where it was, with nothing written,
 when the gesture breaks off rather than ends (Escape, the browser taking
@@ -808,7 +815,7 @@ title 17 px in, on its header's name column (4 and 24 from 2026-10-22,
 the chevron centred in its slot, until 2026-11-30; 8 and 28 from
 2026-10-16, the chevron on the icon column, until the user took the
 dicehub kit's flush rows). The hint bar is the other exception since 2026-10-10:
-it is the sidebar's foot, edge to edge on the window, and its first key
+it runs edge to edge on the window, and its first key
 starts on the strips' edge (*Keep open*, below). The list used to carry
 2 px of side padding, so a row's fill was narrower than the box above it,
 and the five strips began on five different lines (9, 8, 10, 6 and 4 px).
@@ -1126,12 +1133,10 @@ replies to an agent. While it is on (`AppState.keep_open`):
   `data-tauri-drag-region` answers only a press on the element itself and
   the hints are spans inside it), with the grab cursor, and the grabbing
   cursor for 260 ms on a press (Windows runs the move itself, so the
-  release never reaches the page and a timer lets go). The bar is the
-  sidebar's foot
-  (`components/foot.tsx`: 32 px, a rule above, the strips' 8 px inset,
-  edge to edge on the window, the micro size in the muted ink), since the
-  two say the same kind of thing, what the marks and keys on the screen
-  mean; the hints are the popup's own, in mono and 6 px apart. The shell's
+  release never reaches the page and a timer lets go). The bar
+  (`components/foot.tsx`) is 32 px, with a rule above, the strips' 8 px
+  inset, edge to edge on the window, in the micro size and the muted ink;
+  the hints are in mono and 6 px apart. The shell's
   insets are the
   sidebar's too: 8 px at the sides and the top and 8 px between strips
   (the user wanted the two windows' margins the same, 2026-10-10; it was
@@ -1140,8 +1145,7 @@ replies to an agent. While it is on (`AppState.keep_open`):
   frame (the shell's padding and the gaps between strips) drags too, but it
   was too thin to find. The popup stays where it is dragged until
   Keep open ends, and a later summon opens at the cursor again.
-- The **Keep open pin** ends the bar as the Settings gear ends the
-  sidebar's foot: a 24 px button with a 16 px icon, its right edge on the
+- The **Keep open pin** ends the bar: a 24 px button with a 16 px icon, its right edge on the
   strips' edge (the search box's, as the first hint is on the left), the
   same thumbtack a pinned prompt wears, outlined while off and filled and
   pressed (the secondary fill, the gear's, not the accent, which is the
@@ -2264,12 +2268,14 @@ the theme is `palette`, the names from before there was a second axis;
 renaming the key would have meant a migration for a label. With the footer
 gone and the "Prompts" heading with it (the window is Promptline and the
 list is visibly prompts; the landmark keeps its name through
-`aria-label`), the sidebar is search, Display, New, the tree and a foot
-that holds the Settings gear; the bar above the pane
+`aria-label`), the sidebar is search, Display and the Settings gear on one
+row, then New and the tree, which runs to the window's foot; the bar above the pane
 is the open prompt's crumb line, and there is no bar while an overview
 or Settings is in the pane. Until 2026-10-10 the gear stood alone
 in that bar and the crumbs were the editor's first line; the user wanted
-the crumbs up there and the gear out of the pane's way.
+the crumbs up there and the gear out of the pane's way. It sat at the
+sidebar's foot, on a bar that held nothing else, until 2026-12-30, when
+the user moved it up beside Display.
 
 `.dark` on `<html>` swaps CSS custom properties. It also sets `color-scheme`,
 which is what makes native UI the webview paints itself — scrollbars, `<select>`

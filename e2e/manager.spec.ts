@@ -369,9 +369,11 @@ test("a pinned prompt's row carries a quiet pin at its right and no bar", async 
   await expect(pinned.locator("[data-pin]")).toHaveCount(1)
   await expect(plain.locator("[data-pin]")).toHaveCount(0)
   const [rowBox, pinBox] = await Promise.all([pinned.boundingBox(), pinned.locator("[data-pin]").boundingBox()])
-  // 8 px in from the row's end, on the counts' column: the row runs to the
-  // panel's edge (its own test, below)
-  expect(pinBox!.x + pinBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width - 8, 0)
+  // Its ink ends where the counts' digits do, 8 px in from the row's end
+  // (the glyph's box is 2 px wider at the right, taken back by a margin)
+  expect(pinBox!.x + pinBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width - 6, 0)
+  const ink = await pinned.locator("[data-pin] path").evaluate((e) => e.getBoundingClientRect().right)
+  expect(Math.abs(ink - (rowBox!.x + rowBox!.width - 8))).toBeLessThan(1)
   expect(await pinned.evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none")
   await expect(page.getByRole("complementary", { name: "Prompts" }).getByText("pinned", { exact: true })).toHaveCount(0)
 })
@@ -637,6 +639,10 @@ test("the crumb's chevron moves the prompt, and the autosave keeps the move", as
 
 test("Settings replaces the pane; the gear, pressed, closes it again", async ({ page }) => {
   const gear = page.getByRole("button", { name: "Settings", exact: true })
+  // It ends the filter's row, after Display
+  const [gearBox, displayBox] = await Promise.all([gear.boundingBox(), page.getByRole("button", { name: /^Display options/ }).boundingBox()])
+  expect(gearBox!.y).toBeCloseTo(displayBox!.y, 0)
+  expect(gearBox!.x).toBeGreaterThan(displayBox!.x + displayBox!.width)
   await gear.click()
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
   await expect(page.getByRole("radiogroup", { name: "Mode" })).toBeVisible()
@@ -1047,9 +1053,10 @@ test("a held row floats and drops into the pack or group under the pointer", asy
   await page.mouse.down()
   await page.waitForTimeout(250) // past the 180 ms hold
   await page.mouse.move(a.x + 60, a.y + a.height / 2 + 4, { steps: 2 })
-  // The ghost carries the title and follows the pointer; the row stays put
+  // The ghost carries the title and follows the pointer; a slot keeps the
+  // row's place until there is somewhere to land
   await expect(ghost).toHaveText("Bisect a regression")
-  await expect(row).toHaveAttribute("aria-level", "3")
+  await expect(tree(page).locator("[data-group='Debugging'] [data-drop-slot]")).toHaveCount(1)
   await starter.scrollIntoViewIfNeeded()
   const b = (await starter.boundingBox())!
   await page.mouse.move(b.x + 40, b.y + b.height / 2, { steps: 4 })
@@ -1062,6 +1069,100 @@ test("a held row floats and drops into the pack or group under the pointer", asy
   await expect(page.getByText('Moved "Bisect a regression" to "Starter"')).toBeVisible()
   await expect(ghost).toHaveCount(0)
   await expect(starter).not.toHaveAttribute("data-drop-target", "true")
+})
+
+// Lifts a sidebar row and leaves the button down; `over` then moves the
+// pointer to a point in a row, `at` of the way down it
+const liftRow = async (page: P, row: ReturnType<typeof promptRow>) => {
+  await row.scrollIntoViewIfNeeded()
+  const a = (await row.boundingBox())!
+  await page.mouse.move(a.x + 60, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(250) // past the 180 ms hold
+}
+const over = async (page: P, l: ReturnType<typeof promptRow>, at = 0.5) => {
+  await l.scrollIntoViewIfNeeded()
+  const b = (await l.boundingBox())!
+  await page.mouse.move(b.x + 60, b.y + b.height * at, { steps: 5 })
+  await page.waitForTimeout(220) // the slide
+}
+// A pack's rows as drawn, the slot in brackets
+const drawn = (page: P, pack: string) =>
+  tree(page).locator(`[data-pack='${pack}']`).evaluate((e) =>
+    [...e.querySelectorAll<HTMLElement>("[data-id], [data-drop-slot]")].map((r) => (r.hasAttribute("data-drop-slot") ? `[${r.innerText.trim()}]` : r.title))
+  )
+
+test("a dragged prompt's slot opens where the sort will put it, the rows slide apart, and the drop lands there", async ({ page }) => {
+  await liftRow(page, promptRow(page, "Bisect a regression"))
+  const target = promptRow(page, "Loose prompt")
+  const review = tree(page).getByRole("treeitem", { name: /^Debugging, / })
+  const was = (await review.boundingBox())!.y
+  await over(page, target)
+  // Most used: Bisect (7 uses) goes above Loose prompt (5), wherever in the
+  // pack's own rows the pointer is
+  expect((await drawn(page, "Mock Groups")).slice(0, 2)).toEqual(["[Bisect a regression]", "Loose prompt"])
+  // The row it opened above moved down by a row and its gap
+  expect((await review.boundingBox())!.y - was).toBeCloseTo(26, 0)
+  const shown = (await drawn(page, "Mock Groups")).map((t) => t.replace(/[[\]]/g, ""))
+  await page.mouse.up()
+  await expect.poll(() => calls(page, "save_snippets")).toHaveLength(1)
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(0)
+  // What was shown is what is there
+  expect(await drawn(page, "Mock Groups")).toEqual(shown)
+  // The sort is still the user's
+  expect(await page.evaluate(() => localStorage.getItem("orderBy"))).not.toBe("custom")
+})
+
+test("the rows slide to make room rather than jump, and jump when motion is reduced", async ({ page }) => {
+  const moving = () => page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition) && (a.effect as KeyframeEffect).target instanceof HTMLElement && ((a.effect as KeyframeEffect).target as HTMLElement).getAttribute("role") === "treeitem").length)
+  const nudge = async () => {
+    await liftRow(page, promptRow(page, "Bisect a regression"))
+    const b = (await promptRow(page, "Loose prompt").boundingBox())!
+    await page.mouse.move(b.x + 60, b.y + b.height / 2)
+  }
+  await nudge()
+  await expect.poll(moving, { intervals: [10] }).toBeGreaterThan(0)
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+  await page.waitForTimeout(250)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await nudge()
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(1)
+  expect(await moving()).toBe(0)
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+})
+
+test("under Custom the slot follows the pointer between the rows, and the drop saves that place", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("orderBy", "custom"))
+  await page.reload()
+  await expect(promptRow(page, "Loose prompt")).toBeVisible()
+  const everyday = async () => (await library(page)).filter((s) => s.pack === "Everyday").map((s) => s.title)
+  const [first] = await everyday()
+  await liftRow(page, promptRow(page, "Loose prompt"))
+  const into = tree(page).locator("[data-pack='Everyday'] [data-id]")
+  const second = (await into.nth(1).getAttribute("title"))!
+  // The lower half of the first row: after it, before the second
+  await over(page, into.first(), 0.8)
+  expect((await drawn(page, "Everyday")).slice(0, 3)).toEqual([first, "[Loose prompt]", second])
+  await page.mouse.up()
+  await expect.poll(() => calls(page, "save_snippets")).toHaveLength(1)
+  expect((await everyday()).slice(0, 3)).toEqual([first, "Loose prompt", second])
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(0)
+  expect((await drawn(page, "Everyday")).slice(0, 3)).toEqual([first, "Loose prompt", second])
+})
+
+test("a folded pack shows the slot under its header while it is the target, and stays folded", async ({ page }) => {
+  const starter = tree(page).getByRole("treeitem", { name: /^Starter, / })
+  await starter.focus()
+  await page.keyboard.press("ArrowLeft")
+  await liftRow(page, promptRow(page, "Loose prompt"))
+  await over(page, starter)
+  expect(await drawn(page, "Starter")).toEqual(["[Loose prompt]"])
+  await page.mouse.up()
+  await expect.poll(async () => (await library(page)).find((s) => s.title === "Loose prompt")?.pack).toBe("Starter")
+  await expect(starter).toHaveAttribute("aria-expanded", "false")
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(0)
 })
 
 test("the target header is highlighted while hovered and the prompt's own group is no target", async ({ page }) => {
@@ -1335,7 +1436,7 @@ test("in One list the pane shows every prompt, each card saying where it lives",
 })
 
 test("the filter's placeholder keeps to 'Filter' in a narrow sidebar", async ({ page }) => {
-  await expect(filter(page)).toHaveAttribute("placeholder", "Filter  #tag @pack >group")
+  await expect(filter(page)).toHaveAttribute("placeholder", "Filter #tag @pack >group")
   await page.setViewportSize({ width: 560, height: 400 })
   await expect(filter(page)).toHaveAttribute("placeholder", "Filter")
 })

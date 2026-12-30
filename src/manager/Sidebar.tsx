@@ -6,10 +6,12 @@ import {
   RiLink,
   RiLock2Fill,
   RiSearchLine,
+  RiSettings3Line,
 } from "@remixicon/react"
 import { C, type OrderBy, type Snippet, type TreeRow } from "@/lib/core"
 import { cn } from "@/lib/utils"
 import { Chip, Count, MATCH_HIT } from "@/components/prompt-bits"
+import { slideRows, useRowSlide } from "./row-slide"
 import { PackSwatch, PinMark, TREE_FOCUS, TREE_GLYPH, TREE_BLEED, TREE_SELECTED, TreeChevron, TreeChildren, TreeGroup, TreeName, TreeSection, treeHeaderClass, treeRowClass } from "@/components/tree"
 import { SearchClear, commitKey, searchBoxClass } from "@/components/field"
 import { DEFAULT_PACK, useManager, type LibraryFocus } from "./state"
@@ -17,14 +19,19 @@ import { useCtxMenu } from "./ctx-menu"
 import { MenuDots, groupKey, useLibraryMenus } from "./menus"
 import { say, sayUndo } from "./status"
 import { QueryMirror } from "./QueryMirror"
-import { SidebarFoot } from "./SidebarFoot"
 import { ResizeHandle, useSidebarWidth } from "./sidebar-resize"
 
 // The prompt orders as the Display menu names them
 const ORDER_LABELS: Record<OrderBy, string> = { uses: "Most used", title: "A–Z", custom: "Custom" }
 // The pack or group header a lifted row would drop into: the hover fill
 // and a 1 px Focus ring, nothing animated
-const DROP_TARGET = "bg-hover ring-1 ring-inset ring-(--focus)"
+// Where a dragged prompt lands: `index` among the pack's ungrouped rows or
+// the group's, the lifted row not counted
+type Spot = { pack: string; group: string; index: number }
+
+// The header of the pack or group a dragged prompt will land in; the slot
+// under it carries the ring
+const DROP_TARGET = "bg-hover"
 
 // A title with the filter's free-text words marked: each word's first
 // occurrence, overlaps merged, case-insensitive like the match itself
@@ -80,16 +87,21 @@ export function Sidebar() {
   const shown = m.view.kind === "overview" ? m.view.focus : null
 
   // Drag-to-move: a short press-and-hold lifts the row as a ghost under the
-  // pointer (so the gesture is discoverable), the pack or group under the
-  // pointer is highlighted, and the release moves the prompt there, the
-  // write the row's "Move to" menu makes. Nothing animates: the ghost is
-  // drawn where the pointer is and the target header takes a fill and a
-  // ring. It used to arrange instead: the rows parted and slid for the
-  // lifted row and the drop saved an order. The user wanted a move, not an
-  // arrangement (2026-10-10); ordering stays on Alt+Up/Down and the
-  // menu's Move up/down. The ghost is the row's title at the row's width.
+  // pointer (so the gesture is discoverable), and the rows part to show
+  // where the release will put it: a slot the row's height in the pack or
+  // group under the pointer, the rest sliding to make room (the user,
+  // 2026-12-30; from 2026-10-10 only the target's header lit up). The slot
+  // is the truth, not the pointer: while the list sorts itself it opens at
+  // the prompt's sorted place, and only under "Custom", where the order is
+  // the user's, does it follow the pointer between the rows. So a drop
+  // never changes the sort. The ghost is the row's title at the row's width.
   const [drag, setDrag] = useState<{ id: string; pack: string; group: string; title: string; width: number } | null>(null)
-  const [dropAt, setDropAt] = useState<{ pack: string; group: string } | null>(null)
+  const [dropAt, setDropAt] = useState<Spot | null>(null)
+  // The drop, held on screen until its write lands: the row would jump home
+  // and back while it's saved
+  const [landing, setLanding] = useState<{ id: string; at: Spot } | null>(null)
+  const dropAtRef = useRef(dropAt)
+  dropAtRef.current = dropAt
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null)
   // The scrolling list
   const listRef = useRef<HTMLDivElement>(null)
@@ -187,7 +199,7 @@ export function Sidebar() {
     if (!el) return
     const ro = new ResizeObserver(([entry]) => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-      setNarrow(entry.contentRect.width < 16 * rem)
+      setNarrow(entry.contentRect.width < 17.25 * rem)
       setDrawnWidth(Math.round(el.getBoundingClientRect().width))
     })
     ro.observe(el)
@@ -220,7 +232,16 @@ export function Sidebar() {
   // of first appearance, so a custom arrangement holds and any other order
   // carries through from the rows
   const { packNames } = m
-  const tree = useMemo(() => (grouped ? C.packTree(shownList, packNames(), DEFAULT_PACK) : null), [shownList, grouped, packNames])
+  const fullTree = useMemo(() => (grouped ? C.packTree(shownList, packNames(), DEFAULT_PACK) : null), [shownList, grouped, packNames])
+  // While a row is lifted the tree is drawn without it, and a slot stands
+  // where it will land: at the target, or back home when there is none
+  const movingId = drag?.id ?? landing?.id ?? null
+  const lift = useMemo(() => (fullTree && movingId ? C.liftPrompt(fullTree, movingId) : null), [fullTree, movingId])
+  const tree = lift?.tree ?? fullTree
+  const slot: Spot | null = lift && ((drag ? dropAt : landing?.at) ?? lift.home)
+  const liftRef = useRef(lift)
+  liftRef.current = lift
+  useRowSlide(listRef, slot ? `${slot.pack}\0${slot.group}\0${slot.index}` : "")
 
   // Every row as drawn, in order: the keyboard's tree (one tabbable row,
   // arrows move between them) and the flat id list for shift-range
@@ -373,13 +394,19 @@ export function Sidebar() {
   }
 
   // The drop's write is the row's "Move to" menu's: one updater on the
-  // current library, since the drag outlives its render
-  const moveTo = (id: string, pack: string, group: string) => {
+  // current library, since the drag outlives its render. Under Custom the
+  // prompt also goes beside the row its slot stood against.
+  const moveTo = (id: string, at: Spot, beside: { id: string; after: boolean } | null) => {
+    const { pack, group } = at
     const title = m.snippets.find((s) => s.id === id)?.title ?? ""
+    const stays = drag?.pack === pack && drag.group === group
     return m
-      .persist((cur) => cur.map((s) => (s.id === id ? { ...s, pack, group } : s)))
+      .persist((cur) => {
+        const moved = cur.map((s) => (s.id === id ? { ...s, pack, group } : s))
+        return (beside && C.placePrompt(moved, id, beside.id, beside.after, false)) || moved
+      })
       .then(
-        () => say(group ? `Moved "${title}" to "${pack}" › "${group}"` : `Moved "${title}" to "${pack}"`),
+        () => say(stays ? `Moved "${title}"` : group ? `Moved "${title}" to "${pack}" › "${group}"` : `Moved "${title}" to "${pack}"`),
         () => {} // already toasted
       )
   }
@@ -387,30 +414,65 @@ export function Sidebar() {
   // under it is the target, and the release moves the prompt there
   useEffect(() => {
     if (!drag) return
+    const me = m.snippets.find((s) => s.id === drag.id)
+    const itemsAt = (pack: string, group: string) => {
+      const p = liftRef.current?.tree.find((x) => x.name === pack)
+      return (group ? p?.groups.find((g) => g.name === group)?.items : p?.ungrouped) ?? []
+    }
     // What the pointer is over resolves to a pack or a group: a header, or
     // any row under it (a row inside a group means the group, an ungrouped
-    // row its pack). The prompt's own place and a locked pack are no target.
-    const targetAt = (x: number, y: number) => {
-      const el = document.elementFromPoint(x, y) as HTMLElement | null
-      const section = el?.closest<HTMLElement>("[data-pack]")
-      if (!section || !listRef.current?.contains(section)) return null
-      const pack = section.dataset.pack!
-      const group = el!.closest<HTMLElement>("[data-group]")?.dataset.group ?? ""
-      if (m.isLocked(pack) || (pack === drag.pack && group === drag.group)) return null
-      return { pack, group }
+    // row its pack). A locked pack is no target. Rows are found by where
+    // they are laid out, not where a slide has them for the moment, or a
+    // row passing under a still pointer would be taken for the target. Over
+    // the slot nothing changes: the rows parted around the pointer.
+    const targetAt = (x: number, y: number, cur: Spot | null): Spot | null => {
+      const list = listRef.current
+      const box = list?.getBoundingClientRect()
+      if (!list || !box || !me || x < box.left || x > box.right || y < box.top || y > box.bottom) return null
+      const at = y - (asideRef.current?.getBoundingClientRect().top ?? 0) + list.scrollTop
+      const el = slideRows(list).find((r) => at >= r.offsetTop - 1 && at < r.offsetTop + r.offsetHeight + 1)
+      if (!el) return null
+      if (el.hasAttribute("data-drop-slot")) return cur
+      const pack = el.closest<HTMLElement>("[data-pack]")?.dataset.pack
+      if (pack === undefined || m.isLocked(pack)) return null
+      const group = el.closest<HTMLElement>("[data-group]")?.dataset.group ?? ""
+      const items = itemsAt(pack, group)
+      if (orderBy !== "custom") {
+        // Its own place already: the sort decides where in it
+        if (pack === drag.pack && group === drag.group) return null
+        return { pack, group, index: C.landingIndex(items, { ...me, pack, group }, orderBy) }
+      }
+      const over = items.findIndex((s) => s.id === el.dataset.id)
+      // A header: the top of what it heads, or the end when that is folded
+      if (over === -1) return { pack, group, index: el.getAttribute("aria-expanded") === "false" ? items.length : 0 }
+      return { pack, group, index: over + (at > el.offsetTop + el.offsetHeight / 2 ? 1 : 0) }
     }
     const move = (e: PointerEvent) => {
       dragMoved.current = true
       setGhost({ x: e.clientX, y: e.clientY })
-      const t = targetAt(e.clientX, e.clientY)
       // Only a change re-renders the tree
-      setDropAt((cur) => (cur?.pack === t?.pack && cur?.group === t?.group ? cur : t))
+      setDropAt((cur) => {
+        const t = targetAt(e.clientX, e.clientY, cur)
+        return cur?.pack === t?.pack && cur?.group === t?.group && cur?.index === t?.index ? cur : t
+      })
     }
     const up = (e: PointerEvent) => {
       // The button that lifted the row is the one that drops it
       if (e.button !== 0) return
-      const t = targetAt(e.clientX, e.clientY)
-      if (t) void moveTo(drag.id, t.pack, t.group)
+      // What the slot shows is what is saved
+      const t = targetAt(e.clientX, e.clientY, dropAtRef.current)
+      const home = liftRef.current?.home
+      if (t && home && !(t.pack === home.pack && t.group === home.group && t.index === home.index)) {
+        const items = itemsAt(t.pack, t.group)
+        const beside =
+          orderBy !== "custom" || !items.length
+            ? null
+            : t.index < items.length
+              ? { id: items[t.index].id, after: false }
+              : { id: items[items.length - 1].id, after: true }
+        setLanding({ id: drag.id, at: t })
+        void moveTo(drag.id, t, beside).then(() => setLanding(null))
+      }
       if (dragMoved.current) suppressClick.current = true
       setDrag(null)
       setDropAt(null)
@@ -447,7 +509,20 @@ export function Sidebar() {
       document.removeEventListener("keydown", onKey, true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drag, m.snippets])
+  }, [drag, m.snippets, orderBy])
+  // The lifted row left the tree and took the focus with it: put it back on
+  // the row once that is drawn again
+  const movedRow = useRef<string | null>(null)
+  useEffect(() => {
+    if (movingId) {
+      movedRow.current = movingId
+      return
+    }
+    const id = movedRow.current
+    movedRow.current = null
+    if (id && document.activeElement === document.body)
+      listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
+  }, [movingId])
 
   // Mouse and keyboard events both carry the modifier flags this reads
   const handleRowClick = (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }, id: string) => {
@@ -688,7 +763,6 @@ export function Sidebar() {
   const snipRow = (s: Snippet, where?: string) => {
     const multi = m.selection.size > 1 && m.selection.has(s.id)
     const active = s.id === m.activeId && m.selection.size <= 1
-    const lifted = drag?.id === s.id
     const title = s.title || "(untitled)"
     return (
       <div
@@ -710,8 +784,7 @@ export function Sidebar() {
           // 2026-10-16, when the pane alone showed it)
           TREE_SELECTED,
           multi && "outline outline-1 -outline-offset-1 outline-primary",
-          // Lifted: the row stays in place, dimmed, while its ghost travels
-          lifted ? "opacity-40" : grouped && "hover:cursor-grab"
+          grouped && "hover:cursor-grab"
         )}
         {...(grouped
           ? holdToDrag((row) => {
@@ -747,7 +820,9 @@ export function Sidebar() {
         {/* At the row's right: the drag grip on hover (the title took the
             row's left, 2026-10-10), then the pin of a pinned prompt */}
         <RiDraggable className="ml-auto size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-50" aria-hidden />
-        {s.pinned && <PinMark />}
+        {/* The glyph's own margin inside its box, taken back: its ink ends
+            where the counts' digits do */}
+        {s.pinned && <PinMark className="-mr-0.5" />}
       </div>
     )
   }
@@ -846,6 +921,27 @@ export function Sidebar() {
     )
   }
 
+  // The slot a lifted row leaves or will land in: its title, dimmed, on a
+  // ringed fill at the target; once dropped, the row as it will be
+  const moving = movingId ? m.snippets.find((s) => s.id === movingId) : undefined
+  const dropSlot = slot && (
+    <div
+      key="drop-slot"
+      data-drop-slot
+      aria-hidden
+      className={cn(treeRowClass, TREE_BLEED, drag && (dropAt ? "bg-(--focus)/10 ring-1 ring-inset ring-(--focus)/60" : "opacity-40"))}
+    >
+      <span className={cn("truncate", drag && dropAt && "opacity-60")}>
+        <bdi>{moving?.title || "(untitled)"}</bdi>
+      </span>
+      {moving?.pinned && <PinMark className="-mr-0.5 ml-auto" />}
+    </div>
+  )
+  const withSlot = (items: Snippet[], pack: string, group: string) => {
+    const drawn = items.map((s) => snipRow(s))
+    return slot && dropSlot && slot.pack === pack && slot.group === group ? [...drawn.slice(0, slot.index), dropSlot, ...drawn.slice(slot.index)] : drawn
+  }
+
   return (
     // The floor is 13rem, not 15: at the 125% UI scale and the window's
     // minimum width the pane kept 260px beside a 300px sidebar
@@ -871,7 +967,7 @@ export function Sidebar() {
       {/* No heading: the window is Promptline and the list is visibly prompts;
           the landmark keeps its name through aria-label. What is shown (the
           filter) apart from how it is shown (Display) */}
-      <div className="flex gap-1.5 px-2 pt-2 pb-2">
+      <div className="flex gap-1 px-2 pt-2 pb-2">
         <label className={cn(searchBoxClass(), "min-w-0 flex-1")}>
           <RiSearchLine className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           {scope && (
@@ -908,7 +1004,7 @@ export function Sidebar() {
                 else e.currentTarget.blur()
               }
             }}
-            placeholder={narrow ? "Filter" : "Filter  #tag @pack >group"}
+            placeholder={narrow ? "Filter" : "Filter #tag @pack >group"}
             aria-label="Filter prompts"
             title="Filter (Ctrl+F): #tag, @pack and >group narrow it, Esc clears"
             spellCheck={false}
@@ -954,6 +1050,21 @@ export function Sidebar() {
           {(!grouped || orderBy !== "uses") && (
             <span className="absolute top-1 right-1 size-1.5 rounded-full bg-(--link)" aria-hidden />
           )}
+        </button>
+        {/* Settings ends the row (at the sidebar's foot from 2026-10-10 to
+            2026-12-30, on a bar of its own that held nothing else) */}
+        <button
+          type="button"
+          aria-label="Settings"
+          aria-pressed={m.settingsOpen}
+          title={m.hotkey ? `Settings — popup hotkey: ${C.fmtHotkey(m.hotkey)}` : "Settings"}
+          className={cn(
+            "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border hover:bg-hover hover:text-foreground",
+            m.settingsOpen ? "bg-secondary text-foreground" : "text-muted-foreground"
+          )}
+          onClick={() => m.showSettings(!m.settingsOpen)}
+        >
+          <RiSettings3Line className="size-4" />
         </button>
       </div>
 
@@ -1001,7 +1112,7 @@ export function Sidebar() {
           New
         </button>
       </div>
-      <div ref={listRef} className="flex-1 overflow-y-auto pt-1 pb-3">
+      <div ref={listRef} className={cn("flex-1 overflow-y-auto pt-1 pb-3", slot && "[overflow-anchor:none]")}>
         {/* pt-1 (taken from the row above) is room for a drag's insertion mark
             above the first row, which the scroll box would otherwise clip */}
         {/* An empty library: the pane says what to do; the void under New
@@ -1022,19 +1133,30 @@ export function Sidebar() {
               const isCollapsed = faded || (!q && collapsed.has(p.name))
               return (
                 <TreeSection key={p.name} data-pack={p.name} role="presentation">
-                  {sectionTitle(p.name, p.count, isCollapsed, faded)}
+                  {sectionTitle(p.name, p.count + (slot?.pack === p.name ? 1 : 0) - (lift?.home.pack === p.name ? 1 : 0), isCollapsed, faded)}
+                  {/* A folded pack opens for the slot alone */}
+                  {isCollapsed && slot?.pack === p.name && (
+                    <TreeChildren level="pack" role="group">
+                      {slot.group ? <TreeChildren level="group">{dropSlot}</TreeChildren> : dropSlot}
+                    </TreeChildren>
+                  )}
                   {!isCollapsed && (
                     <TreeChildren level="pack" role="group">
-                      {p.ungrouped.map((s) => snipRow(s))}
+                      {withSlot(p.ungrouped, p.name, "")}
                       {p.groups.map((g) => {
                         const gc = !q && collapsedGroups.has(groupKey(p.name, g.name))
                         return (
                           <TreeGroup key={g.name} role="presentation" data-group={g.name}>
-                            {groupTitle(p.name, g.name, g.items.length, gc)}
+                            {groupTitle(p.name, g.name, g.items.length + (slot?.pack === p.name && slot.group === g.name ? 1 : 0), gc)}
                             {/* A group's rows sit where the pack's own do (tree.tsx) */}
                             {!gc && (
                               <TreeChildren level="group" role="group">
-                                {g.items.map((s) => snipRow(s))}
+                                {withSlot(g.items, p.name, g.name)}
+                              </TreeChildren>
+                            )}
+                            {gc && slot?.pack === p.name && slot.group === g.name && (
+                              <TreeChildren level="group" role="group">
+                                {dropSlot}
                               </TreeChildren>
                             )}
                           </TreeGroup>
@@ -1054,7 +1176,6 @@ export function Sidebar() {
         </div>
       </div>
 
-      <SidebarFoot />
       {menus}
       {display.element}
       <div role="status" aria-live="polite" className="sr-only">{announce}</div>
