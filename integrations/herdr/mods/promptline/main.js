@@ -7,20 +7,15 @@
 // core.js is Promptline's own ui/core.js plus an export line, so search, order
 // and placeholders follow the app; it is written by scripts/herdr-mod.mjs there.
 import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input, TextareaState, Textarea } from "gpui-base";
+import { v_flex, h_flex, InputState, Input, TextareaState, Textarea, Popup } from "gpui-base";
 import { exec, focused, home, layout, nextCommand, notify, readTextFile, run, theme, watchFolder } from "herdr";
 import core from "./core.js";
-import { findBlock, packNames, parseLibrary, withoutEnter } from "./library.js";
+import { cardLines, findBlock, packNames, parseLibrary, withoutEnter } from "./library.js";
 
 const DEFAULT_PACK = "My prompts";
 const FOLDER = "io.github.bekalpaslan.promptline";
 const RAIL = 40, WIDTH = 280;
 const PINNED = "\u0000pinned";
-
-const flat = (text) => {
-  const line = text.replace(/\s+/g, " ").trim();
-  return line.length > 200 ? `${line.slice(0, 200)}…` : line;
-};
 
 export default class Promptline extends View {
   init(_props, cx) {
@@ -116,7 +111,23 @@ export default class Promptline extends View {
     cx.notify();
   }
 
+  // The card opens once the pointer rests on a row, and moves on at once while
+  // it is open. Leaving waits a moment, so crossing to the next row keeps it.
+  hover(key, over, cx) {
+    if (over) this.over = key;
+    else if (this.over === key) this.over = null;
+    else return;
+    const want = this.over;
+    cx.timer.after(!want ? 80 : this.card ? 0 : 450, (cx) => {
+      if (this.over !== want || this.card === want) return;
+      this.card = want;
+      cx.notify();
+    });
+  }
+
   pick(s, cx) {
+    this.over = this.card = null;
+    cx.notify();
     const base = core.downgradeUnsetConfig(core.expandConfig(s.text, s.configValues));
     const names = core.customFields(base);
     if (!names.length) return this.send(s, base, cx);
@@ -189,14 +200,34 @@ export default class Promptline extends View {
     });
   }
 
+  cardView(s, asks, t) {
+    // What a click pastes: saved config values and the date are in, fields and
+    // {clipboard} stay as names (the clipboard can be private).
+    const base = core.expandBuiltins(core.downgradeUnsetConfig(core.expandConfig(s.text, s.configValues)));
+    const { lines, cut } = cardLines(core.tokenize(base), 12, 700);
+    const ink = { field: t.accent, builtin: t.ansi6 };
+    const does = asks ? `Asks for ${core.plural(asks, "value")}, then ${s.autoEnter ? "pastes and presses Enter" : "pastes"}`
+      : s.autoEnter ? "Pastes and presses Enter" : "Pastes into the focused terminal";
+    return v_flex().w(380).rounded(9).border_1().border_color(t.border).bg(t.popover).shadow_lg().text_size(12.5).text_color(t.muted)
+      .child(div().px(12).pt(10).pb(6).font_medium().text_color(t.foreground).child(s.title))
+      .child(v_flex().px(12).pb(10).children(lines.map((words) => h_flex().w_full().min_h(18).flex_wrap()
+        .children(words.map((w) => div().max_w(354).line_height("18px").text_color(ink[w.type] ?? t.muted).child(w.text)))))
+        .when(cut, (el) => el.child(div().text_color(t.dim).child("…"))))
+      .child(div().px(12).py(7).border_t(1).border_color(t.border).text_size(11.5).text_color(t.dim).child(does));
+  }
+
   row(s, where, depth, t) {
     const asks = core.requiredInputs(s).length;
-    return h_flex().id(`${where}-${s.id}`).h(26).flex_none().pl(8 + depth * 14).pr(8).gap(7).items_center().rounded(7)
-      .tooltip(flat(s.text)).text_color(t.muted).cursor_pointer()
+    const key = `${where}-${s.id}`;
+    return h_flex().id(key).relative().on_hover((over, cx) => this.hover(key, over, cx)).h(26).flex_none().pl(8 + depth * 14).pr(8).gap(7).items_center().rounded(7)
+      .text_color(t.muted).cursor_pointer()
       .hover((h) => h.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.pick(s, cx))
       .child(div().flex_1().min_w(0).truncate().child(s.title))
       .when(asks > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child(`{${asks}}`)))
-      .when(Boolean(s.autoEnter), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("↵")));
+      .when(Boolean(s.autoEnter), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("↵")))
+      // Pinned to the row's left edge, so it opens over the terminals and never over the list.
+      .when(this.card === key, (el) => el.child(div().absolute().left(-12).top(0)
+        .child(Popup.new(`card-${key}`, div().w(1).h(1)).anchor("top_right").content(this.cardView(s, asks, t)))));
   }
 
   header(key, name, count, depth, t) {

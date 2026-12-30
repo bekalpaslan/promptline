@@ -20,7 +20,8 @@ A panel docked on the right, 280px wide, in the theme's `background`, 13px text.
 
 ## How it behaves
 
-- **Click a prompt:** it's pasted into the focused terminal. Saved config values, `{date}`, `{time}` and `{clipboard}` are filled in first. Hovering shows its text.
+- **Click a prompt:** it's pasted into the focused terminal. Saved config values, `{date}`, `{time}` and `{clipboard}` are filled in first.
+- **Rest the pointer on a prompt** for about half a second and a card opens to its left, over the terminals: the title, up to 12 lines of the prompt (700 characters) with saved config values filled in, `{fields}` in `accent` and `{clipboard}` in `ansi6`, and a last line saying what a click does. While it's open it follows the pointer from row to row at once.
 - **A prompt that asks for values** opens a form in the panel: a text area per field, a live "Will paste" preview, and a button that counts the fields still empty. Enter goes to the next empty field and pastes from the last one, Shift+Enter is a new line, Ctrl+Enter pastes at once, Esc goes back. An empty field pastes nothing.
 - **Search** ranks as Promptline's popup does: title, then tags, then text.
 - **Headers** fold and stay folded.
@@ -41,6 +42,7 @@ A panel docked on the right, 280px wide, in the theme's `background`, 13px text.
 - **`{clipboard}` after a paste.** The pasted prompt is now the clipboard, so a second paste would wrap the first. The panel remembers what was there before its own write and uses that while the clipboard still holds the prompt.
 - **Focus.** A field has the keyboard when you paste from search or the form. Blur it, wait a moment (40 ms), and check the focused terminal is still the same one before `terminal.paste`.
 - **Enter in a text area** adds its line break before `submit` arrives, so that break is taken back out.
+- **The hover card** is a `Popup` pinned to a 1px trigger at the row's left edge, not a `HoverCard`: that one opens above or below its row, over the list you're moving through. The card shows `{clipboard}` as a name, since the clipboard can be private.
 - **The rail** needs the panel's block to sit in a row. In a stack or a column the panel has no fold button and `promptline.toggle` does nothing.
 - **`herdr-app check` passes with an empty list,** because the library loads after the first render. Look at the window too (`herdr-app shot`).
 - **Not in WSL mode:** with "This computer" set to a WSL distribution, the library isn't found.

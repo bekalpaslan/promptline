@@ -37,3 +37,35 @@ export function findBlock(node, mod, parent = null) {
   }
   return null;
 }
+
+/**
+ * A prompt's tokens (core.tokenize) as the hover card draws them: lines of
+ * words, each with the type of the token it came from. A word keeps the
+ * spaces after it, and a line's indent is a word of its own. Cut at
+ * `maxLines` lines or `maxChars` characters; `cut` says whether it was.
+ */
+export function cardLines(tokens, maxLines, maxChars) {
+  const lines = [[]];
+  let chars = 0;
+  for (const token of tokens) {
+    const pieces = token.type === "text" ? token.value.split(/(\r?\n)/) : [token.raw];
+    for (const piece of pieces) {
+      if (/^\r?\n$/.test(piece)) {
+        if (lines.length === maxLines) return { lines, cut: true };
+        lines.push([]);
+        continue;
+      }
+      const words = token.type === "text" ? piece.match(/\s+|\S+\s*/g) ?? [] : [piece];
+      for (const word of words) {
+        if (chars + word.length > maxChars) {
+          // Between words, unless the first word alone is too long
+          if (!chars) lines[lines.length - 1].push({ type: token.type, text: word.slice(0, maxChars) });
+          return { lines, cut: true };
+        }
+        chars += word.length;
+        lines[lines.length - 1].push({ type: token.type, text: word });
+      }
+    }
+  }
+  return { lines, cut: false };
+}

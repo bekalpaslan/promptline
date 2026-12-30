@@ -78,3 +78,24 @@ test('the panel finds its own block and what it sits in', async () => {
   assert.equal(findBlock({ type: 'row', children: [{ type: 'stack', children: [block] }] }, 'promptline').parent, 'stack');
   assert.equal(findBlock({ type: 'row', children: [] }, 'promptline'), null);
 });
+
+test("the hover card keeps a prompt's lines and indent, and marks its fields", async () => {
+  const { cardLines } = await lib();
+  const core = require('../ui/core.js');
+  const { lines, cut } = cardLines(core.tokenize('Fix {goal} now:\n\n  {clipboard}'), 12, 700);
+  assert.equal(cut, false);
+  assert.deepEqual(lines, [
+    [{ type: 'text', text: 'Fix ' }, { type: 'field', text: '{goal}' }, { type: 'text', text: ' ' }, { type: 'text', text: 'now:' }],
+    [],
+    [{ type: 'text', text: '  ' }, { type: 'builtin', text: '{clipboard}' }],
+  ]);
+});
+
+test('the hover card cuts a long prompt by lines and by characters, and says so', async () => {
+  const { cardLines } = await lib();
+  const text = (value) => [{ type: 'text', value }];
+  assert.deepEqual(cardLines(text('a\nb\nc'), 2, 700), { lines: [[{ type: 'text', text: 'a' }], [{ type: 'text', text: 'b' }]], cut: true });
+  assert.equal(cardLines(text('a\nb'), 2, 700).cut, false);
+  assert.deepEqual(cardLines(text('one two three'), 12, 10), { lines: [[{ type: 'text', text: 'one ' }, { type: 'text', text: 'two ' }]], cut: true });
+  assert.deepEqual(cardLines(text('x'.repeat(50)), 12, 10), { lines: [[{ type: 'text', text: 'x'.repeat(10) }]], cut: true });
+});
