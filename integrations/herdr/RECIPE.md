@@ -1,8 +1,8 @@
-# Promptline prompts
+# Promptline
 
-Your [Promptline](https://promptline.cc) prompt library beside the terminals in Herdr's window: click a prompt and it's pasted into the focused terminal. Windows only, and it needs Promptline installed (free and open source, `winget install AlpaslanBek.Promptline`).
+The same [Promptline](https://promptline.cc) library you open with its hotkey, in a panel beside your terminals. Click a prompt and it's pasted into the focused one, with its fields filled in and `{clipboard}` replaced by what you copied. Packs, groups, pins and search come from Promptline, and an edit there shows up here. Windows only, and it needs Promptline installed (free and open source, `winget install AlpaslanBek.Promptline`).
 
-![Promptline prompts](preview.png)
+![Promptline](preview.png)
 
 **Before you add it,** what it touches: it reads `snippets.json` and `config.json` in Promptline's data folder (`%APPDATA%\io.github.bekalpaslan.promptline`) and never writes them. A click puts the prompt on your clipboard, where it stays, and pastes it. If the library isn't in the usual folder it runs `cmd.exe /d /c echo %APPDATA%` to find it, again every ten seconds until there is one. It makes no network calls.
 
@@ -26,7 +26,7 @@ A panel docked on the right, 280px wide, in the theme's `background`, 13px text.
 - **Search** ranks as Promptline's popup does: title, then tags, then text.
 - **Headers** fold and stay folded.
 - **An edit in Promptline** shows up by itself.
-- **Command palette:** "Fold or open Promptline prompts" (`promptline.toggle`) and "Search Promptline prompts" (`promptline.search`). Both can be bound in `keys.json`.
+- **Command palette:** "Fold or open Promptline prompts" (`promptline.toggle`) and "Search Promptline prompts" (`promptline.search`). `keys.json` binds search to `ctrl-shift-i`, which opens a folded panel too; fold has no key.
 - It doesn't show agent status, and pastes the same whatever the agent is doing.
 
 ## Built from
@@ -40,6 +40,7 @@ A panel docked on the right, 280px wide, in the theme's `background`, 13px text.
 ## Watch out
 
 - **`{clipboard}` after a paste.** The pasted prompt is now the clipboard, so a second paste would wrap the first. The panel remembers what was there before its own write and uses that while the clipboard still holds the prompt.
+- **Herdr's own layouts don't take a new panel.** Copied in while the shipped `main` is showing, the mod loads but appears nowhere. Clone the layout first (`layout.clone`), or add a 280px block for it to the clone's `work-body` row.
 - **Focus.** A field has the keyboard when you paste from search or the form. Blur it, wait a moment (40 ms), and check the focused terminal is still the same one before `terminal.paste`.
 - **Enter in a text area** adds its line break before `submit` arrives, so that break is taken back out.
 - **The hover card** is a `Popup` pinned to a 1px trigger at the row's left edge, not a `HoverCard`: that one opens above or below its row, over the list you're moving through. The card shows `{clipboard}` as a name, since the clipboard can be private.
