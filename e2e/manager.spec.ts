@@ -637,6 +637,15 @@ test("the crumb's chevron moves the prompt, and the autosave keeps the move", as
   expect(lib.find((s) => s.title === "Loose prompt, grouped")).toMatchObject({ pack: "Mock Groups", group: "Debugging" })
 })
 
+test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {
+  await promptRow(page, "Bisect a regression").click()
+  const move = page.getByRole("button", { name: "Move to another pack or group" })
+  const [sep, down] = await Promise.all([page.locator("[data-crumb-sep] path").boundingBox(), move.locator("path").boundingBox()])
+  // Turned a quarter: one's height is the other's width
+  expect(sep!.height).toBeCloseTo(down!.width, 0)
+  expect(sep!.width).toBeCloseTo(down!.height, 0)
+})
+
 test("Settings replaces the pane; the gear, pressed, closes it again", async ({ page }) => {
   const gear = page.getByRole("button", { name: "Settings", exact: true })
   // It ends the filter's row, after Display
