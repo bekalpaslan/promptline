@@ -15,7 +15,8 @@ import { Kbd as UiKbd } from "@/components/ui/kbd"
 export function Kbd({ children }: { children: React.ReactNode }) {
   return (
     <UiKbd className="h-4 min-w-4 shrink-0 rounded-sm border border-border bg-background px-0.5 font-mono text-micro font-normal text-muted-foreground">
-      {children}
+      {/* Centred on its capitals and digits, as a small Chip is */}
+      <span className="block [text-box:trim-both_cap_alphabetic]">{children}</span>
     </UiKbd>
   )
 }
@@ -276,8 +277,10 @@ export function InputsBadge({ inputs, id }: { inputs: readonly string[]; id?: st
 // the bare number, muted, in tabular digits so a column of them lines up.
 // `large` is beside an overview's title: 14 px to its 18, about the step the
 // 12 px one is under a tree header's 14
-export function Count({ large, children }: { large?: boolean; children: React.ReactNode }) {
-  return <span className={cn("shrink-0 font-normal tabular-nums text-muted-foreground", large ? "text-sm" : "text-xs")}>{children}</span>
+// `inset` is the popup's: its counts share a column with key caps and tag
+// chips, whose text ends 6 px inside their boxes, so the bare number does too
+export function Count({ large, inset, children }: { large?: boolean; inset?: boolean; children: React.ReactNode }) {
+  return <span className={cn("shrink-0 font-normal tabular-nums text-muted-foreground", large ? "text-sm" : "text-xs", inset && "mr-1.5")}>{children}</span>
 }
 
 // How a search match is marked in a title, in either window: the kit's

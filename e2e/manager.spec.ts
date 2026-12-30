@@ -678,6 +678,31 @@ test("a card's excerpt never cuts a placeholder's label: each is one piece, whol
   expect(spaces.every((w) => w > 0)).toBe(true)
 })
 
+test("the tree's scrollbar shows without a hover, over rows that keep the panel's whole width, and drags the list", async ({ page }) => {
+  const panel = page.getByRole("complementary").first()
+  const thumb = panel.locator("[data-scroll-thumb]")
+  const row = promptRow(page, "Loose prompt")
+  const rowEnd = async () => { const b = (await row.boundingBox())!; return b.x + b.width }
+  // Tall enough for everything: no bar
+  await page.setViewportSize({ width: 1000, height: 3000 })
+  await expect(thumb).toBeHidden()
+  const wide = await rowEnd()
+  await page.setViewportSize({ width: 1000, height: 400 })
+  await expect(thumb).toBeVisible()
+  // The bar takes nothing from the rows
+  expect(await rowEnd()).toBeCloseTo(wide, 0)
+  const at = (await thumb.boundingBox())!
+  expect(at.x + at.width).toBeCloseTo(wide, 0)
+  await page.mouse.move(at.x + 4, at.y + at.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(at.x + 4, at.y + 1000, { steps: 4 })
+  await page.mouse.up()
+  // At the end, and the thumb went with it
+  const list = thumb.locator("xpath=../..")
+  expect(await list.evaluate((e) => Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop))).toBeLessThan(2)
+  expect((await thumb.boundingBox())!.y).toBeGreaterThan(at.y)
+})
+
 test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {
   await promptRow(page, "Bisect a regression").click()
   const move = page.getByRole("button", { name: "Move to another pack or group" })

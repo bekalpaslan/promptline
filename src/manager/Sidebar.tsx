@@ -11,8 +11,9 @@ import {
 import { C, type OrderBy, type Snippet, type TreeRow } from "@/lib/core"
 import { cn } from "@/lib/utils"
 import { Chip, Count, MATCH_HIT } from "@/components/prompt-bits"
+import { LIST_SCROLL, ListScrollbar } from "@/components/list-scrollbar"
 import { slideRows, useRowSlide } from "./row-slide"
-import { PackSwatch, PinMark, TREE_FOCUS, TREE_GLYPH, TREE_BLEED, TREE_SELECTED, TreeChevron, TreeChildren, TreeGroup, TreeName, TreeSection, treeHeaderClass, treeRowClass } from "@/components/tree"
+import { PackSwatch, PinMark, TREE_FOCUS, TREE_GLYPH, TREE_SELECTED, TreeChevron, TreeChildren, TreeGroup, TreeName, TreeSection, treeHeaderClass, treeRowClass } from "@/components/tree"
 import { SearchClear, commitKey, searchBoxClass } from "@/components/field"
 import { DEFAULT_PACK, useManager, type LibraryFocus } from "./state"
 import { useCtxMenu } from "./ctx-menu"
@@ -695,7 +696,7 @@ export function Sidebar() {
         aria-selected={selected}
         aria-label={`${group}, ${count} prompt${count === 1 ? "" : "s"}`}
         title={`${group} — right-click or ⋯ for actions`}
-        className={cn(treeHeaderClass("group"), TREE_BLEED, TREE_SELECTED, "group", TREE_FOCUS, dropHere && DROP_TARGET)}
+        className={cn(treeHeaderClass("group"), TREE_SELECTED, "group", TREE_FOCUS, dropHere && DROP_TARGET)}
         onClick={() => openHeader(pack, group)}
         onDoubleClick={(e) => {
           e.stopPropagation()
@@ -776,7 +777,6 @@ export function Sidebar() {
         className={cn(
           // The shared tree's row (tree.tsx)
           treeRowClass,
-          TREE_BLEED,
           "group",
           TREE_FOCUS,
           // The open prompt and a multi-selected row carry the Band grey
@@ -848,7 +848,7 @@ export function Sidebar() {
         // Short: a native tooltip cuts around 80 characters, and the keys
         // are in the menu's hints and BEHAVIOR.md rather than every row
         title={`${name} — right-click or ⋯ for actions`}
-        className={cn(treeHeaderClass("pack"), TREE_BLEED, TREE_SELECTED, "group", TREE_FOCUS, faded && "opacity-45", dropHere && DROP_TARGET)}
+        className={cn(treeHeaderClass("pack"), TREE_SELECTED, "group", TREE_FOCUS, faded && "opacity-45", dropHere && DROP_TARGET)}
         onClick={() => openHeader(name)}
         onDoubleClick={(e) => {
           e.stopPropagation()
@@ -929,7 +929,7 @@ export function Sidebar() {
       key="drop-slot"
       data-drop-slot
       aria-hidden
-      className={cn(treeRowClass, TREE_BLEED, drag && (dropAt ? "bg-(--focus)/10 ring-1 ring-inset ring-(--focus)/60" : "opacity-40"))}
+      className={cn(treeRowClass, drag && (dropAt ? "bg-(--focus)/10 ring-1 ring-inset ring-(--focus)/60" : "opacity-40"))}
     >
       <span className={cn("truncate", drag && dropAt && "opacity-60")}>
         <bdi>{moving?.title || "(untitled)"}</bdi>
@@ -1112,7 +1112,8 @@ export function Sidebar() {
           New
         </button>
       </div>
-      <div ref={listRef} className={cn("flex-1 overflow-y-auto pt-1 pb-3", slot && "[overflow-anchor:none]")}>
+      <div ref={listRef} className={cn("flex-1 pt-1 pb-3", LIST_SCROLL, slot && "[overflow-anchor:none]")}>
+        <ListScrollbar list={listRef} />
         {/* pt-1 (taken from the row above) is room for a drag's insertion mark
             above the first row, which the scroll box would otherwise clip */}
         {/* An empty library: the pane says what to do; the void under New

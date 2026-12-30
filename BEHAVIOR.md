@@ -166,7 +166,8 @@ density (`treeRowClass`): the sidebar's rows were 28 px until 2026-10-10,
 when the user, liking the popup's compact tree, asked for the sidebar to
 match it (a title-only row is the compact row; the popup's two-line
 Comfortable row is the same row with its excerpt line under the title,
-40 px, with the same 2 px above the title: it had 4, and its titles sat
+42 px since 2026-12-30 (2 px between its lines, so a slot key and the pill
+under it don't touch), with the same 2 px above the title: it had 4, and its titles sat
 lower than the sidebar's, until 2026-10-10). A row's or header's box
 spans the pack's width, so the hover grey, the drop highlight and the
 right-edge column stay edge to edge; what steps is the text. A pack's
@@ -244,14 +245,21 @@ has moved it, focus, a search hit), not structure, per the design system's "ink 
 `heading` tokens are ink colours. In the overview a group is a heading over
 a hairline, not a panel.
 
-**In the sidebar the highlight runs the panel's whole width, with square
-ends** (`TREE_BLEED`, the user's call on 2026-12-30): selected, hovered or
-under a drag, a row is a band from one edge of the panel to the other (to
-the scrollbar while the list scrolls). Inset and rounded, it read as a
+**The highlight runs the panel's whole width, with square ends**, in both
+windows (`INDENT` in `components/tree.tsx`, the user's call on 2026-12-30): selected, hovered or
+under a drag, a row is a band from one edge of the panel to the other. Inset and rounded, it read as a
 bordered box and the count touched the end of the fill. The panel's 8 px
 inset is the row's own padding, so chevrons, names, counts and pins stand
-on the search box's edges as before. The popup's rows keep the rounded fill
-inside the search box's width, and its counts flush on it.
+on the search box's edges as before. In the popup the list breaks out of the
+shell's side padding to the window's edges. Both lists draw their own
+scrollbar (`components/list-scrollbar.tsx`) over the rows, in that right
+inset: a native one takes its 8 px out of the rows, so the band stopped at
+an empty strip. It shows whenever there is something to scroll, as every
+scrollbar in the app does since that day (they were invisible until
+hovered), only its thumb takes the pointer, and slot keys stay on the
+search box's edge whether or not the list scrolls. The popup's counts end
+6 px in from that edge, where the text in the key caps and pills above and
+below them ends; the sidebar has neither, so its counts end on the edge.
 
 **The one colour a tree may carry is a pack's own**, and it is the user's
 choice, not the app's: a pack given a colour (*Packs and their files*)
@@ -827,12 +835,9 @@ filter box shares the class and moves with it). In the fill-in form and
 the Ctrl+N view the boxes (fields, the preview, the button) run edge to
 edge and the loose text (the title, labels, notes) starts 8 px in; fields
 were inset 8 px, the preview 4 and the button 0. The list's scrollbar
-lives in the shell's right padding, its 8 px reserved whether or not the
-list scrolls (`scrollbar-gutter: stable`): inside the list it took the
-rows' right edge 8 px short of the search box's whenever the list
-scrolled, so the slot keys never lined up with the `Ctrl N` key above
-them. The form's scroller keeps its scrollbar inside, where it shows only
-in a window too short for the form.
+stands in the rows' right inset, over them (*The tree tells its levels
+apart without colour*), so it moves nothing. The form's scroller keeps its
+scrollbar inside, where it shows only in a window too short for the form.
 
 **The pointer never moves the selection.** Hover is the grey on the row
 and, after a pause, the preview card; the keyboard selection moves on keys
@@ -960,9 +965,9 @@ header sticks to the top of the list while its rows scroll, on the
 shell's own ground, so the pack a
 row belongs to stays named, and rows and group headers keep a 30 px scroll
 margin (the 28 px header and its 2 px gap) so arrowing up never parks the
-selection under it. Every count ends on the rows' right edge: the headers
-share the rows' flush edge (no side padding since 2026-10-22, 8 px
-before), and the header's filter button waits
+selection under it. Every count ends where the text in the rows' keys and
+pills does, 6 px in from the edge those boxes share with the search box,
+and the header's filter button waits
 over the count (shown on hover) and takes a slot of its own only while
 its filter is on; holding the slot put the counts 26 px in from the keys
 and chips below them. Through 0.2.22 the popup parted its headers from

@@ -107,15 +107,13 @@ export const TREE_SELECTED = "aria-selected:bg-band not-aria-selected:hover:bg-h
 // against the controls above it.
 const INDENT_PACK_CHILDREN = "[--tree-indent:1.0625rem]"
 const INDENT_GROUP_CHILDREN = "[--tree-indent:2.125rem]"
-const INDENT = "pl-[var(--tree-indent,0px)] pr-0"
-
-// The sidebar's rows and headers run the panel's whole width with square
-// ends (the user's call, 2026-12-30): inset and rounded, the selected row
-// read as a bordered box, and its count touched the end of the fill. The
-// panel's 8 px inset is the row's own padding, so the chevrons, names and
-// counts stand where they did, on the search box's edges. The popup's rows
-// keep the rounded fill inside its search box's width.
-export const TREE_BLEED = "rounded-none pl-[calc(var(--tree-indent,0px)+0.5rem)] pr-2"
+// Rows and headers run the window's or panel's whole width with square
+// ends, in both windows (the user's call, 2026-12-30): inset and rounded, a
+// selected row read as a bordered box, and its count touched the end of the
+// fill. The 8 px inset is the row's own padding, so the chevrons, names and
+// counts stand where they did, on the search box's edges, and the list's
+// scrollbar (list-scrollbar.tsx) stands in the right one.
+const INDENT = "pl-[calc(var(--tree-indent,0px)+0.5rem)] pr-2"
 
 // The glyph slot a header's chevron (or the pin and search glyphs on the
 // popup's Pinned and Results headers) sits in: 20 px wide and the row's
@@ -149,8 +147,9 @@ export const TREE_GLYPH = "-ml-[0.1875rem] -mr-1 flex h-5 w-5 shrink-0 items-cen
 // prompt-bits.tsx).
 export const treeHeaderClass = (level: TreeLevel) =>
   cn(
-    "flex min-w-0 cursor-pointer select-none items-center gap-1 rounded-md text-sm text-(--heading-strong)",
-    level === "pack" ? "py-1 font-semibold" : `${INDENT} py-0.5 font-medium`
+    "flex min-w-0 cursor-pointer select-none items-center gap-1 text-sm text-(--heading-strong)",
+    INDENT,
+    level === "pack" ? "py-1 font-semibold" : "py-0.5 font-medium"
   )
 
 // A header's fill: the hover grey under the pointer, or, in the popup once
@@ -162,7 +161,7 @@ export const treeFillClass = (bar: boolean) => (bar ? SELECTED_BAR : "hover:bg-h
 // the caller's. 2 px above and below in every row, in both windows: a
 // title-only row is 24 px (the sidebar's always, the popup's in Compact
 // density), and the popup's Comfortable row is the same row with its
-// excerpt line under the title, 40 px. A row's box spans the pack's width
+// excerpt line under the title, 42 px. A row's box spans the pack's width
 // like a header's; its title starts at its run's inset (above), under the
 // name of the header it belongs to. The sidebar's drag grip sits at the
 // row's right, absolute, so it adds nothing; the popup's rows keep that
@@ -172,7 +171,7 @@ export const treeFillClass = (bar: boolean) => (bar ? SELECTED_BAR : "hover:bg-h
 // under them (user, 2026-10-22; the rows were the body ink before, and
 // the groups the grey). Weight and size still part a title from the
 // popup's first line under it (13/500 over 12/400).
-export const treeRowClass = `relative flex min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-md ${INDENT} py-0.5 text-ui font-medium text-muted-foreground`
+export const treeRowClass = `relative flex min-w-0 cursor-pointer select-none items-center gap-1.5 ${INDENT} py-0.5 text-ui font-medium text-muted-foreground`
 
 // The fold chevron's glyph; the slot it sits in is the caller's (TREE_GLYPH)
 export function TreeChevron({ open, className }: { open: boolean; className?: string }) {
