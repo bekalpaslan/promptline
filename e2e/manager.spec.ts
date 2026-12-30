@@ -569,9 +569,10 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   await page.getByRole("button", { name: "New prompt in Mock Groups", exact: true }).click()
   const text = page.getByRole("textbox", { name: "Prompt text" })
   await expect(text).toHaveValue("")
-  await expect(page.getByText("Filled in when pasting")).toBeVisible()
-  await expect(page.getByText("Used in Mock Groups")).toBeVisible()
-  for (const token of ["{clipboard}", "{date}", "{time}", "{good}", "{bad}", "{{branch}}"]) await expect(offer(token)).toBeVisible()
+  const group = (name: string) => page.getByRole("group", { name, exact: true }).getByRole("button")
+  await expect(group("System")).toHaveText(["{clipboard}", "{date}", "{time}"])
+  // {good} is in two of the pack's prompts, the others in one
+  await expect(group("This pack")).toHaveText(["{good}", "{bad}", "{{branch}}"])
 
   // A click inserts it, and what the text holds is no longer offered
   await offer("{{branch}}").click()

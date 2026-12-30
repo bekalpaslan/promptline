@@ -94,8 +94,8 @@ export function ParamsPanel({
   const inText = new Set([...builtinsInText, ...fieldsInText, ...configNames])
   const offers = isNew
     ? [
-        { label: "Filled in when pasting", params: BUILTIN_PARAMS.map((name) => ({ name, config: false })) },
-        { label: <>Used in <bdi>{pack}</bdi></>, params: packParams },
+        { label: "System", params: BUILTIN_PARAMS.map((name) => ({ name, config: false })) },
+        { label: "This pack", params: packParams },
       ]
         .map((o) => ({ ...o, params: o.params.filter((p) => !inText.has(p.name)).slice(0, MAX_INSERT_NAMES) }))
         .filter((o) => o.params.length > 0)
@@ -128,8 +128,8 @@ export function ParamsPanel({
       // The rule under the input, in the name-label's quiet ink, where the
       // placeholder used to clip before it reached it
       { kind: "header", text: "{name} asks each time; {{name}} saves a value", name: true },
-      ...(builtins.length ? [{ kind: "header", text: "Filled in when pasting" } satisfies CtxItem, ...builtins] : []),
-      ...(library.length ? [{ kind: "header", text: "Fields used in the library" } satisfies CtxItem, ...library] : []),
+      ...(builtins.length ? [{ kind: "header", text: "System" } satisfies CtxItem, ...builtins] : []),
+      ...(library.length ? [{ kind: "header", text: "Your library" } satisfies CtxItem, ...library] : []),
     ])
   }
 
@@ -182,17 +182,20 @@ export function ParamsPanel({
           insert…
         </Chip>
       </div>
-      {offers.map((o, i) => (
-        <div key={i} className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 text-xs text-muted-foreground">{o.label}</span>
-          {o.params.map((p) => {
-            const token = p.config ? `{{${p.name}}}` : `{${p.name}}`
-            return (
-              <Chip key={p.name} add size="md" title={`Insert ${token} at the cursor`} aria-label={`Insert ${token}`} onClick={() => insertParam(p.name, p.config)}>
-                {token}
-              </Chip>
-            )
-          })}
+      {/* The insert menu's own groups, headed as it heads them */}
+      {offers.map((o) => (
+        <div key={o.label} role="group" aria-label={o.label} className="flex flex-col gap-1.5">
+          <span className="section-label">{o.label}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {o.params.map((p) => {
+              const token = p.config ? `{{${p.name}}}` : `{${p.name}}`
+              return (
+                <Chip key={p.name} add size="md" title={`Insert ${token} at the cursor`} aria-label={`Insert ${token}`} onClick={() => insertParam(p.name, p.config)}>
+                  {token}
+                </Chip>
+              )
+            })}
+          </div>
         </div>
       ))}
       {configNames.length > 0 && (
