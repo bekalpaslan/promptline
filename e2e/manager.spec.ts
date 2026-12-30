@@ -649,7 +649,7 @@ test("a card's marks at the right share a centre line and even gaps", async ({ p
   await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
   const overview = page.getByRole("region", { name: "Mock Groups", exact: true })
   const [badge, uses, copy] = (await Promise.all([
-    overview.getByText("{2}", { exact: true }).boundingBox(),
+    overview.getByLabel("Asks for 2 values before pasting").boundingBox(),
     overview.getByText("7×", { exact: true }).boundingBox(),
     overview.getByRole("button", { name: "Copy Bisect a regression" }).locator("path").boundingBox(),
   ])).map((b) => b!)
@@ -658,6 +658,18 @@ test("a card's marks at the right share a centre line and even gaps", async ({ p
   expect(Math.abs(mid(uses) - mid(badge))).toBeLessThan(0.6)
   const gaps = [uses.x - (badge.x + badge.width), copy.x - (uses.x + uses.width)]
   expect(Math.abs(gaps[0] - gaps[1])).toBeLessThan(1)
+})
+
+test("a card's excerpt never cuts a placeholder's label: each is one piece, whole or left out", async ({ page }) => {
+  await promptRow(page, "Bisect a regression").click()
+  // Labels back to back, so some must meet a line's end and one the clamp's
+  await page.getByRole("textbox", { name: "Prompt text" }).fill("Weigh {goal} {goal_2} {goal_3} {goal_4} {goal_5} {goal_6} {goal_7} {goal_8} {goal_9}")
+  await expect.poll(() => calls(page, "update_snippet")).not.toHaveLength(0)
+  await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
+  const card = page.getByRole("region", { name: "Mock Groups", exact: true }).getByRole("button", { name: "Bisect a regression", exact: true })
+  const labels = await card.getByText(/^goal.* — fill-in$/).evaluateAll((els) => els.map((e) => ({ pieces: e.getClientRects().length, cut: e.scrollWidth > e.clientWidth })))
+  expect(labels.length).toBeGreaterThan(3)
+  expect(labels.every((l) => l.pieces === 1 && !l.cut)).toBe(true)
 })
 
 test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {

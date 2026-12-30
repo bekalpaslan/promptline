@@ -60,7 +60,11 @@ export const chipVariants = cva(
       size: {
         sm: "flex h-4 shrink-0 items-center gap-0.5 whitespace-nowrap px-1.25 text-micro leading-none font-normal",
         md: "flex h-5 shrink-0 items-center gap-1 whitespace-nowrap px-2 text-xs font-medium",
-        inline: "box-decoration-clone px-1 text-xs font-medium",
+        // One piece: a line breaks before it, never in it, and a card's
+        // three-line clamp drops it whole rather than cutting the label and
+        // drawing its "…" outside the ground (the user, 2026-12-30). `clip`,
+        // not `hidden`, which would move the baseline to the box's bottom.
+        inline: "inline-block max-w-full overflow-clip text-ellipsis whitespace-nowrap px-1 text-xs leading-4 font-medium",
       },
       /** A filter term that is on */
       active: { true: "", false: "" },
@@ -259,7 +263,9 @@ export function InputsBadge({ inputs, id }: { inputs: readonly string[]; id?: st
       title={`${asks}: ${inputs.join(", ")}`}
       aria-label={asks}
     >
-      {"{"}{inputs.length}{"}"}
+      {/* Centred on the digit, not the line box: braces hang below the
+          baseline and stood the text on the chip's bottom edge */}
+      <span className="block [text-box:trim-both_cap_alphabetic]">{"{"}{inputs.length}{"}"}</span>
     </Chip>
   )
 }
