@@ -67,13 +67,6 @@ gesture many times a day, on Windows, into a window that takes a paste.
      the Tauri jump needs is done anyway; check its maintenance and its
      Tauri minor first.
 
-## Herdr panel
-
-- **Link it.** Listed at herdr.dev/mods since 2026-12-30 (the page reads
-  `https://assets.herdr.dev/mods/index.json`; the copy under
-  `herdr.dev/gallery-index/` is stale). To do: one line each in `README.md`
-  and on `/claude-code/` linking the panel.
-
 ## Design review, 2026-12-30: what was left
 
 The five main findings are fixed (BEHAVIOR.md "Linked pack files" and the

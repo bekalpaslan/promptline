@@ -84,6 +84,12 @@ MSI. The first release with the check is still installed by hand; from
 then on it updates itself, with the check on even for a library carried
 over from an older version. Turn it off under **Settings → About**.
 
+### In Herdr
+
+If you run your agents in [Herdr](https://herdr.dev), its Promptline mod shows
+the same library in a panel beside your terminals: click a prompt and it's
+pasted into the one you're in. [How to add it](integrations/herdr/README.md).
+
 ### Build from source
 
 Requires Rust and Node 24. `npm run build:unsigned` produces the same two installers

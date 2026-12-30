@@ -98,7 +98,8 @@ backlog, not from another audit, unless asked.
   out as Herdr's gallery wants it (`mods/promptline/`, `keys.json`,
   `RECIPE.md` for the agent that installs it, `README.md` for the person,
   `preview.png`) and is no part of the app's build. The gallery's blurb is
-  the recipe's first paragraph. The preview is the maintainer's
+  the recipe's first paragraph; the listing it serves is
+  `https://assets.herdr.dev/mods/index.json`. The preview is the maintainer's
   own screenshot of a staged chat with a demo library swapped in, cropped of
   the sidebar and status line and with the user path painted out; no stack
   trace as the example. To try the panel in a clean Herdr, start a second
