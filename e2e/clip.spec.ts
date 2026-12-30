@@ -1,6 +1,6 @@
 // The launch clip on promptline.cc and in the README (SITE-01, D-01, D-02):
 // Claude Code proposes a plan in a Windows Terminal, the hotkey brings the
-// real popup over it, a click on Go ahead (set to Auto enter, its mark on
+// real popup over it, a click on Go ahead (set to Auto paste, its mark on
 // the row) pastes it and presses Enter, and Claude starts on the plan. The
 // approval pitch since 2026-12-07; until then the clip pasted a copied stack
 // trace into Root cause first. `npm run clip` runs this via
@@ -93,8 +93,8 @@ for (const theme of THEMES) {
     await scene("keys", ["Ctrl", "Alt", "V"])
     await scene("popup", true)
     // Go ahead is the first pin, and says it presses Enter: the mark beside its title
-    const row = frame.getByRole("option", { name: "Go ahead, auto enter", exact: true })
-    await expect(frame.getByRole("option").first()).toHaveAccessibleName("Go ahead, auto enter")
+    const row = frame.getByRole("option", { name: "Go ahead, auto paste", exact: true })
+    await expect(frame.getByRole("option").first()).toHaveAccessibleName("Go ahead, auto paste")
     const popupBox = (await page.locator("#popup").boundingBox())!
     const planBoxes = await page.locator(".plan").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ x: b.x, y: b.y, width: b.width, height: b.height })))
     for (const b of planBoxes) expect(overlaps(popupBox, b)).toBe(false)
@@ -102,9 +102,9 @@ for (const theme of THEMES) {
 
     // The pointer comes in from below the popup and settles on the row,
     // level with its title, just left of the slot key, so the title, the
-    // Auto enter mark and the text all stay in view
+    // Auto paste mark and the text all stay in view
     await scene("keys", null)
-    const mark = (await row.locator("[title^='Auto enter']").boundingBox())!
+    const mark = (await row.locator("[title^='Auto paste']").boundingBox())!
     const slot = (await row.getByText("Ctrl").boundingBox())!
     const target = { x: Math.round(slot.x - 28), y: Math.round(mark.y + mark.height / 2) }
     const path = [
@@ -126,15 +126,15 @@ for (const theme of THEMES) {
       calls = await frame.evaluate(() => (window as unknown as { __mock: { calls: Call[] } }).__mock.calls.filter((c) => c.cmd === "paste_snippet"))
       expect(calls.length).toBe(1)
     }).toPass()
-    // A click pastes, and Auto enter asks for the Enter after it
+    // A click pastes, and Auto paste asks for the Enter after it
     expect(calls[0].args).toMatchObject({ text: goAhead.text, paste: true, autoEnter: true })
     await r.hold(T.click)
 
-    // Pasted, and the Enter nobody pressed is Auto enter's
+    // Pasted, and the Enter nobody pressed is Auto paste's
     await scene("pointer", null)
     await scene("popup", false)
     await scene("paste", goAhead.text)
-    await scene("keys", ["Enter"], "Auto enter presses")
+    await scene("keys", ["Enter"], "Auto paste presses")
     await expect(page.locator("#typed")).toHaveText(goAhead.text)
     await expect(page.locator("#pointer")).toBeHidden()
     await r.hold(T.pasted)

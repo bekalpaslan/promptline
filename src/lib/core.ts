@@ -17,7 +17,7 @@ export interface Snippet {
   pinnedAt: number
   configValues: Record<string, string>
   /**
-   * Auto enter: press Enter after pasting it (the editor's toggle under the
+   * Auto paste: press Enter after pasting it (the editor's toggle under the
    * prompt). Personal state like `pinned`: never in a pack file, export or
    * import. Absent while off (Rust leaves it out of snippets.json).
    */

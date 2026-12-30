@@ -90,7 +90,7 @@ interface Showcase {
   pins: string[]
   uses: Record<string, number>
   config: Record<string, Record<string, string>>
-  // Titles set to Auto enter, a personal switch no pack file carries
+  // Titles set to Auto paste, a personal switch no pack file carries
   autoEnter?: string[]
 }
 

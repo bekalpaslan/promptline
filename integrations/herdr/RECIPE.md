@@ -6,7 +6,7 @@ Your [Promptline](https://promptline.cc) prompt library beside the terminals in 
 
 **Before you add it,** what it touches: it reads `snippets.json` and `config.json` in Promptline's data folder (`%APPDATA%\io.github.bekalpaslan.promptline`) and never writes them. A click puts the prompt on your clipboard, where it stays, and pastes it. If the library isn't in the usual folder it runs `cmd.exe /d /c echo %APPDATA%` to find it, again every ten seconds until there is one. It makes no network calls.
 
-**A prompt can press Enter.** One set to *Auto enter* in Promptline (marked `↵`) is sent as soon as it's pasted, into whichever terminal is focused.
+**A prompt can press Enter.** One set to *Auto paste* in Promptline (marked `↵`) is sent as soon as it's pasted, into whichever terminal is focused.
 
 ## What you see
 
@@ -15,7 +15,7 @@ A panel docked on the right, 280px wide, in the theme's `background`, 13px text.
 - **Header,** 36px: "Prompts", the number of prompts (`dim`), and a button that folds the panel.
 - **Search field,** 30px high, 8px corners.
 - **The list:** "Pinned" first when there are pins, then each pack in the order Promptline shows them, then the groups inside a pack. Headers are 28px in `foreground` with a chevron and a count; prompts are 26px in `muted`, indented 14px a level.
-- **Marks at a prompt's right edge:** `{2}` in `accent` when it asks for two values, `↵` in `dim` for Auto enter.
+- **Marks at a prompt's right edge:** `{2}` in `accent` when it asks for two values, `↵` in `dim` for Auto paste.
 - **Folded,** the panel is a 40px rail with one icon.
 
 ## How it behaves
