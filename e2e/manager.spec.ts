@@ -645,6 +645,21 @@ test("an overview's headings say what their count is of", async ({ page }) => {
   await expect(overview.getByRole("button", { name: /^Mock Groups ?, 4 prompts$/ })).toBeVisible()
 })
 
+test("a card's marks at the right share a centre line and even gaps", async ({ page }) => {
+  await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
+  const overview = page.getByRole("region", { name: "Mock Groups", exact: true })
+  const [badge, uses, copy] = (await Promise.all([
+    overview.getByText("{2}", { exact: true }).boundingBox(),
+    overview.getByText("7×", { exact: true }).boundingBox(),
+    overview.getByRole("button", { name: "Copy Bisect a regression" }).locator("path").boundingBox(),
+  ])).map((b) => b!)
+  const mid = (b: typeof badge) => b.y + b.height / 2
+  expect(Math.abs(mid(copy) - mid(badge))).toBeLessThan(0.6)
+  expect(Math.abs(mid(uses) - mid(badge))).toBeLessThan(0.6)
+  const gaps = [uses.x - (badge.x + badge.width), copy.x - (uses.x + uses.width)]
+  expect(Math.abs(gaps[0] - gaps[1])).toBeLessThan(1)
+})
+
 test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {
   await promptRow(page, "Bisect a regression").click()
   const move = page.getByRole("button", { name: "Move to another pack or group" })

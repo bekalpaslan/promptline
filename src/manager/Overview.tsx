@@ -275,12 +275,16 @@ function PromptCard({
         }
       }}
     >
-      <span className="flex min-w-0 items-center gap-1.5 pr-7">
+      {/* The marks at the right are one set: 11 px digits, 12 px icons in
+          the pin's ink, 8 px between what is drawn. The 20 px kept clear
+          put the copy glyph, inset in its 24 px button, on that gap too
+          (the user, 2026-12-30: they were three sizes on uneven gaps) */}
+      <span className="flex min-w-0 items-center gap-2 pr-5">
         <span className="min-w-0 flex-1 truncate font-medium">
           <bdi>{s.title || "(untitled)"}</bdi>
         </span>
         <InputsBadge inputs={inputs} id={badgeId} />
-        {s.uses > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{s.uses}×</span>}
+        {s.uses > 0 && <span className="shrink-0 text-micro tabular-nums text-muted-foreground">{s.uses}×</span>}
         {s.pinned && <PinMark />}
       </span>
       {/* The sidebar's one-list row says the same under its title */}
@@ -306,12 +310,12 @@ function PromptCard({
       aria-label={`Copy ${name}`}
       title={inputs.length ? "Copy (fill-in fields stay as typed, for you to fill in)" : "Copy"}
       className={cn(
-        "absolute right-2 top-2.5 flex size-6 cursor-pointer items-center justify-center rounded-md transition-[opacity,color] hover:bg-hover hover:text-foreground focus-ring",
-        copied ? "text-(--success) opacity-100" : "text-muted-foreground opacity-60 group-hover/card:opacity-100 focus-visible:opacity-100"
+        "absolute right-2 top-[11px] flex size-6 cursor-pointer items-center justify-center rounded-md transition-[opacity,color] hover:bg-hover hover:text-foreground focus-ring",
+        copied ? "text-(--success) opacity-100" : "text-muted-foreground opacity-70 group-hover/card:opacity-100 focus-visible:opacity-100"
       )}
       onClick={copy}
     >
-      {copied ? <RiCheckLine className="size-3.5" aria-hidden /> : <RiFileCopyLine className="size-3.5" aria-hidden />}
+      {copied ? <RiCheckLine className="size-3" aria-hidden /> : <RiFileCopyLine className="size-3" aria-hidden />}
     </button>
     </div>
   )
