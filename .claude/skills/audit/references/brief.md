@@ -38,7 +38,7 @@ screen-reader user, or where a check can't fail when it should.
 3. **Try to make each suspicion fail.** Trace the code path with real
    values. Where you can, show it: run a test, require `ui/core.js` by
    absolute path in a one-off `node -e`, walk the window in the browser
-   against the fake backend (`npx vite --port <Port> --strictPort`, then
+   against the fake backend (`npx vite --port <Port> --strictPort --bypass-lock`, then
    `/?mock` or `/popup.html?mock`; `window.__mock` holds the calls, the
    clipboard and `emit`; manager 1000×800, popup 400×600). The mock can't
    show real pasting, the hotkey, window show and hide or focus, file

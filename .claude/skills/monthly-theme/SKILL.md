@@ -91,7 +91,7 @@ A skin is a stylesheet that overrides the app's CSS variables, injected
 over the mock pages. It costs nothing and shows the theme on the real
 screens with the real demo library.
 
-1. Start Vite: `npx vite --port 5175 --strictPort` (background; 5173 is
+1. Start Vite: `npx vite --port 5175 --strictPort --bypass-lock` (background; 5173 is
    often held). Stop it when done.
 2. Write `test-results/skin/<id>.css` (gitignored): `:root { … }` for the
    light side and `.dark { … }` for the dark, over the variable names in

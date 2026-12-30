@@ -21,7 +21,9 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    // Vite refuses a second server in one checkout; the maintainer's dev copy
+    // (`npm run ui:dev`) is often up, and the two do each other no harm
+    command: `npx vite --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}/popup.html?mock`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

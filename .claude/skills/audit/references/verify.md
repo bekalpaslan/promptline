@@ -30,7 +30,7 @@ For each finding:
 2. **Try to make the failure happen**, the cheapest way that settles it:
    trace with real values; require `ui/core.js` by absolute path in a
    one-off `node -e`; walk it in the browser against the fake backend
-   (`npx vite --port <Port> --strictPort`, `/?mock` or `/popup.html?mock`,
+   (`npx vite --port <Port> --strictPort --bypass-lock`, `/?mock` or `/popup.html?mock`,
    `window.__mock` for calls and clipboard; manager 1000×800, popup
    400×600). Only for a High that a trace can't settle, and only if your
    instructions allow it, write a failing Rust or node test in a worktree

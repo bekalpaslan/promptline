@@ -310,8 +310,12 @@ look, and the first is usually enough.
 anything the UI decides on its own.
 
 ```sh
-npx vite --port 5175 --strictPort   # 5173 is often held by another session
+npx vite --port 5175 --strictPort --bypass-lock   # 5173 is often held by another session
 ```
+
+Without the last flag Vite (8.4) stops with "Found another Vite dev process
+for this project" while any other server runs in the checkout, the
+maintainer's dev copy included. Leave theirs running.
 
 Open `http://localhost:5175/?mock` (manager) or `/popup.html?mock` (popup);
 `?mock=empty` starts with no prompts. `src/lib/dev-mock.ts` installs a fake

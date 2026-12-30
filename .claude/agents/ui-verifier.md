@@ -24,7 +24,7 @@ report it as **needs the real app** and move on.
    5175–5178. Take the first free one from 5175 to 5178
    (`netstat -ano | grep -E ':517[5-8] .*LISTENING'`), then start Vite
    in the background from the repo root:
-   `npx vite --port <port> --strictPort`. Wait until
+   `npx vite --port <port> --strictPort --bypass-lock`. Wait until
    `curl -s -o /dev/null -w '%{http_code}' http://localhost:<port>/` is 200.
 2. **Open the window.** Manager `http://localhost:<port>/?mock`, popup
    `http://localhost:<port>/popup.html?mock`. Variants: `?mock=empty` (no

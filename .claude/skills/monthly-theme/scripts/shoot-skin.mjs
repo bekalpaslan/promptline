@@ -7,7 +7,7 @@
 //   node .claude/skills/monthly-theme/scripts/shoot-skin.mjs --palette ember --out test-results/skin/real
 //   options: --port 5175  --only popup,manager-overview  --font inter
 //
-// A Vite dev server must be up on the port (npx vite --port 5175 --strictPort).
+// A Vite dev server must be up on the port (npx vite --port 5175 --strictPort --bypass-lock).
 import { chromium } from "@playwright/test"
 import { mkdirSync, readFileSync } from "node:fs"
 import path from "node:path"
