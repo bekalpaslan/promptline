@@ -96,6 +96,20 @@ test("an open pack draws no frame in the list, which never scrolls sideways", as
   for (const e of await ends()) expect(Math.abs(e - (box.x + box.width))).toBeLessThan(0.6)
 })
 
+test("a tag's pill shows its #, and one too long for the row is cut inside the pill", async ({ page }) => {
+  const pill = page.getByRole("option", { name: "Go ahead", exact: true }).locator("[data-tag]")
+  await expect(pill).toHaveText("#go")
+  // Lengthened in place: the pill is capped, and its text ends in an ellipsis
+  const cut = await pill.evaluate((e) => {
+    const text = e.firstElementChild as HTMLElement
+    text.textContent = "#a-very-long-tag-name-that-goes-on"
+    return { pill: e.getBoundingClientRect().right - text.getBoundingClientRect().right, over: text.scrollWidth > text.clientWidth, how: getComputedStyle(text).textOverflow }
+  })
+  expect(cut.pill).toBeGreaterThan(0)
+  expect(cut.over).toBe(true)
+  expect(cut.how).toBe("ellipsis")
+})
+
 test("a row is one pill, the slot key on the title line, and no button inside the option", async ({ page }) => {
   // The slot rows carry their key at the title's right edge, above the
   // row's middle: Ctrl is printed once, on the first, and the rest show
@@ -120,11 +134,11 @@ test("a row is one pill, the slot key on the title line, and no button inside th
   // One pill; the rest fold into +N (this prompt has two tags)
   const two = (await library(page)).find((s) => s.tags.length >= 2)!
   const tagged = page.getByRole("option", { name: two.title, exact: true }).first()
-  await expect(tagged.getByText(two.tags[0], { exact: true })).toBeVisible()
+  await expect(tagged.getByText(`#${two.tags[0]}`, { exact: true })).toBeVisible()
   await expect(tagged.getByText(`+${two.tags.length - 1}`, { exact: true })).toBeVisible()
-  await expect(tagged.getByText(two.tags[1], { exact: true })).toHaveCount(0)
+  await expect(tagged.getByText(`#${two.tags[1]}`, { exact: true })).toHaveCount(0)
   // A click on the pill filters by it instead of pasting
-  await tagged.getByText(two.tags[0], { exact: true }).click()
+  await tagged.getByText(`#${two.tags[0]}`, { exact: true }).click()
   await expect(search(page)).toHaveValue(`#${two.tags[0]} `)
   expect(await calls(page, "paste_snippet")).toHaveLength(0)
 })
@@ -280,7 +294,7 @@ test("a row says why the search found it: where its body matched, and the tag th
   // pill is debug, with flow folded into +1
   await search(page).fill("#debug")
   const angle = page.getByRole("option", { name: "Try a different angle", exact: true })
-  await expect(angle.locator("[data-tag]")).toHaveText("debug")
+  await expect(angle.locator("[data-tag]")).toHaveText("#debug")
   await expect(angle).toContainText("+1")
   // One wording for a narrowed list, and one prompt "matches"
   const status = page.locator('.sr-only[role="status"]')

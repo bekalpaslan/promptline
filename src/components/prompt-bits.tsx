@@ -82,6 +82,11 @@ export const chipVariants = cva(
   }
 )
 
+// A small chip's text: centred by its capitals, and cut with an ellipsis when
+// the chip is narrower. Clipped sideways only (`clip`; `hidden` clips both
+// ways), since the trimmed line's descenders hang out of its box
+const CHIP_TEXT = "block min-w-0 [overflow-x:clip] text-ellipsis whitespace-nowrap [text-box:trim-both_cap_alphabetic]"
+
 export type ChipTone = NonNullable<VariantProps<typeof chipVariants>["tone"]>
 
 export function Chip({
@@ -131,7 +136,7 @@ export function Chip({
           box, which stood a tag's "g" and the {N} braces on its bottom
           edge. An element of the caller's own (a name that truncates) is
           left as the flex item it needs to be */}
-      {(size ?? "sm") === "sm" && !isValidElement(children) ? <span className="block [text-box:trim-both_cap_alphabetic]">{children}</span> : children}
+      {(size ?? "sm") === "sm" && !isValidElement(children) ? <span className={CHIP_TEXT}>{children}</span> : children}
       {onRemove && (
         <button
           type="button"
@@ -161,7 +166,7 @@ export function Chip({
   )
 }
 
-// One #tag chip. With `onClick` it is a filter button (`active` when the tag
+// One #tag chip, its # drawn. With `onClick` it is a filter button (`active` when the tag
 // is a filter term in the query, drawn filled); without, plain text. With
 // `rowTarget` it is plain text that carries its tag as `data-tag`, for a
 // row that filters on a click at it: a listbox option may hold no button,
@@ -211,7 +216,8 @@ export function TagPill({
         })
       }
     >
-      {rowTarget ? <span className="min-w-0 truncate leading-normal">{tag}</span> : tag}
+      {/* With its #, as it is typed to filter by (the user, 2026-12-30) */}
+      #{tag}
       {children}
     </Chip>
   )
