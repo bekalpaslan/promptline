@@ -133,6 +133,10 @@ start from it and delete it in the bump commit.
 - Check the working tree: `git status --short`. Modified files that this
   session didn't make belong to another session (it happens). Never
   commit them, and build around them when they reach the binary (below).
+- Visible UI changes since the last tag (`git diff --stat <tag> -- src`)?
+  On the work branch, before its merge, run `npm run shots` and `npm run
+  clip`, once: the site serves the images from this push on. Look at the
+  overview, a popup shot and `docs/og.png`, then commit them.
 - Shipping a new font or other bundled third-party work? It needs its
   entry in THIRD-PARTY-NOTICES.md before the bump; that is part of the
   release, not a chore.
@@ -171,8 +175,11 @@ start from it and delete it in the bump commit.
    Then wait; meanwhile watch CI in the background (`gh run watch <id>
    --exit-status` as a background call), since the tag needs it.
 3. **A dirty build input needs a clean worktree.** A binary that matches
-   no commit can't be tagged honestly, so before the handover list what
-   another session's changes touch:
+   no commit can't be tagged honestly. First clear the one false alarm: a
+   running dev copy's cargo rewrites `src-tauri/Cargo.toml` as LF, so when
+   `git diff --ignore-cr-at-eol -- src-tauri/Cargo.toml` prints nothing,
+   `git checkout -- src-tauri/Cargo.toml`. Then, before the handover, list
+   what another session's changes touch:
 
    ```sh
    git status --short | grep -vE ' (\.claude/|docs/|site/|tests/|e2e/|\.github/|\.gitignore$|[^/]*\.md$)'
@@ -203,12 +210,9 @@ start from it and delete it in the bump commit.
    `node .claude/skills/release/scripts/verify-updater-sig.cjs` (with
    `--bundle-dir` for a worktree's build) must print `ok` twice: a `.sig`
    from the wrong key, or a file changed after signing, otherwise fails
-   on every installed copy. The build also
-   rewrites `src-tauri/Cargo.toml` as LF, which `git status` shows as a
-   modification with no content lines: when
-   `git diff --ignore-cr-at-eol -- src-tauri/Cargo.toml` prints nothing,
-   `git checkout -- src-tauri/Cargo.toml`, so the tree is clean for the
-   tag and the feed commit.
+   on every installed copy. The build
+   rewrites `src-tauri/Cargo.toml` as LF again: restore it as in step 3,
+   so the tree is clean for the tag and the feed commit.
 
 ## 3. Tag, release, feed
 
@@ -353,8 +357,12 @@ live feed, so it waits for that.
   `docs/history/AUDIT-A*.md` for "Not yet seen in the real app" and, for
   each whose release has come (the bullet that line opens names the first
   update that can show it), ask the maintainer to
-  watch for it during their own update to this release; put what they saw
-  in the tracker's resolution and drop the line. A1-L1 needs a copy that
+  watch for it during their own update to this release. Put the state the
+  check needs in the ask, before they press Install: an update from the
+  wrong state looks the same and proves nothing. Afterwards confirm that
+  state from the machine (`Get-CimInstance Win32_Process` for the command
+  line, `promptline.log`), then put what they saw in the tracker's
+  resolution and drop the line. A1-L1 needs a copy that
   Windows started (sign out and in first; the relaunched process shows
   `--hidden` on its command line): the 0.2.35 update came from one started
   by hand and proved nothing. A1-L3 waits for a machine that refuses the
