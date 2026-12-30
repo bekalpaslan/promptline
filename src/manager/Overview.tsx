@@ -231,7 +231,7 @@ function PromptCard({
   // Three lines show, so only the head of the text is tokenized and drawn:
   // a prompt that holds a pasted document is not rendered whole on every
   // card of its pack
-  const excerpt = s.text.slice(0, EXCERPT_CHARS).replace(/\s+/g, " ")
+  const excerpt = s.text.slice(0, EXCERPT_CHARS).replace(/\s+/g, " ").trimStart()
   // To assistive tech the card is its title, described by what it asks for
   // and its pin: without a name of its own it read out the whole excerpt,
   // the clipboard's stack trace included, once per card
@@ -293,7 +293,11 @@ function PromptCard({
           <bdi>{place}</bdi>
         </span>
       )}
-      <span className="line-clamp-3 break-words text-ui text-muted-foreground">
+      {/* pre-wrap keeps the space a line ends on (the excerpt has only single
+          ones): the clamp's "…" takes the look of the last thing on its line,
+          and with the space dropped that was a placeholder's label, so the
+          dots came out in its colour, against it (the user, 2026-12-30) */}
+      <span className="line-clamp-3 whitespace-pre-wrap break-words text-ui text-muted-foreground">
         {excerpt.trim() ? <PromptTokens text={excerpt} clipboard={clipboard} configValues={s.configValues} /> : <i>(empty)</i>}
       </span>
       {tags.length > 0 && (

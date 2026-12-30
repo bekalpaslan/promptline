@@ -670,6 +670,12 @@ test("a card's excerpt never cuts a placeholder's label: each is one piece, whol
   const labels = await card.getByText(/^goal.* — fill-in$/).evaluateAll((els) => els.map((e) => ({ pieces: e.getClientRects().length, cut: e.scrollWidth > e.clientWidth })))
   expect(labels.length).toBeGreaterThan(3)
   expect(labels.every((l) => l.pieces === 1 && !l.cut)).toBe(true)
+  // The space after a label keeps its width even where a line ends on it:
+  // the clamp's "…" is drawn like the last thing on its line, and against a
+  // label it came out in the label's colour
+  const spaces = await card.evaluate((c) => [...c.querySelectorAll("span")].filter((e) => !e.childElementCount && e.textContent === " ").map((e) => e.getBoundingClientRect().width))
+  expect(spaces.length).toBeGreaterThan(3)
+  expect(spaces.every((w) => w > 0)).toBe(true)
 })
 
 test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {
