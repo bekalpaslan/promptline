@@ -24,7 +24,7 @@ process.stdin.on("end", () => {
         "`npm update` without --package-lock-only is refused here. On Windows it can die in reify " +
           "with EPERM and its lock rewrite drops @emnapi/* entries and strips libc fields. Use " +
           "`npm update <pkg> --package-lock-only` then `npm ci` (CLAUDE.md → Housekeeping), or for an " +
-          "alert hand-patch the lock entry (dependabot skill, section 3).",
+          "alert run the dependabot skill's patch-lock.cjs (section 3).",
       )
     }
     process.exit(0)

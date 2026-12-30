@@ -27,9 +27,11 @@ maintainer wants for decisions.
 6. [The report](#5-the-report).
 7. [What past rounds taught](#what-past-rounds-taught).
 
-Script in `scripts/`: `triage.cjs` prints the open PRs with their CI
+Scripts in `scripts/`: `triage.cjs` prints the open PRs with their CI
 state and the open alerts with whether each crate or package is in the
-Windows binary (`node .claude/skills/dependabot/scripts/triage.cjs`).
+Windows binary (`node .claude/skills/dependabot/scripts/triage.cjs`);
+`patch-lock.cjs` moves npm packages in the lock and touches nothing else
+(section 3).
 
 ## Standing decisions
 
@@ -118,8 +120,9 @@ node .claude/skills/dependabot/scripts/triage.cjs
 It prints two tables: the open Dependabot PRs (number, group, CI
 conclusion, what moved and whether any move is a major or a Tauri
 half-step) and the open alerts (number, severity, ecosystem, package,
-range, first patched version, and `reachable: yes/no` from `cargo tree`
-against the Windows target or the npm tree). It changes nothing and
+range, first patched version, and `reachable` from `cargo tree` against
+the Windows target or from the npm tree, where `build-time` means only
+shadcn or a devDependency brings it in, so nothing of it ships). It changes nothing and
 needs `gh` logged in and no build (cargo tree only reads the lock).
 
 Then, in this order: alerts that are reachable and fixable in range
@@ -163,27 +166,36 @@ delete those with `git push origin --delete <branch>`.
    the ignore rule covers it, so add the rule in the same session.
 5. Afterwards, from the main checkout: `git pull --ff-only origin
    master`, then `npm ci` here too, so the next session's node_modules
-   match the lock.
+   match the lock. Not while a dev copy or any Vite runs from this
+   checkout (`netstat -ano | grep 5173`): it holds native modules open,
+   so the install can fail halfway and break the running copy. Do the
+   round in a worktree then (`git worktree add ../promptline-deps -b
+   <branch> master`), and ask the maintainer to close the copy before
+   this step.
 
 ## 3. An alert
 
 1. Reachability first. Rust: `cargo tree --manifest-path
    src-tauri/Cargo.toml -i <crate> --target x86_64-pc-windows-msvc`.
    Nothing printed means the crate is in another platform's tree:
-   dismiss `not_used` with that command in the comment. npm: `npm ls
-   <package>`; a package under `shadcn` alone is build-time only.
+   dismiss `not_used` with that command in the comment. npm: the
+   triage's `build-time` (`npm ls <package>` shows who asks). To prove
+   it, `npm run ui:build` before and after the fix: the names in
+   `dist/assets` carry content hashes, so equal names mean the app is
+   unchanged and no release or notes bullet is owed.
 2. Fix in range (`first_patched_version` inside what the lock's parents
    accept), on a branch, with the checks that the moved crate needs; the
    updater's TLS crates always get the full Rust set plus a note for the
    release bullet. Rust: `cargo update -p <crate> --manifest-path
-   src-tauri/Cargo.toml`. npm: patch the package's one lock entry by
-   hand (`version`, `resolved`, and `integrity` from `npm view
-   <package>@<v> dist.integrity`; check the new version's
-   `dependencies` match the old ones), then `npm ci` and `npm audit`.
-   Not `npm update`: on Windows its lock rewrite also strips the `libc`
-   fields of the Linux binaries and drops `@emnapi/*` entries, so the
-   diff carries far more than the fix. The lock diff must be the three
-   lines.
+   src-tauri/Cargo.toml`. npm: `node
+   .claude/skills/dependabot/scripts/patch-lock.cjs <package>@<v>...`
+   (a dry run; `--write` applies it), then `npm ci` and `npm audit`.
+   It moves the named entries and any dependency the new version needs
+   newer, and drops one nothing asks for any more. Not `npm update`: on
+   Windows its lock rewrite also strips the `libc` fields of the Linux
+   binaries and drops `@emnapi/*` entries, so the diff carries far more
+   than the fix. The lock diff must hold only the packages the script
+   printed.
 3. Land the fix branch once its checks pass: fast-forward master to it
    and push, without asking (routine since 2026-12-01; a release usually
    follows the round and needs it on master). CI on that push is the
@@ -282,4 +294,11 @@ release notes should carry.
   7.0.6 (GHSA-ghv9-86vm-4v8m) before GitHub raised it (alert #8, after
   #23 merged), hence the audit in section 2 and the second triage in
   section 5. `npm update --package-lock-only` rewrote the lock's Linux
-  entries along with the fix, hence the hand patch in section 3.
+  entries along with the fix, hence the lock patch in section 3.
+- **2026-12-30, three alerts in lint and build tools.** `minimatch`'s
+  fix needed two of its own dependencies newer and
+  `postcss-selector-parser`'s dropped one, so patching one entry each
+  would have left a lock that contradicts itself; `patch-lock.cjs` came
+  out of it. The triage called `minimatch` and `semver` reachable because
+  it knew only shadcn as build-time. The maintainer's dev copy was
+  running, so the round went through a worktree.

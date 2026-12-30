@@ -12,6 +12,7 @@
 // "?" in the reachable column) and the script exits 1.
 const { execSync } = require("child_process")
 const path = require("path")
+const ships = require("./ships.cjs")
 const repo = path.resolve(__dirname, "..", "..", "..", "..")
 const slug = "bekalpaslan/promptline"
 const target = "x86_64-pc-windows-msvc"
@@ -105,8 +106,6 @@ function reachable(ecosystem, name) {
     return "?"
   }
   if (ecosystem === "npm") {
-    // Every dependents chain from the package up to the root; a package
-    // reached only through shadcn (the CLI) never ships.
     const r = sh(`npm explain ${name} --json`)
     let explained
     try { explained = JSON.parse(r.out) } catch { explained = null }
@@ -116,16 +115,7 @@ function reachable(ecosystem, name) {
       failed = true
       return "?"
     }
-    if (!explained.length) return "no"
-    const chains = []
-    const walk = (n, acc) => {
-      const here = [...acc, n.name || "(root)"]
-      const deps = n.dependents || []
-      if (!deps.length) chains.push(here)
-      for (const d of deps) walk(d.from, here)
-    }
-    for (const e of explained) walk(e, [])
-    return chains.every((c) => c.includes("shadcn")) ? "build-time (shadcn only)" : "yes"
+    return ships(explained)
   }
   return "?"
 }
