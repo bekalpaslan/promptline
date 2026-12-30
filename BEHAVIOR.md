@@ -1575,7 +1575,12 @@ own schedule. Review… (or the menu item, which opens Settings with the
 pack's panel open and scrolled into view) shows the import checklist with
 the pack as its target, whatever name the file declares, and the usual
 rules: dupes unticked, hidden characters flagged and unticked, a locked
-pack refused. Linking a file that holds prompts the library doesn't opens
+pack refused. A prompt the pack itself already holds is listed as *in this
+pack* and can't be ticked, by hand or with All (`held` in `C.importRows`):
+until 2026-12-30 it could, and each review added the file's prompts again.
+A prompt only another pack holds is still a dupe that can be ticked. With
+nothing the pack lacks, the review says so and has no list, and it has no
+pack name to edit, since the pack is the one that follows the file. Linking a file that holds prompts the library doesn't opens
 the review at once; one with nothing new says so in the status bar.
 
 **What this slice leaves out**, recorded so it isn't read as a bug: an edit

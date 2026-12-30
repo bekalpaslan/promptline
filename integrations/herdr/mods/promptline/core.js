@@ -876,14 +876,18 @@
   // same title and text. A dupe starts excluded; everything else included.
   // A prompt with hidden characters starts unticked too: the user reviews
   // text they can't fully see, so it takes a deliberate tick to add it.
-  function importRows(packs, library) {
-    const isDupe = p => library.some(s => s.title === p.title && s.text === p.text);
+  // `targetPack` is a linked file's review: a prompt that pack already holds
+  // is `held`, which the list doesn't let anyone tick, since adding it could
+  // only make a second copy beside the first.
+  function importRows(packs, library, targetPack) {
+    const same = p => s => s.title === p.title && s.text === p.text;
     const rows = [];
     for (const pk of packs) {
       for (const p of pk.prompts) {
-        const dupe = isDupe(p);
+        const dupe = library.some(same(p));
+        const held = !!targetPack && library.some(s => s.pack === targetPack && same(p)(s));
         const hidden = hiddenChars([pk.name, p.title, p.group, p.text].join('\n'));
-        rows.push({ packName: pk.name, title: p.title, text: p.text, tags: p.tags, group: p.group, dupe, hidden, include: !dupe && !hidden.length });
+        rows.push({ packName: pk.name, title: p.title, text: p.text, tags: p.tags, group: p.group, dupe, held, hidden, include: !dupe && !hidden.length });
       }
     }
     return rows;

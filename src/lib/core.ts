@@ -113,6 +113,8 @@ export interface HiddenFound {
 export interface ImportRow extends ParsedPrompt {
   packName: string
   dupe: boolean
+  /** The linked pack under review already has it: shown, never added */
+  held: boolean
   hidden: HiddenFound[]
   include: boolean
 }
@@ -262,7 +264,7 @@ interface PromptlineCore {
   /** Every tag in the library, most used first */
   tagsByCount: (snippets: Pick<Snippet, "tags">[]) => string[]
   /** An import's review rows: a prompt the library already has (same title and text) is a dupe, unticked; one with hidden characters starts unticked too */
-  importRows: (packs: ParsedPack[], library: Pick<Snippet, "title" | "text">[]) => ImportRow[]
+  importRows: (packs: ParsedPack[], library: (Pick<Snippet, "title" | "text"> & Partial<Pick<Snippet, "pack">>)[], targetPack?: string) => ImportRow[]
   /** The ticked rows as prompts to add, renamed into `targetName` when given, minus those bound for a locked pack */
   curateImport: (rows: ImportRow[], isLocked: (pack: string) => boolean, targetName?: string, packNames?: string[]) => { prompts: Pick<Snippet, "title" | "text" | "tags" | "pack" | "group">[]; skippedLocked: number }
   /** What a pack's linked file holds against the library: prompts to review, up to date, or why it can't be read */

@@ -1205,7 +1205,7 @@ test('importRows marks a prompt the library already holds as a dupe, unticked', 
     ['A', 'Same title', false, true], // same title, different text: not a dupe
     ['B', 'New', false, true],
   ]);
-  assert.deepEqual(rows[0], { packName: 'A', title: 'Same', text: 'body', tags: ['t'], group: 'G', dupe: true, hidden: [], include: false });
+  assert.deepEqual(rows[0], { packName: 'A', title: 'Same', text: 'body', tags: ['t'], group: 'G', dupe: true, held: false, hidden: [], include: false });
 });
 
 test('importRows starts a prompt with hidden characters unticked, wherever they hide', () => {
@@ -1563,6 +1563,21 @@ test('linkedFileState reads a file whose every prompt is in the library as up to
   const library = [{ title: 'Ship', text: 'Ship it' }];
   const file = JSON.stringify({ name: 'Renamed in the file', prompts: [{ title: 'Ship', text: 'Ship it' }] });
   assert.deepEqual(core.linkedFileState(file, library), { status: 'current', fresh: 0, note: 'Up to date' });
+});
+
+test("importRows marks what a linked pack already holds, apart from the rest of the library's dupes", () => {
+  const library = [
+    { title: 'Ship', text: 'Ship it', pack: 'Team' },
+    { title: 'Plan', text: 'Plan first', pack: 'Starter' },
+  ];
+  const packs = [{ name: 'Renamed in the file', prompts: [
+    { title: 'Ship', text: 'Ship it', tags: [], group: '' },
+    { title: 'Plan', text: 'Plan first', tags: [], group: '' },
+    { title: 'Ship', text: 'Ship it today', tags: [], group: '' },
+  ] }];
+  const marks = target => core.importRows(packs, library, target).map(r => [r.dupe, r.held, r.include]);
+  assert.deepEqual(marks('Team'), [[true, true, false], [true, false, false], [false, false, true]]);
+  assert.deepEqual(marks(undefined), [[true, false, false], [true, false, false], [false, false, true]], 'an import into any pack holds nothing back');
 });
 
 test('linkedFileState says why a file is not one pack, and offers nothing', () => {

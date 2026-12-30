@@ -1508,7 +1508,7 @@ test("a pack linked to a project file reviews the file's prompts into that pack"
   expect((await calls(page, "link_pack_file"))[0].args).toEqual({ name: "Mock Groups" })
   // The review opens in Settings → Packs, aimed at the pack, whatever the file calls itself
   await expect(page.getByText("2 prompts", { exact: true })).toBeVisible()
-  await expect(page.getByRole("textbox", { name: "as pack:" })).toHaveValue("Mock Groups")
+  await expect(page.getByRole("textbox", { name: "as pack:" })).toHaveCount(0)
   await expect(page.getByText(`Follows ${TEAM_FILE}`)).toBeVisible()
   await page.getByRole("button", { name: "Add 2 prompts" }).click()
   await expect.poll(async () => (await library(page)).filter((s) => s.pack === "Mock Groups").length).toBe(6)
@@ -1530,10 +1530,21 @@ test("a linked file that changes on disk marks its pack, and its menu opens the 
   await expect(header).toBeVisible()
   await header.click({ button: "right" })
   await page.getByRole("menuitem", { name: "Review linked file (1)…" }).click()
-  await expect(page.getByText("3 prompts (2 already in library)")).toBeVisible()
+  await expect(page.getByText("3 prompts (2 already in this pack)")).toBeVisible()
+  // What the pack has can't be added again, one by one or with All
+  const heldRow = page.getByRole("checkbox", { name: /in this pack$/ }).first()
+  await expect(heldRow).toBeDisabled()
+  await heldRow.click({ force: true })
+  await page.getByRole("button", { name: "All", exact: true }).click()
   await page.getByRole("button", { name: "Add 1 prompt" }).click()
   await expect.poll(async () => (await library(page)).find((s) => s.title === "Triage this bug")?.pack).toBe("Mock Groups")
   await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 7 prompts, linked file: up to date$/ })).toBeVisible()
+  // Reviewed again with nothing new, there is nothing to tick
+  await tree(page).getByRole("treeitem", { name: /^Mock Groups, 7 prompts/ }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Review linked file…" }).click()
+  await expect(page.getByText("Nothing to add: this pack already has all 3 of the file's prompts")).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Add \d/ })).toHaveCount(0)
+  expect((await library(page)).filter((s) => s.pack === "Mock Groups")).toHaveLength(7)
 })
 
 test("a linked file that goes missing or stops being a pack is said, and the library is left alone", async ({ page }) => {

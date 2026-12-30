@@ -42,8 +42,12 @@ export function ImportCuration({
     return name === "Imported" && defaultName ? defaultName : name
   })
   // One row per prompt; a dupe (same title and text in the library) starts unticked
-  const rowsFor = (d: typeof diag): Row[] => (d.ok ? C.importRows(d.packs, m.snippets) : [])
-  const [rows, setRows] = useState<Row[]>(() => rowsFor(diag))
+  const rowsFor = (d: typeof diag): Row[] => (d.ok ? C.importRows(d.packs, m.snippets, targetPack) : [])
+  const [picked, setRows] = useState<Row[]>(() => rowsFor(diag))
+  // What the linked pack holds is read from the library as it is now, not as
+  // it was when the review opened: adding a prompt it has makes a second copy
+  const now = rowsFor(diag)
+  const rows = picked.map((r, i) => (now[i]?.held ? { ...r, held: true, include: false } : { ...r, held: false }))
 
   if (!diag.ok) {
     return (
@@ -77,6 +81,18 @@ export function ImportCuration({
 
   const included = rows.filter((r) => r.include).length
   const dupes = rows.filter((r) => r.dupe).length
+  const held = rows.filter((r) => r.held).length
+  // A linked file with nothing the pack lacks: said, with no list to tick
+  if (targetPack && rows.length > 0 && held === rows.length) {
+    return (
+      <div className="mt-3 flex items-center gap-2 rounded-md bg-secondary/60 px-3 py-2 text-ui text-muted-foreground">
+        <span role="status">Nothing to add: this pack already has {rows.length === 1 ? "the file's one prompt" : `all ${rows.length} of the file's prompts`}</span>
+        <Button size="sm" variant="secondary" className="ml-auto" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    )
+  }
   const hiding = rows.filter((r) => r.hidden.length > 0).length
   const setAll = (pred: (r: Row) => boolean) => setRows((rs) => rs.map((r) => ({ ...r, include: pred(r) })))
 
@@ -123,10 +139,12 @@ export function ImportCuration({
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <span>
           {C.plural(rows.length, "prompt")}
-          {dupes ? ` (${dupes} already in library)` : ""}
+          {held ? ` (${held} already in this pack)` : ""}
+          {dupes > held ? ` (${dupes - held} already in library)` : ""}
           {hiding ? ` (${hiding} with hidden text)` : ""}
         </span>
-        {singlePack && (
+        {/* A linked file's prompts go to the pack that follows it */}
+        {singlePack && !targetPack && (
           <>
             <label htmlFor="import-pack-name">as pack:</label>
             <input
@@ -166,17 +184,19 @@ export function ImportCuration({
               key={i}
               role="checkbox"
               aria-checked={r.include}
-              tabIndex={0}
-              className="flex cursor-pointer select-none items-center gap-2 rounded-sm p-1 hover:bg-secondary"
-              onClick={toggle}
+              aria-disabled={r.held || undefined}
+              tabIndex={r.held ? -1 : 0}
+              className={cn("flex select-none items-center gap-2 rounded-sm p-1", r.held ? "opacity-60" : "cursor-pointer hover:bg-secondary")}
+              onClick={r.held ? undefined : toggle}
               onKeyDown={(e) => {
+                if (r.held) return
                 if (e.key === " " || e.key === "Enter") {
                   e.preventDefault()
                   toggle()
                 }
               }}
             >
-              <Checkbox checked={r.include} className="pointer-events-none" tabIndex={-1} aria-hidden />
+              <Checkbox checked={r.include} disabled={r.held} className="pointer-events-none" tabIndex={-1} aria-hidden />
               <span className="min-w-0 max-w-[50%] truncate font-semibold text-foreground" title={r.title}>{r.title}</span>
               {/* Pack and group names are whatever the file says: capped
                   so a long one leaves the row's title and text their room */}
@@ -191,9 +211,7 @@ export function ImportCuration({
                 </Chip>
               )}
               <span className="min-w-0 flex-1 truncate">{r.text.replace(/\s+/g, " ").slice(0, 80)}</span>
-              {r.dupe && (
-                <Chip>dupe</Chip>
-              )}
+              {(r.held || r.dupe) && <Chip>{r.held ? "in this pack" : "dupe"}</Chip>}
               {/* Starts unticked (C.importRows): what reaches a model or a
                   terminal is more than this row can show */}
               {r.hidden.length > 0 && (
