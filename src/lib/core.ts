@@ -113,8 +113,23 @@ export interface HiddenFound {
 export interface ImportRow extends ParsedPrompt {
   packName: string
   dupe: boolean
+  /** The linked pack under review already has it: shown, never added */
+  held: boolean
+  /** Its text is that of a prompt the linked pack has under this title, edited: that prompt's id, or "" */
+  replaces: string
+  /** The other pack that has it, when the linked pack under review doesn't, or "" */
+  elsewhere: string
   hidden: HiddenFound[]
   include: boolean
+}
+
+/** What an import adds (`C.curateImport`); `replaces` is the prompt it updates in place */
+export type ImportPrompt = Pick<Snippet, "title" | "text" | "tags" | "pack" | "group"> & { replaces?: string }
+
+/** What `C.undoImport` needs to take an import back out */
+export interface ImportUndo {
+  changed: { before: Snippet; after: Snippet }[]
+  added: Snippet[]
 }
 
 /**
@@ -180,6 +195,10 @@ interface PromptlineCore {
   /** The field and config names these prompts use, most used first; `config` = mostly written {{name}} */
   usedPlaceholders: (snippets: Pick<Snippet, "text">[]) => { name: string; config: boolean }[]
   removeParamToken: (text: string, name: string) => string
+  /** The text with a token put over [start, end), spaced from the tokens (or, appended, the word) beside it */
+  insertToken: (text: string, start: number, end: number, token: string, appended?: boolean) => { text: string; caret: number }
+  /** The one replacement that turns `from` into `to` */
+  textChange: (from: string, to: string) => { start: number; end: number; insert: string }
   configNames: (text: string) => string[]
   expandConfig: (text: string, values?: Record<string, string>) => string
   downgradeUnsetConfig: (text: string) => string
@@ -252,6 +271,10 @@ interface PromptlineCore {
   displayOrder: <T extends Pick<Snippet, "title" | "uses" | "pinned" | "pack" | "group">>(snippets: T[], orderBy: OrderBy, grouped: boolean, packNames: string[], defaultPack: string) => T[]
   /** `list` with prompt `id` moved before `targetId` (after it when `after`), taking the target's group when `adoptGroup`; null when either id is missing */
   placePrompt: <T extends Pick<Snippet, "id" | "group">>(list: T[], id: string, targetId: string, after: boolean, adoptGroup: boolean) => T[] | null
+  /** The tree without the prompt being dragged, and where it sat; null when it isn't there */
+  liftPrompt: <T extends Pick<Snippet, "id" | "pack" | "group">>(tree: PackNode<T>[], id: string) => { tree: PackNode<T>[]; home: { pack: string; group: string; index: number } } | null
+  /** Where a sorted list puts the prompt among `items` */
+  landingIndex: (items: Snippet[], prompt: Snippet, orderBy: string) => number
   /** Every row of the grouped sidebar in order, folds applied (a search holds them all open) */
   treeRows: (tree: PackNode<Pick<Snippet, "id">>[], folds: Folds, searching: boolean) => TreeRow[]
   /** `base`, then `base 2`, `base 3`, … : the first not in `taken`, case-insensitively */
@@ -262,11 +285,17 @@ interface PromptlineCore {
   /** Every tag in the library, most used first */
   tagsByCount: (snippets: Pick<Snippet, "tags">[]) => string[]
   /** An import's review rows: a prompt the library already has (same title and text) is a dupe, unticked; one with hidden characters starts unticked too */
-  importRows: (packs: ParsedPack[], library: Pick<Snippet, "title" | "text">[]) => ImportRow[]
+  importRows: (packs: ParsedPack[], library: (Pick<Snippet, "title" | "text"> & Partial<Pick<Snippet, "pack" | "id">>)[], targetPack?: string) => ImportRow[]
+  /** Whether a row holds something the library, or the linked pack, doesn't have yet */
+  offersImport: (row: Pick<ImportRow, "dupe" | "held" | "replaces">) => boolean
   /** The ticked rows as prompts to add, renamed into `targetName` when given, minus those bound for a locked pack */
-  curateImport: (rows: ImportRow[], isLocked: (pack: string) => boolean, targetName?: string, packNames?: string[]) => { prompts: Pick<Snippet, "title" | "text" | "tags" | "pack" | "group">[]; skippedLocked: number }
+  curateImport: (rows: ImportRow[], isLocked: (pack: string) => boolean, targetName?: string, packNames?: string[]) => { prompts: ImportPrompt[]; skippedLocked: number }
+  /** The library with an import's updates in place and its additions at the end */
+  applyImport: (list: Snippet[], prompts: ImportPrompt[], newId: () => string) => { list: Snippet[]; undo: ImportUndo }
+  /** Take an import back out of the library as it is now, leaving what was edited since */
+  undoImport: (list: Snippet[], undo: ImportUndo) => Snippet[]
   /** What a pack's linked file holds against the library: prompts to review, up to date, or why it can't be read */
-  linkedFileState: (raw: string | null | undefined, library: Pick<Snippet, "title" | "text">[]) => LinkedFileState
+  linkedFileState: (raw: string | null | undefined, library: (Pick<Snippet, "title" | "text"> & Partial<Pick<Snippet, "pack" | "id">>)[], pack?: string) => LinkedFileState
   /** Tag characters, bidi controls, control characters and invisibles in `text`, by kind; [] when there are none */
   hiddenChars: (text: string | null | undefined) => HiddenFound[]
   /** "14 tag characters and 2 direction controls" */

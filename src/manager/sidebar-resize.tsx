@@ -58,8 +58,10 @@ export function ResizeHandle({
       title="Drag to resize — double-click for the default width"
       data-dragging={dragging || undefined}
       className={cn(
-        "absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none select-none outline-none",
-        "after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:transition-colors",
+        // 2 px inside the edge and 6 outside: the list's scrollbar needs
+        // the rest of the inside to be caught
+        "absolute inset-y-0 -right-1.5 z-10 w-2 cursor-col-resize touch-none select-none outline-none",
+        "after:absolute after:inset-y-0 after:left-0.5 after:w-0.5 after:-translate-x-1/2 after:transition-colors",
         "hover:after:bg-primary/50 focus-visible:after:bg-primary data-dragging:after:bg-primary"
       )}
       onPointerDown={(e) => {

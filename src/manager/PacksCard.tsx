@@ -204,9 +204,15 @@ function LinkedFile({ name, meta }: { name: string; meta?: PackMeta }) {
   const ref = useRef<HTMLDivElement>(null)
   const reviewing = m.linkReview === name
   const raw = m.linkedRaw(name)
-  // Opened from the sidebar's menu, the review may be below the fold
+  const locked = m.isLocked(name)
+  const reviewButton = useRef<HTMLButtonElement>(null)
+  const wasReviewing = useRef(false)
   useEffect(() => {
+    // Opened from the sidebar's menu, the review may be below the fold
     if (reviewing) ref.current?.scrollIntoView({ block: "nearest" })
+    // Closed, focus is back on the button that opens it
+    else if (wasReviewing.current && document.activeElement === document.body) reviewButton.current?.focus()
+    wasReviewing.current = reviewing
   }, [reviewing])
   if (!meta?.link) {
     return (
@@ -234,12 +240,15 @@ function LinkedFile({ name, meta }: { name: string; meta?: PackMeta }) {
           {state.note}
         </div>
       )}
+      {/* Said before the review, whose only answer would be no */}
+      {locked && <div>The pack is locked. Unlock it from its menu in the sidebar to bring the file's changes in.</div>}
       <div className="flex flex-wrap gap-1.5">
         <Button
           size="compact"
-          variant={state?.status === "changed" ? "default" : "secondary"}
+          ref={reviewButton}
+          variant={state?.status === "changed" && !locked ? "default" : "secondary"}
           // Nothing to review in a file that isn't one pack: the note says why
-          disabled={raw === null || reviewing || state?.status === "unreadable"}
+          disabled={locked || raw === null || reviewing || state?.status === "unreadable"}
           onClick={() => m.reviewLink(name)}
         >
           Review…
@@ -257,7 +266,7 @@ function LinkedFile({ name, meta }: { name: string; meta?: PackMeta }) {
           Unlink
         </Button>
       </div>
-      {reviewing && raw !== null && (
+      {reviewing && !locked && raw !== null && (
         <ImportCuration key={raw} raw={raw} targetPack={name} onClose={() => m.reviewLink(null)} />
       )}
     </div>

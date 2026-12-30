@@ -71,18 +71,25 @@ rename and the delete-group dialog it drives, so both surfaces offer the
 same menu; only "Move up/down" is sidebar-only, since the overview's grid
 has no row order to move within. Packs and groups move from that menu (and
 Alt+Up/Down) only: a header is no drag handle, since a press on it
-selects it. A prompt row lifts on press-and-hold and moves: the row stays
-where it is, dimmed, while a ghost of its title travels with the pointer,
-the pack or group header under the pointer (a header, or any row under it;
-a row inside a group means the group) takes the hover fill and a Focus
-ring, and the release moves the prompt there, the same write the row's
-"Move to" menu makes. The prompt's own pack or group and a locked pack are
-no target, and nothing animates. Through 0.2.22 the drag arranged
-instead: the rows parted and slid for the lifted row (`C.placePrompt`,
-`flip.ts`) and the drop saved an order; before 0.2.19 an insertion line
-marked the spot. The user wanted a move, not an arrangement (2026-10-10),
-so ordering stays on Alt+Up/Down and the menu's Move up/down (the Display
-menu says so), which still take the custom order through
+selects it. A prompt row lifts on press-and-hold and moves: a ghost of its
+title travels with the pointer, and the tree shows where the release will
+put it (2026-12-30). A slot the row's height, ringed in Focus with the
+title dimmed in it, stands in the pack or group under the pointer (a
+header, or any row under it; a row inside a group means the group), whose
+header takes the hover fill, and the other rows slide to make room
+(`row-slide.ts`, 160 ms, none with reduced motion). **The slot is the
+truth, not the pointer**: while the list sorts itself (Most used, A–Z) it
+opens at the prompt's sorted place (`C.landingIndex`), and only under
+Custom, where the order is the user's, does it follow the pointer between
+the rows, the prompt's own pack included, and save that place. So a drop
+never switches the sort, which is what the user turned down in the drag
+that arranged (through 0.2.22; 2026-10-10 to 2026-12-30 only the target's
+header lit up and nothing moved). With no target (a locked pack, outside
+the list, its own pack or group while the list sorts itself) the slot is
+back where the row came from. A folded pack or group shows the slot under
+its header and stays folded. The slot holds until the write lands, so the
+row doesn't jump home in between. Ordering without the mouse stays on
+Alt+Up/Down and the menu's Move up/down, which switch to Custom through
 `C.placePrompt`. In one list there is nothing to drop on, so rows don't
 lift there. A lifted row is put back where it was, with nothing written,
 when the gesture breaks off rather than ends (Escape, the browser taking
@@ -159,7 +166,8 @@ density (`treeRowClass`): the sidebar's rows were 28 px until 2026-10-10,
 when the user, liking the popup's compact tree, asked for the sidebar to
 match it (a title-only row is the compact row; the popup's two-line
 Comfortable row is the same row with its excerpt line under the title,
-40 px, with the same 2 px above the title: it had 4, and its titles sat
+42 px since 2026-12-30 (2 px between its lines, so a slot key and the pill
+under it don't touch), with the same 2 px above the title: it had 4, and its titles sat
 lower than the sidebar's, until 2026-10-10). A row's or header's box
 spans the pack's width, so the hover grey, the drop highlight and the
 right-edge column stay edge to edge; what steps is the text. A pack's
@@ -237,6 +245,22 @@ has moved it, focus, a search hit), not structure, per the design system's "ink 
 `heading` tokens are ink colours. In the overview a group is a heading over
 a hairline, not a panel.
 
+**The highlight runs the panel's whole width, with square ends**, in both
+windows (`INDENT` in `components/tree.tsx`, the user's call on 2026-12-30): selected, hovered or
+under a drag, a row is a band from one edge of the panel to the other. Inset and rounded, it read as a
+bordered box and the count touched the end of the fill. The panel's 8 px
+inset is the row's own padding, so chevrons, names, counts and pins stand
+on the search box's edges as before. In the popup the list breaks out of the
+shell's side padding to the window's edges. Both lists draw their own
+scrollbar (`components/list-scrollbar.tsx`) over the rows, in that right
+inset: a native one takes its 8 px out of the rows, so the band stopped at
+an empty strip. It shows whenever there is something to scroll, as every
+scrollbar in the app does since that day (they were invisible until
+hovered), only its thumb takes the pointer, and slot keys stay on the
+search box's edge whether or not the list scrolls. The popup's counts end
+6 px in from that edge, where the text in the key caps and pills above and
+below them ends; the sidebar has neither, so its counts end on the edge.
+
 **The one colour a tree may carry is a pack's own**, and it is the user's
 choice, not the app's: a pack given a colour (*Packs and their files*)
 shows an 8 px dot (`PackSwatch`, `components/tree.tsx`) at the right of
@@ -297,7 +321,12 @@ none, so its groups also lay out what could go in, as + chips: every
 built-in, and the names its pack's other prompts use (most used first, six
 at most, `usedPlaceholders`). A name turns into the text's own chip once it
 is in. The offers stay while the prompt is being written and are gone the
-next time it opens. Tags are the prompt's own as chips with an ×, and a box
+next time it opens. A token goes in at the caret, or at the end
+until the text has had one (the field reports a caret at 0 before anyone
+puts it there), with a space between it and a token beside it
+(`C.insertToken`). It is typed into the field rather than set over it, so
+Ctrl+Z takes it back out along with what was written before, and × likewise;
+both leave focus in the text. Tags are the prompt's own as chips with an ×, and a box
 that completes every other tag as it is typed.
 
 **The editor autosaves, and says so in one place.** Every edit lands
@@ -333,7 +362,10 @@ Ctrl+N being the same key; New's menu stays the way to choose a place.
 The filter is the manager's, not the sidebar's: while a query is set the
 overview shows only its hits and says "2 of 12 match the filter" (a
 group with no hits is left out), so the two views never disagree in one
-frame, which they did until 0.2.19. The overview's title is set at the
+frame, which they did until 0.2.19. An overview's headings
+say what they count, "16 prompts" ("All prompts" keeps the number, its
+title being the word), at 14 px beside the 18 px title and 12 beside a
+group's 14; the tree keeps its bare numbers. The overview's title is set at the
 heading size the editor's title uses, 18px at 600 (it was 20 at 700, the
 largest text in a window capped at 18), with no "Pack" or "Group" label
 above it, and one New prompt per overview: the pack's at its heading,
@@ -799,7 +831,7 @@ title 17 px in, on its header's name column (4 and 24 from 2026-10-22,
 the chevron centred in its slot, until 2026-11-30; 8 and 28 from
 2026-10-16, the chevron on the icon column, until the user took the
 dicehub kit's flush rows). The hint bar is the other exception since 2026-10-10:
-it is the sidebar's foot, edge to edge on the window, and its first key
+it runs edge to edge on the window, and its first key
 starts on the strips' edge (*Keep open*, below). The list used to carry
 2 px of side padding, so a row's fill was narrower than the box above it,
 and the five strips began on five different lines (9, 8, 10, 6 and 4 px).
@@ -808,12 +840,9 @@ filter box shares the class and moves with it). In the fill-in form and
 the Ctrl+N view the boxes (fields, the preview, the button) run edge to
 edge and the loose text (the title, labels, notes) starts 8 px in; fields
 were inset 8 px, the preview 4 and the button 0. The list's scrollbar
-lives in the shell's right padding, its 8 px reserved whether or not the
-list scrolls (`scrollbar-gutter: stable`): inside the list it took the
-rows' right edge 8 px short of the search box's whenever the list
-scrolled, so the slot keys never lined up with the `Ctrl N` key above
-them. The form's scroller keeps its scrollbar inside, where it shows only
-in a window too short for the form.
+stands in the rows' right inset, over them (*The tree tells its levels
+apart without colour*), so it moves nothing. The form's scroller keeps its
+scrollbar inside, where it shows only in a window too short for the form.
 
 **The pointer never moves the selection.** Hover is the grey on the row
 and, after a pause, the preview card; the keyboard selection moves on keys
@@ -941,9 +970,9 @@ header sticks to the top of the list while its rows scroll, on the
 shell's own ground, so the pack a
 row belongs to stays named, and rows and group headers keep a 30 px scroll
 margin (the 28 px header and its 2 px gap) so arrowing up never parks the
-selection under it. Every count ends on the rows' right edge: the headers
-share the rows' flush edge (no side padding since 2026-10-22, 8 px
-before), and the header's filter button waits
+selection under it. Every count ends where the text in the rows' keys and
+pills does, 6 px in from the edge those boxes share with the search box,
+and the header's filter button waits
 over the count (shown on hover) and takes a slot of its own only while
 its filter is on; holding the slot put the counts 26 px in from the keys
 and chips below them. Through 0.2.22 the popup parted its headers from
@@ -1117,12 +1146,10 @@ replies to an agent. While it is on (`AppState.keep_open`):
   `data-tauri-drag-region` answers only a press on the element itself and
   the hints are spans inside it), with the grab cursor, and the grabbing
   cursor for 260 ms on a press (Windows runs the move itself, so the
-  release never reaches the page and a timer lets go). The bar is the
-  sidebar's foot
-  (`components/foot.tsx`: 32 px, a rule above, the strips' 8 px inset,
-  edge to edge on the window, the micro size in the muted ink), since the
-  two say the same kind of thing, what the marks and keys on the screen
-  mean; the hints are the popup's own, in mono and 6 px apart. The shell's
+  release never reaches the page and a timer lets go). The bar
+  (`components/foot.tsx`) is 32 px, with a rule above, the strips' 8 px
+  inset, edge to edge on the window, in the micro size and the muted ink;
+  the hints are in mono and 6 px apart. The shell's
   insets are the
   sidebar's too: 8 px at the sides and the top and 8 px between strips
   (the user wanted the two windows' margins the same, 2026-10-10; it was
@@ -1131,8 +1158,7 @@ replies to an agent. While it is on (`AppState.keep_open`):
   frame (the shell's padding and the gaps between strips) drags too, but it
   was too thin to find. The popup stays where it is dragged until
   Keep open ends, and a later summon opens at the cursor again.
-- The **Keep open pin** ends the bar as the Settings gear ends the
-  sidebar's foot: a 24 px button with a 16 px icon, its right edge on the
+- The **Keep open pin** ends the bar: a 24 px button with a 16 px icon, its right edge on the
   strips' edge (the search box's, as the first hint is on the left), the
   same thumbtack a pinned prompt wears, outlined while off and filled and
   pressed (the secondary fill, the gear's, not the accent, which is the
@@ -1175,7 +1201,8 @@ keep that name (`autoEnter`), so a library already set needs no migration.
 It is **personal state**, like `pinned`: `snippet.autoEnter` lives in
 `snippets.json` only (left out while false), never in a pack file, an
 export or an import, so a shared or agent-written pack can't arrive set to
-run a command in a shell. The editor writes it at once through `persist`,
+run a command in a shell. For the same reason, updating a prompt from a
+linked file switches it off ("Linked pack files"). The editor writes it at once through `persist`,
 not through the text's autosave, whose `SnippetEdit` doesn't carry it, so
 an edit never switches it off.
 
@@ -1526,7 +1553,12 @@ doesn't start in that folder.
 *Next* item 4), typically `<repo>\.promptline\<pack>.json` committed beside
 `CLAUDE.md`, so a team's prompts live in git and a teammate who clones the
 repo links the same file and has them. *Link a file…* is on a pack's menu
-in the sidebar and at the foot of its panel in Settings → Packs; the path
+in the sidebar and at the foot of its panel in Settings → Packs, and an
+empty pack's overview has a *Link to a file* card with *Browse…* (it takes
+the name being typed first, as Enter would, as *New prompt* beside it does, by
+click or by Tab; once linked, it is *Linked file*, with the
+path and *Review…* until the first prompt is in; a locked pack has none);
+the path
 comes from Rust's Open dialog (`link_pack_file`), never from the webview,
 and is stored on the pack's metadata as `link`, absolute, beside `path`.
 The two are separate on purpose: `path` stays the pack's own file under
@@ -1550,14 +1582,15 @@ it comes forward** (window focus and visibility), since a pull, a branch
 switch or a teammate's edit happens in another window; reads are kept by
 path, so a rename keeps them. What a file holds is judged by content, not
 timestamps (`C.linkedFileState`): the count of its prompts the import
-checklist would offer as new, by the checklist's own dupe rule (same title
-and text in the library), so the mark and the checklist always agree, and a
+checklist would offer as new or changed, by the checklist's own rule, so the mark and the checklist always agree, and a
 checkout or an export that rewrites the bytes without changing a prompt
 leaves nothing to review. Four states, each a line under the path in the
 pack's panel and a phrase in the sidebar header's label ("Team, 6 prompts,
 linked file: up to date"):
 
-- **up to date**: the link glyph on the header in the muted ink;
+- **up to date**: the link glyph on the header in the muted ink. When some of
+  the file's prompts are only in other packs the line says so instead
+  ("Nothing new: 2 prompts of the file's are in "Starter", not here");
 - **N new or changed prompts to review**: the glyph in the accent, the
   panel's Review… button primary, and the menu's *Review linked file (N)…*;
 - **can't read it**: the file isn't one pack (a merge left conflict
@@ -1574,8 +1607,24 @@ mark is quiet: nothing opens by itself, since git rewrites the file on its
 own schedule. Review… (or the menu item, which opens Settings with the
 pack's panel open and scrolled into view) shows the import checklist with
 the pack as its target, whatever name the file declares, and the usual
-rules: dupes unticked, hidden characters flagged and unticked, a locked
-pack refused. Linking a file that holds prompts the library doesn't opens
+rules: dupes unticked, hidden characters flagged and unticked. A locked
+pack has no review: its panel says to unlock it first and Review… is off, in
+the menu too. **A prompt the pack has under the same title with other text is
+marked *changed* and, ticked, updates it in place**: the text is the file's,
+and so are the tags and group when the file gives any; the id, uses, pin and
+saved values stay. *Add as new* on the row keeps both. Until 2026-12-30 it was
+offered as new and left a twin. The mark can't tell whose edit is newer, so an
+update can write over one made in the app: its toast has Undo, which leaves
+alone anything edited since. An update turns *Auto paste* off, since the text
+it was switched on for isn't the text it would now send unread. With two
+prompts of that title on either side there is no telling which became which,
+and the row is a new one. Focus moves into the review as it opens and back to
+Review… as it closes. A prompt the pack itself already holds is listed as *in this
+pack* and can't be ticked, by hand or with All (`held` in `C.importRows`):
+until 2026-12-30 it could, and each review added the file's prompts again.
+A prompt only another pack holds is still a dupe that can be ticked, marked with that pack's name. With
+nothing the pack lacks, the review says so and has no list, and it has no
+pack name to edit, since the pack is the one that follows the file. Linking a file that holds prompts the library doesn't opens
 the review at once; one with nothing new says so in the status bar.
 
 **What this slice leaves out**, recorded so it isn't read as a bug: an edit
@@ -2246,12 +2295,14 @@ the theme is `palette`, the names from before there was a second axis;
 renaming the key would have meant a migration for a label. With the footer
 gone and the "Prompts" heading with it (the window is Promptline and the
 list is visibly prompts; the landmark keeps its name through
-`aria-label`), the sidebar is search, Display, New, the tree and a foot
-that holds the Settings gear; the bar above the pane
+`aria-label`), the sidebar is search, Display and the Settings gear on one
+row, then New and the tree, which runs to the window's foot; the bar above the pane
 is the open prompt's crumb line, and there is no bar while an overview
 or Settings is in the pane. Until 2026-10-10 the gear stood alone
 in that bar and the crumbs were the editor's first line; the user wanted
-the crumbs up there and the gear out of the pane's way.
+the crumbs up there and the gear out of the pane's way. It sat at the
+sidebar's foot, on a bar that held nothing else, until 2026-12-30, when
+the user moved it up beside Display.
 
 `.dark` on `<html>` swaps CSS custom properties. It also sets `color-scheme`,
 which is what makes native UI the webview paints itself — scrollbars, `<select>`

@@ -147,10 +147,13 @@ the other side imports it from **Settings → Backup and import** (see
 
 A pack can also **follow a file in your project**, such as
 `<repo>\.promptline\team.json` committed beside your `CLAUDE.md`: **Link a
-file…** on the pack's menu. Promptline reads that file and never writes it.
+file…** on the pack's menu, or **Browse…** on a new, empty pack. Promptline reads that file and never writes it.
 When it holds prompts you don't have (a teammate's, after a `git pull`), the
 pack's header shows a link mark in the accent colour, and **Review linked
-file…** opens the usual import checklist with the pack as its target. Edits
+file…** opens the usual import checklist with the pack as its target. A
+prompt you have whose text changed in the file updates yours in place, keeping
+its uses and pin (or pick **Add as new** to keep both), and **Undo** takes an
+update back. A locked pack has to be unlocked first. Edits
 you make in Promptline stay in your library; to commit them, export the pack
 over the file with **Export to file…**.
 
@@ -212,7 +215,8 @@ The editor's **Placeholders** card shows what the prompt's text holds, each
 as a chip with an × that takes it out of the text, the config values beside
 their names, and one "insert…" chip for adding more: a typed name, or a
 built-in or a field name the rest of your library already uses. A new prompt
-also lays out the built-ins and the names its pack uses, a click each.
+also lays out the built-ins and the names its pack uses, a click each. They go
+in at the cursor, and **Ctrl+Z** takes them back out.
 
 ## The popup
 
@@ -290,8 +294,9 @@ also lays out the built-ins and the names its pack uses, a click each.
   no pack exists until you import
 - Sort by uses, title, or **Custom** — **Alt+Up / Alt+Down** (or **Move up
   / Move down** in a row's menu) moves the selected row and switches to
-  your own order; press and hold a row to lift it, then drag it onto
-  another pack or group to move it there
+  your own order; press and hold a row to lift it, then drag it to another
+  pack or group, or under **Custom** to another place in its own. The list
+  opens a gap where it will land
 - Clicking a pack or group header shows its prompts in the pane and opens it
   in the tree; the chevron (or ←) folds it. **Ctrl+N** starts a prompt where
   the pane is looking, **Ctrl+F** reaches the filter
@@ -300,7 +305,7 @@ also lays out the built-ins and the names its pack uses, a click each.
   packs in the same order. Groups move within their pack the same way
 - Every control is reachable from the keyboard, including context menus, and
   labelled for screen readers
-- **Settings** (⚙, at the sidebar's foot): record a hotkey by pressing it,
+- **Settings** (⚙, at the sidebar's top right): record a hotkey by pressing it,
   then **Apply** it; autostart (a login launch stays in the tray; the
   manager opens from the tray icon); theme (Instrument, the default,
   Indigo, Clay, Graphite or Plum, each with a light and a dark side); mode (System / Light / Dark,

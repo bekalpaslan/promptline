@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { RiArrowDownSLine, RiCheckLine, RiErrorWarningLine, RiFileCopyLine, RiFileTextLine, RiMoreLine, RiPushpin2Fill, RiPushpin2Line } from "@remixicon/react"
+import { RiArrowDownSLine, RiArrowRightSLine, RiCheckLine, RiErrorWarningLine, RiFileCopyLine, RiFileTextLine, RiMoreLine, RiPushpin2Fill, RiPushpin2Line } from "@remixicon/react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "./EmptyState"
 import { Textarea } from "@/components/ui/textarea"
@@ -119,7 +119,9 @@ export function EditorCrumbs() {
       </button>
       {group && (
         <>
-          <span aria-hidden>›</span>
+          {/* The Move-to chevron's glyph, turned, at its size: a typed ›
+              stood half as tall beside it (the user, 2026-12-30) */}
+          <RiArrowRightSLine data-crumb-sep aria-hidden className="size-3.5 shrink-0" />
           <button
             type="button"
             className="min-w-0 cursor-pointer truncate rounded-sm font-medium hover:text-foreground focus-ring"
@@ -139,7 +141,7 @@ export function EditorCrumbs() {
         className="text-muted-foreground"
         onClick={(e) => menus.openMoveTo(...atButton(e), snippet.id)}
       >
-        <RiArrowDownSLine className="size-4" />
+        <RiArrowDownSLine className="size-3.5" />
       </Button>
       <span className="ml-auto flex shrink-0 items-center gap-2">
         {/* "Used 7×", a phrase, not the cards' bare "7×": alone at the
@@ -314,7 +316,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+    <div className="relative flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
       {/* The title, alone on its line at the heading size nothing else in
           the pane uses. The autosave caption sits at its tail, over the room
           a title leaves, so it takes no width of its own. Inset 13 px (a
@@ -431,7 +433,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
             }}
             // On, the track is Warn, like the band; off, the shared switch's
             // own colours
-            className="data-checked:bg-(--warn) data-checked:focus-visible:ring-(--warn)/50"
+            className="data-checked:bg-(--warn)"
             thumbClassName="data-checked:bg-background"
           />
           <span className={cn("text-ui font-semibold", !snippet.autoEnter && "section-title")}>Auto paste</span>

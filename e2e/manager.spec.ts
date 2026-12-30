@@ -247,10 +247,13 @@ test("each level steps 17 px in on the text from a chevron on the box's edge, th
   // edge and its name at 17 (the slot stood flush at the edge with the
   // chevron centred, ink 7 px in, until 2026-11-30)
   const packBox = (await pack.boundingBox())!
-  expect((await slotLeft(pack)) - packBox.x).toBeCloseTo(-3, 0)
-  expect(packName - packBox.x).toBeCloseTo(17, 0)
+  // The box runs to the panel's edge (2026-12-30); the tree's own edge, the
+  // search box's, is its 8 px padding in
+  const edge = packBox.x + 8
+  expect((await slotLeft(pack)) - edge).toBeCloseTo(-3, 0)
+  expect(packName - edge).toBeCloseTo(17, 0)
   const ink = await pack.locator("button svg path").first().evaluate((e) => e.getBoundingClientRect().left)
-  expect(Math.abs(ink - packBox.x)).toBeLessThan(1.5)
+  expect(Math.abs(ink - edge)).toBeLessThan(1.5)
   const boxes = await Promise.all([pack, loose, group, grouped].map((l) => l.boundingBox()))
   for (const b of boxes.slice(1)) {
     expect(b!.x).toBeCloseTo(boxes[0]!.x, 0)
@@ -366,10 +369,30 @@ test("a pinned prompt's row carries a quiet pin at its right and no bar", async 
   await expect(pinned.locator("[data-pin]")).toHaveCount(1)
   await expect(plain.locator("[data-pin]")).toHaveCount(0)
   const [rowBox, pinBox] = await Promise.all([pinned.boundingBox(), pinned.locator("[data-pin]").boundingBox()])
-  // Flush on the rows' right edge: no side padding (8 px until 2026-10-22, 4 for a day)
-  expect(pinBox!.x + pinBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width, 0)
+  // Its ink ends where the counts' digits do, 8 px in from the row's end
+  // (the glyph's box is 2 px wider at the right, taken back by a margin)
+  expect(pinBox!.x + pinBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width - 6, 0)
+  const ink = await pinned.locator("[data-pin] path").evaluate((e) => e.getBoundingClientRect().right)
+  expect(Math.abs(ink - (rowBox!.x + rowBox!.width - 8))).toBeLessThan(1)
   expect(await pinned.evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none")
   await expect(page.getByRole("complementary", { name: "Prompts" }).getByText("pinned", { exact: true })).toHaveCount(0)
+})
+
+test("a sidebar row's highlight runs the panel's whole width, square, with its count 8 px in", async ({ page }) => {
+  const pack = tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" })
+  await pack.click()
+  const list = await tree(page).locator("xpath=..").evaluate((e) => {
+    const left = e.getBoundingClientRect().left
+    return { left, right: left + e.clientWidth }
+  })
+  for (const row of [pack, tree(page).getByRole("treeitem", { name: "Debugging, 2 prompts" }), promptRow(page, "Loose prompt")]) {
+    const box = (await row.boundingBox())!
+    expect(box.x).toBeCloseTo(list.left, 0)
+    expect(box.x + box.width).toBeCloseTo(list.right, 0)
+    expect(await row.evaluate((e) => getComputedStyle(e).borderRadius)).toBe("0px")
+  }
+  const count = (await pack.getByText("4", { exact: true }).boundingBox())!
+  expect(count.x + count.width).toBeCloseTo(list.right - 8, 0)
 })
 
 test("Left folds a pack and Right unfolds it", async ({ page }) => {
@@ -555,6 +578,30 @@ test("the editor's placeholders are the text's own; the insert menu offers the l
   await expect(page.getByRole("textbox", { name: "Prompt text" })).toHaveValue(/\{clipboard\}/)
 })
 
+test("a placeholder goes in at the end until the text has a caret, spaced, and Ctrl+Z takes it out", async ({ page }) => {
+  await promptRow(page, "Loose prompt").click()
+  const text = page.getByRole("textbox", { name: "Prompt text" })
+  const was = await text.inputValue()
+  const insert = async (name: string) => {
+    await page.getByRole("button", { name: "Insert a placeholder" }).click()
+    await page.getByRole("menu").getByRole("menuitem", { name }).click()
+    await expect(text).toBeFocused()
+  }
+  await insert("{date}")
+  await expect(text).toHaveValue(`${was} {date}`)
+  await insert("{time}")
+  await expect(text).toHaveValue(`${was} {date} {time}`)
+  await page.getByRole("button", { name: "Remove {date} from the text" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(text).toHaveValue(`${was} {time}`)
+  await expect(text).toBeFocused()
+  await page.keyboard.press("Control+z")
+  await expect(text).toHaveValue(`${was} {date} {time}`)
+  await page.keyboard.press("Control+z")
+  await page.keyboard.press("Control+z")
+  await expect(text).toHaveValue(was)
+})
+
 test("a new prompt lays out the built-ins and its pack's placeholders, until it is opened again", async ({ page }) => {
   // The pack holds a saved value and a field; another pack's names stay out
   await promptRow(page, "Loose prompt").click()
@@ -581,7 +628,7 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   await expect(text).toHaveValue("{{branch}}")
   await expect(offer("{{branch}}")).toHaveCount(0)
   await offer("{clipboard}").click()
-  await expect(text).toHaveValue("{{branch}}{clipboard}")
+  await expect(text).toHaveValue("{{branch}} {clipboard}")
   // What went in stays in its group, now with a way out of the text
   await expect(page.getByRole("group", { name: "System" }).getByRole("button", { name: "Remove {clipboard} from the text" })).toBeVisible()
   await expect(page.getByRole("group", { name: "Custom" }).getByRole("textbox", { name: "Value for {{branch}}" })).toBeVisible()
@@ -594,7 +641,7 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible()
   await promptRow(page, "Loose prompt").click()
   await promptRow(page, "Branch review").click()
-  await expect(text).toHaveValue("{{branch}}{clipboard}")
+  await expect(text).toHaveValue("{{branch}} {clipboard}")
   await expect(offer("{date}")).toHaveCount(0)
 })
 
@@ -614,8 +661,101 @@ test("the crumb's chevron moves the prompt, and the autosave keeps the move", as
   expect(lib.find((s) => s.title === "Loose prompt, grouped")).toMatchObject({ pack: "Mock Groups", group: "Debugging" })
 })
 
+test("an overview's headings say what their count is of", async ({ page }) => {
+  await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
+  const overview = page.getByRole("region", { name: "Mock Groups", exact: true })
+  await expect(overview.getByText("4 prompts", { exact: true })).toBeVisible()
+  await expect(overview.getByText("1 prompt", { exact: true }).first()).toBeVisible()
+  await expect(overview.getByRole("button", { name: /^Mock Groups ?, 4 prompts$/ })).toBeVisible()
+})
+
+test("a card's marks at the right share a centre line and even gaps", async ({ page }) => {
+  await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
+  const overview = page.getByRole("region", { name: "Mock Groups", exact: true })
+  const [badge, uses, copy] = (await Promise.all([
+    overview.getByLabel("Asks for 2 values before pasting").boundingBox(),
+    overview.getByText("7×", { exact: true }).boundingBox(),
+    overview.getByRole("button", { name: "Copy Bisect a regression" }).locator("path").boundingBox(),
+  ])).map((b) => b!)
+  const mid = (b: typeof badge) => b.y + b.height / 2
+  expect(Math.abs(mid(copy) - mid(badge))).toBeLessThan(0.6)
+  expect(Math.abs(mid(uses) - mid(badge))).toBeLessThan(0.6)
+  const gaps = [uses.x - (badge.x + badge.width), copy.x - (uses.x + uses.width)]
+  expect(Math.abs(gaps[0] - gaps[1])).toBeLessThan(1)
+})
+
+test("a card's excerpt never cuts a placeholder's label: each is one piece, whole or left out", async ({ page }) => {
+  await promptRow(page, "Bisect a regression").click()
+  // Labels back to back, so some must meet a line's end and one the clamp's
+  await page.getByRole("textbox", { name: "Prompt text" }).fill(`Weigh ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `{the_goal_of_part_${n}}`).join(" ")}`)
+  await expect.poll(() => calls(page, "update_snippet")).not.toHaveLength(0)
+  await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
+  const card = page.getByRole("region", { name: "Mock Groups", exact: true }).getByRole("button", { name: "Bisect a regression", exact: true })
+  const labels = await card.getByText(/^the_goal_of_part_\d+$/).evaluateAll((els) => els.map((e) => ({ pieces: e.getClientRects().length, cut: e.scrollWidth > e.clientWidth })))
+  expect(labels.length).toBeGreaterThan(3)
+  expect(labels.every((l) => l.pieces === 1 && !l.cut)).toBe(true)
+  // The space after a label keeps its width even where a line ends on it:
+  // the clamp's "…" is drawn like the last thing on its line, and against a
+  // label it came out in the label's colour
+  const spaces = await card.evaluate((c) => [...c.querySelectorAll("span")].filter((e) => !e.childElementCount && e.textContent === " ").map((e) => e.getBoundingClientRect().width))
+  expect(spaces.length).toBeGreaterThan(3)
+  expect(spaces.every((w) => w > 0)).toBe(true)
+})
+
+test("the tree's scrollbar shows without a hover, over rows that keep the panel's whole width, and drags the list", async ({ page }) => {
+  const panel = page.getByRole("complementary").first()
+  const thumb = panel.locator("[data-scroll-thumb]")
+  const row = promptRow(page, "Loose prompt")
+  const rowEnd = async () => { const b = (await row.boundingBox())!; return b.x + b.width }
+  // Tall enough for everything: no bar
+  await page.setViewportSize({ width: 1000, height: 3000 })
+  await expect(thumb).toBeHidden()
+  const wide = await rowEnd()
+  await page.setViewportSize({ width: 1000, height: 400 })
+  await expect(thumb).toBeVisible()
+  // The bar takes nothing from the rows
+  expect(await rowEnd()).toBeCloseTo(wide, 0)
+  const at = (await thumb.boundingBox())!
+  expect(at.x + at.width).toBeCloseTo(wide, 0)
+  await page.mouse.move(at.x + 4, at.y + at.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(at.x + 4, at.y + 1000, { steps: 4 })
+  await page.mouse.up()
+  // At the end, and the thumb went with it
+  const list = thumb.locator("xpath=../..")
+  expect(await list.evaluate((e) => Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop))).toBeLessThan(2)
+  expect((await thumb.boundingBox())!.y).toBeGreaterThan(at.y)
+})
+
+test("the window itself never scrolls, whatever the pane holds", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 420 })
+  const spill = () => page.evaluate(() => document.scrollingElement!.scrollHeight - document.scrollingElement!.clientHeight)
+  await tree(page).getByRole("treeitem", { name: "Everyday, 12 prompts" }).click()
+  await expect(page.getByRole("region", { name: "Everyday", exact: true })).toBeVisible()
+  expect(await spill()).toBe(0)
+  await promptRow(page, "Bisect a regression").click()
+  await expect(page.getByRole("textbox", { name: "Prompt text" })).toBeVisible()
+  expect(await spill()).toBe(0)
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  expect(await spill()).toBe(0)
+})
+
+test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {
+  await promptRow(page, "Bisect a regression").click()
+  const move = page.getByRole("button", { name: "Move to another pack or group" })
+  const [sep, down] = await Promise.all([page.locator("[data-crumb-sep] path").boundingBox(), move.locator("path").boundingBox()])
+  // Turned a quarter: one's height is the other's width
+  expect(sep!.height).toBeCloseTo(down!.width, 0)
+  expect(sep!.width).toBeCloseTo(down!.height, 0)
+})
+
 test("Settings replaces the pane; the gear, pressed, closes it again", async ({ page }) => {
   const gear = page.getByRole("button", { name: "Settings", exact: true })
+  // It ends the filter's row, after Display
+  const [gearBox, displayBox] = await Promise.all([gear.boundingBox(), page.getByRole("button", { name: /^Display options/ }).boundingBox()])
+  expect(gearBox!.y).toBeCloseTo(displayBox!.y, 0)
+  expect(gearBox!.x).toBeGreaterThan(displayBox!.x + displayBox!.width)
   await gear.click()
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
   await expect(page.getByRole("radiogroup", { name: "Mode" })).toBeVisible()
@@ -762,7 +902,7 @@ test("an import marks a prompt with hidden characters and leaves it unticked", a
   await expect(page.getByRole("checkbox", { name: /^Plain/ })).toHaveAttribute("aria-checked", "true")
   const smuggled = page.getByRole("checkbox", { name: /^Smuggled/ })
   await expect(smuggled).toHaveAttribute("aria-checked", "false")
-  await expect(smuggled.getByText("hidden text")).toHaveAttribute("title", /^2 tag characters:/)
+  await expect(smuggled.getByTitle(/^2 tag characters:/)).toHaveText("hidden text")
   // Only the plain one is added unless the user ticks the other
   await page.getByRole("button", { name: "Add 1 prompt" }).click()
   await expect.poll(async () => (await library(page)).map((s) => s.title)).toContain("Plain")
@@ -1026,9 +1166,10 @@ test("a held row floats and drops into the pack or group under the pointer", asy
   await page.mouse.down()
   await page.waitForTimeout(250) // past the 180 ms hold
   await page.mouse.move(a.x + 60, a.y + a.height / 2 + 4, { steps: 2 })
-  // The ghost carries the title and follows the pointer; the row stays put
+  // The ghost carries the title and follows the pointer; a slot keeps the
+  // row's place until there is somewhere to land
   await expect(ghost).toHaveText("Bisect a regression")
-  await expect(row).toHaveAttribute("aria-level", "3")
+  await expect(tree(page).locator("[data-group='Debugging'] [data-drop-slot]")).toHaveCount(1)
   await starter.scrollIntoViewIfNeeded()
   const b = (await starter.boundingBox())!
   await page.mouse.move(b.x + 40, b.y + b.height / 2, { steps: 4 })
@@ -1041,6 +1182,100 @@ test("a held row floats and drops into the pack or group under the pointer", asy
   await expect(page.getByText('Moved "Bisect a regression" to "Starter"')).toBeVisible()
   await expect(ghost).toHaveCount(0)
   await expect(starter).not.toHaveAttribute("data-drop-target", "true")
+})
+
+// Lifts a sidebar row and leaves the button down; `over` then moves the
+// pointer to a point in a row, `at` of the way down it
+const liftRow = async (page: P, row: ReturnType<typeof promptRow>) => {
+  await row.scrollIntoViewIfNeeded()
+  const a = (await row.boundingBox())!
+  await page.mouse.move(a.x + 60, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(250) // past the 180 ms hold
+}
+const over = async (page: P, l: ReturnType<typeof promptRow>, at = 0.5) => {
+  await l.scrollIntoViewIfNeeded()
+  const b = (await l.boundingBox())!
+  await page.mouse.move(b.x + 60, b.y + b.height * at, { steps: 5 })
+  await page.waitForTimeout(220) // the slide
+}
+// A pack's rows as drawn, the slot in brackets
+const drawn = (page: P, pack: string) =>
+  tree(page).locator(`[data-pack='${pack}']`).evaluate((e) =>
+    [...e.querySelectorAll<HTMLElement>("[data-id], [data-drop-slot]")].map((r) => (r.hasAttribute("data-drop-slot") ? `[${r.innerText.trim()}]` : r.title))
+  )
+
+test("a dragged prompt's slot opens where the sort will put it, the rows slide apart, and the drop lands there", async ({ page }) => {
+  await liftRow(page, promptRow(page, "Bisect a regression"))
+  const target = promptRow(page, "Loose prompt")
+  const review = tree(page).getByRole("treeitem", { name: /^Debugging, / })
+  const was = (await review.boundingBox())!.y
+  await over(page, target)
+  // Most used: Bisect (7 uses) goes above Loose prompt (5), wherever in the
+  // pack's own rows the pointer is
+  expect((await drawn(page, "Mock Groups")).slice(0, 2)).toEqual(["[Bisect a regression]", "Loose prompt"])
+  // The row it opened above moved down by a row and its gap
+  expect((await review.boundingBox())!.y - was).toBeCloseTo(26, 0)
+  const shown = (await drawn(page, "Mock Groups")).map((t) => t.replace(/[[\]]/g, ""))
+  await page.mouse.up()
+  await expect.poll(() => calls(page, "save_snippets")).toHaveLength(1)
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(0)
+  // What was shown is what is there
+  expect(await drawn(page, "Mock Groups")).toEqual(shown)
+  // The sort is still the user's
+  expect(await page.evaluate(() => localStorage.getItem("orderBy"))).not.toBe("custom")
+})
+
+test("the rows slide to make room rather than jump, and jump when motion is reduced", async ({ page }) => {
+  const moving = () => page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition) && (a.effect as KeyframeEffect).target instanceof HTMLElement && ((a.effect as KeyframeEffect).target as HTMLElement).getAttribute("role") === "treeitem").length)
+  const nudge = async () => {
+    await liftRow(page, promptRow(page, "Bisect a regression"))
+    const b = (await promptRow(page, "Loose prompt").boundingBox())!
+    await page.mouse.move(b.x + 60, b.y + b.height / 2)
+  }
+  await nudge()
+  await expect.poll(moving, { intervals: [10] }).toBeGreaterThan(0)
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+  await page.waitForTimeout(250)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await nudge()
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(1)
+  expect(await moving()).toBe(0)
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+})
+
+test("under Custom the slot follows the pointer between the rows, and the drop saves that place", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("orderBy", "custom"))
+  await page.reload()
+  await expect(promptRow(page, "Loose prompt")).toBeVisible()
+  const everyday = async () => (await library(page)).filter((s) => s.pack === "Everyday").map((s) => s.title)
+  const [first] = await everyday()
+  await liftRow(page, promptRow(page, "Loose prompt"))
+  const into = tree(page).locator("[data-pack='Everyday'] [data-id]")
+  const second = (await into.nth(1).getAttribute("title"))!
+  // The lower half of the first row: after it, before the second
+  await over(page, into.first(), 0.8)
+  expect((await drawn(page, "Everyday")).slice(0, 3)).toEqual([first, "[Loose prompt]", second])
+  await page.mouse.up()
+  await expect.poll(() => calls(page, "save_snippets")).toHaveLength(1)
+  expect((await everyday()).slice(0, 3)).toEqual([first, "Loose prompt", second])
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(0)
+  expect((await drawn(page, "Everyday")).slice(0, 3)).toEqual([first, "Loose prompt", second])
+})
+
+test("a folded pack shows the slot under its header while it is the target, and stays folded", async ({ page }) => {
+  const starter = tree(page).getByRole("treeitem", { name: /^Starter, / })
+  await starter.focus()
+  await page.keyboard.press("ArrowLeft")
+  await liftRow(page, promptRow(page, "Loose prompt"))
+  await over(page, starter)
+  expect(await drawn(page, "Starter")).toEqual(["[Loose prompt]"])
+  await page.mouse.up()
+  await expect.poll(async () => (await library(page)).find((s) => s.title === "Loose prompt")?.pack).toBe("Starter")
+  await expect(starter).toHaveAttribute("aria-expanded", "false")
+  await expect(tree(page).locator("[data-drop-slot]")).toHaveCount(0)
 })
 
 test("the target header is highlighted while hovered and the prompt's own group is no target", async ({ page }) => {
@@ -1314,7 +1549,7 @@ test("in One list the pane shows every prompt, each card saying where it lives",
 })
 
 test("the filter's placeholder keeps to 'Filter' in a narrow sidebar", async ({ page }) => {
-  await expect(filter(page)).toHaveAttribute("placeholder", "Filter  #tag @pack >group")
+  await expect(filter(page)).toHaveAttribute("placeholder", "Filter #tag @pack >group")
   await page.setViewportSize({ width: 560, height: 400 })
   await expect(filter(page)).toHaveAttribute("placeholder", "Filter")
 })
@@ -1508,13 +1743,33 @@ test("a pack linked to a project file reviews the file's prompts into that pack"
   expect((await calls(page, "link_pack_file"))[0].args).toEqual({ name: "Mock Groups" })
   // The review opens in Settings → Packs, aimed at the pack, whatever the file calls itself
   await expect(page.getByText("2 prompts", { exact: true })).toBeVisible()
-  await expect(page.getByRole("textbox", { name: "as pack:" })).toHaveValue("Mock Groups")
+  await expect(page.getByRole("textbox", { name: "as pack:" })).toHaveCount(0)
   await expect(page.getByText(`Follows ${TEAM_FILE}`)).toBeVisible()
   await page.getByRole("button", { name: "Add 2 prompts" }).click()
   await expect.poll(async () => (await library(page)).filter((s) => s.pack === "Mock Groups").length).toBe(6)
   await expect(tree(page).getByRole("treeitem", { name: "Mock Groups, 6 prompts, linked file: up to date" })).toBeVisible()
   // The app read the file and never wrote it
   expect(await calls(page, "export_pack_file")).toEqual([])
+})
+
+test("an empty pack offers to link a file, and Browse keeps the name being typed", async ({ page }) => {
+  await page.getByRole("complementary", { name: "Prompts" }).getByRole("button", { name: "New" }).click()
+  await page.getByRole("menuitem", { name: "Pack", exact: true }).click()
+  await page.getByRole("textbox", { name: "Rename New pack" }).fill("Team")
+  await page.getByRole("region", { name: "Link to a file" }).getByRole("button", { name: "Browse…" }).click()
+  await expect.poll(async () => (await calls(page, "link_pack_file")).map((c) => c.args)).toEqual([{ name: "Team" }])
+  // Left for later, the pack's own pane says what it follows and opens the review
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await tree(page).getByRole("treeitem", { name: /^Team, 0 prompts/ }).click()
+  const link = page.getByRole("region", { name: "Linked file" })
+  await expect(link.getByText(TEAM_FILE)).toBeVisible()
+  await link.getByRole("button", { name: "Review…" }).click()
+  await page.getByRole("button", { name: "Add 2 prompts" }).click()
+  await expect.poll(async () => (await library(page)).filter((s) => s.pack === "Team").length).toBe(2)
+  // A pack with prompts is its prompts; the link is on its menu
+  await tree(page).getByRole("treeitem", { name: /^Team, 2 prompts/ }).click()
+  await expect(page.getByRole("region", { name: "Team" })).toBeVisible()
+  await expect(page.getByRole("region", { name: /^Link(ed| to a) file$/ })).toHaveCount(0)
 })
 
 test("a linked file that changes on disk marks its pack, and its menu opens the review", async ({ page }) => {
@@ -1530,10 +1785,71 @@ test("a linked file that changes on disk marks its pack, and its menu opens the 
   await expect(header).toBeVisible()
   await header.click({ button: "right" })
   await page.getByRole("menuitem", { name: "Review linked file (1)…" }).click()
-  await expect(page.getByText("3 prompts (2 already in library)")).toBeVisible()
+  await expect(page.getByText("3 prompts (2 already in this pack)")).toBeVisible()
+  // What the pack has can't be added again, one by one or with All
+  const heldRow = page.getByRole("checkbox", { name: /in this pack$/ }).first()
+  await expect(heldRow).toBeDisabled()
+  await heldRow.click({ force: true })
+  await page.getByRole("button", { name: "All", exact: true }).click()
   await page.getByRole("button", { name: "Add 1 prompt" }).click()
   await expect.poll(async () => (await library(page)).find((s) => s.title === "Triage this bug")?.pack).toBe("Mock Groups")
   await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 7 prompts, linked file: up to date$/ })).toBeVisible()
+  // Reviewed again with nothing new, there is nothing to tick
+  await tree(page).getByRole("treeitem", { name: /^Mock Groups, 7 prompts/ }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Review linked file…" }).click()
+  await expect(page.getByText("Nothing to add: this pack already has all 3 of the file's prompts")).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Add \d/ })).toHaveCount(0)
+  expect((await library(page)).filter((s) => s.pack === "Mock Groups")).toHaveLength(7)
+})
+
+test("a prompt edited in the linked file updates the pack's own, and Undo puts it back", async ({ page }) => {
+  await linkMockGroups(page)
+  await page.getByRole("button", { name: "Add 2 prompts" }).click()
+  await expect(tree(page).getByRole("treeitem", { name: /linked file: up to date$/ })).toBeVisible()
+  const mine = async () => (await library(page)).filter((s) => s.title === "Our review checklist").map((s) => [s.id, s.text])
+  const before = await mine()
+  const file = JSON.parse(await readFile(page, TEAM_FILE)) as { prompts: { title: string; text: string }[] }
+  file.prompts[0].text = "Review this diff, tests first."
+  await writeFile(page, TEAM_FILE, JSON.stringify(file))
+  await comeForward(page)
+  await page.getByRole("button", { name: "Review…" }).click()
+  const review = page.getByRole("region", { name: "Review for Mock Groups" })
+  await expect(review).toBeFocused()
+  await expect(review.getByText("2 prompts (1 changed, 1 already in this pack)")).toBeVisible()
+  // Keeping both is a choice on the row
+  const how = review.getByRole("group", { name: "How to bring in Our review checklist" })
+  await how.getByRole("button", { name: "Add as new" }).click()
+  await expect(review.getByRole("button", { name: "Add 1 prompt" })).toBeVisible()
+  await how.getByRole("button", { name: "Update" }).click()
+  await review.getByRole("button", { name: "Update 1 prompt" }).click()
+  await expect.poll(mine).toEqual([[before[0][0], "Review this diff, tests first."]])
+  await expect(page.getByRole("button", { name: "Review…" })).toBeFocused()
+  await page.getByRole("button", { name: "Undo" }).click()
+  await expect.poll(mine).toEqual(before)
+})
+
+test("a locked pack says so instead of opening its linked file's review", async ({ page }) => {
+  await linkMockGroups(page)
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByRole("button", { name: "Review…" })).toBeFocused()
+  await tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts/ }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: /^Lock/ }).click()
+  await expect(page.getByText(/^The pack is locked\. Unlock it/)).toBeVisible()
+  await expect(page.getByRole("button", { name: "Review…" })).toBeDisabled()
+  await tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts/ }).click({ button: "right" })
+  await expect(page.getByRole("menuitem", { name: /^Review linked file/ })).toBeDisabled()
+})
+
+test("an empty pack's actions reached by Tab take the name being typed", async ({ page }) => {
+  await page.getByRole("complementary", { name: "Prompts" }).getByRole("button", { name: "New" }).click()
+  await page.getByRole("menuitem", { name: "Pack", exact: true }).click()
+  await page.getByRole("textbox", { name: "Rename New pack" }).fill("Team")
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("button", { name: /^New prompt in/ })).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("button", { name: "Browse…" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => (await calls(page, "link_pack_file")).map((c) => c.args)).toEqual([{ name: "Team" }])
 })
 
 test("a linked file that goes missing or stops being a pack is said, and the library is left alone", async ({ page }) => {
@@ -1546,7 +1862,7 @@ test("a linked file that goes missing or stops being a pack is said, and the lib
   // A merge that left conflict markers
   await writeFile(page, TEAM_FILE, '<<<<<<< HEAD\n{"name":"Team","prompts":[]}\n=======\n')
   await comeForward(page)
-  await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts, linked file: can't read it: not json/ })).toBeVisible()
+  await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts, linked file: can't read it: not JSON/ })).toBeVisible()
   await expect(page.getByRole("button", { name: "Review…" })).toBeDisabled()
   expect(await library(page)).toEqual(before)
   // Unlinking leaves the file as it is and the pack unmarked

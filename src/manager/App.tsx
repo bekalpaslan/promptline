@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
-import { RiCloseLine } from "@remixicon/react"
+import { RiCheckLine, RiCloseLine } from "@remixicon/react"
 import { Toaster } from "@/components/ui/sonner"
 import { Button } from "@/components/ui/button"
 import { Keys } from "@/components/prompt-bits"
@@ -355,7 +355,7 @@ export function App() {
       if (!read) continue
       out[p.name] =
         "raw" in read
-          ? C.linkedFileState(read.raw, snippets)
+          ? C.linkedFileState(read.raw, snippets, p.name)
           : { status: "missing", fresh: 0, note: `Can't open it: ${read.error}` }
     }
     return out
@@ -397,11 +397,12 @@ export function App() {
       return
     }
     setLinkReads((r) => ({ ...r, [path]: { raw } }))
-    const state = C.linkedFileState(raw, snippetsRef.current)
-    if (state.status === "changed") reviewLink(name)
+    const state = C.linkedFileState(raw, snippetsRef.current, name)
+    if (state.status === "changed" && isLocked(name)) say(`"${name}" follows the file now. ${state.note}, once the pack is unlocked`)
+    else if (state.status === "changed") reviewLink(name)
     else if (state.status === "unreadable") sayErr(`"${name}" follows the file now. ${state.note}`)
     else say(`"${name}" follows the file now. ${state.note}`)
-  }, [refreshPacks, reviewLink])
+  }, [refreshPacks, reviewLink, isLocked])
 
   const unlinkPackFile = useCallback(async (name: string) => {
     try {
@@ -832,7 +833,7 @@ export function App() {
           <div className="flex items-center gap-2 border-b border-border bg-primary/8 px-4 py-2 text-ui text-primary">
             <div className="flex min-w-0 flex-col gap-1">
               {firstRun === "done" ? (
-                <span className="text-(--success)">✓ That's it — pick a prompt and it pastes right where you were.</span>
+                <span className="text-(--success)"><RiCheckLine aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />That's it — pick a prompt and it pastes right where you were.</span>
               ) : (
                 <span>
                   Press <Keys combo={fmtHotkey ?? ""} />{" "}
@@ -874,7 +875,7 @@ export function App() {
                 it sits, its use count, Pin, its menu), and only that: with
                 an overview or Settings in the pane there is no bar (an empty
                 ruled strip stood there, 2026-10-10). The Settings gear that
-                stood here alone lives in the sidebar's foot. */}
+                stood here alone sits at the sidebar's top right. */}
             <EditorCrumbs />
             {settingsOpen ? (
               <Settings />

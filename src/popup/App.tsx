@@ -28,6 +28,7 @@ import { HintBar } from "@/popup/HintBar"
 import { GroupHeader, HEAD_OPTION_ID, HeadOption, PackHeader } from "@/popup/headers"
 import { ClipboardMarks, Kbd, Keys, PREVIEW_BOX, PromptTokens } from "@/components/prompt-bits"
 import { panelBodyClass, panelClass } from "@/components/panel"
+import { LIST_SCROLL, ListScrollbar } from "@/components/list-scrollbar"
 import { TreeChildren, TreeGroup, TreeSection } from "@/components/tree"
 import { Button } from "@/components/ui/button"
 import { MENU_ITEM, MENU_PANEL, SELECTED_BAR } from "@/components/menu-styles"
@@ -1102,7 +1103,7 @@ export function App() {
           const rect = listRef.current
             ?.querySelector('[data-selected="true"]')
             ?.getBoundingClientRect()
-          setPreviewPos(rect ? { x: rect.left + 16, y: rect.bottom + 4, above: rect.top - 4, key: true } : null)
+          setPreviewPos(rect ? { x: rect.left + 24, y: rect.bottom + 4, above: rect.top - 4, key: true } : null)
           setPreviewIdx(sel)
         }
       } else if (e.key === "ArrowLeft" && keyCard) {
@@ -1723,23 +1724,18 @@ export function App() {
         id="popup-list"
         role="listbox"
         aria-label="Prompts"
-        // No side padding: a pack's rows run edge to edge under the search
-        // box, and every strip's content starts 8 px in. The list was 2 px
-        // narrower than the box above it, and five strips began their
-        // content on five different lines. The scrollbar's 8 px live in the
-        // shell's right padding, reserved whether or not the list scrolls:
-        // inside the list they took the rows' right edge 8 px short of the
-        // search box's whenever it scrolled, which is nearly always. The
+        // The rows run the window's whole width (tree.tsx), so the list
+        // breaks out of the shell's 8 px side padding; each row pads its
+        // own content back onto the search box's edges, and the
+        // scrollbar stands in that inset (list-scrollbar.tsx). The
         // 4 px above and below are the sidebar's tree's (its pt-1, and its
         // pb-3 less the shell's gap), so the first pack sits 12 px under
         // the strip above it in both windows; margins, not padding, so the
-        // sticky pack header still meets the scroller's top edge. (The
-        // open pack's frame, 2026-10-10 to 2026-10-16, pulled out by its
-        // 1 px edge and needed a pixel of padding here, given back by the
-        // margins.)
-        className="-mr-2 my-1 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+        // sticky pack header still meets the scroller's top edge.
+        className={cn("-mx-2 my-1 flex-1", LIST_SCROLL)}
         onScroll={hidePreview}
       >
+        <ListScrollbar list={listRef} />
         {filtered.length === 0 && (
           <div aria-hidden className="px-4 py-4 text-center text-ui text-muted-foreground">{emptyText}</div>
         )}

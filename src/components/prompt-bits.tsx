@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from "react"
+import { Fragment, isValidElement, useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { RiAddLine, RiCloseLine } from "@remixicon/react"
 import { C } from "@/lib/core"
@@ -15,7 +15,8 @@ import { Kbd as UiKbd } from "@/components/ui/kbd"
 export function Kbd({ children }: { children: React.ReactNode }) {
   return (
     <UiKbd className="h-4 min-w-4 shrink-0 rounded-sm border border-border bg-background px-0.5 font-mono text-micro font-normal text-muted-foreground">
-      {children}
+      {/* Centred on its capitals and digits, as a small Chip is */}
+      <span className="block [text-box:trim-both_cap_alphabetic]">{children}</span>
     </UiKbd>
   )
 }
@@ -60,7 +61,11 @@ export const chipVariants = cva(
       size: {
         sm: "flex h-4 shrink-0 items-center gap-0.5 whitespace-nowrap px-1.25 text-micro leading-none font-normal",
         md: "flex h-5 shrink-0 items-center gap-1 whitespace-nowrap px-2 text-xs font-medium",
-        inline: "box-decoration-clone px-1 text-xs font-medium",
+        // One piece: a line breaks before it, never in it, and a card's
+        // three-line clamp drops it whole rather than cutting the label and
+        // drawing its "…" outside the ground (the user, 2026-12-30). `clip`,
+        // not `hidden`, which would move the baseline to the box's bottom.
+        inline: "inline-block max-w-full overflow-clip text-ellipsis whitespace-nowrap px-1 text-xs leading-4 font-medium",
       },
       /** A filter term that is on */
       active: { true: "", false: "" },
@@ -76,6 +81,11 @@ export const chipVariants = cva(
     defaultVariants: { tone: "neutral", size: "sm", active: false, add: false },
   }
 )
+
+// A small chip's text: centred by its capitals, and cut with an ellipsis when
+// the chip is narrower. Clipped sideways only (`clip`; `hidden` clips both
+// ways), since the trimmed line's descenders hang out of its box
+const CHIP_TEXT = "block min-w-0 [overflow-x:clip] text-ellipsis whitespace-nowrap [text-box:trim-both_cap_alphabetic]"
 
 export type ChipTone = NonNullable<VariantProps<typeof chipVariants>["tone"]>
 
@@ -105,12 +115,13 @@ export function Chip({
   children?: React.ReactNode
   "aria-label"?: string
   "aria-pressed"?: boolean
+  "aria-haspopup"?: "menu"
   /** The tag a plain chip stands for, so an enclosing row can act on a click at it */
   "data-tag"?: string
   /** For a row's aria-describedby to point at */
   id?: string
 }) {
-  const cls = cn(chipVariants({ tone, size, active, add }), onClick && "cursor-pointer", className)
+  const cls = cn(chipVariants({ tone, size, active, add }), onClick && "cursor-pointer focus-ring", className)
   const style = hue ? ({ "--tag": hue } as React.CSSProperties) : undefined
   const body = add ? (
     <>
@@ -122,13 +133,17 @@ export function Chip({
     </>
   ) : (
     <>
-      {children}
+      {/* A small chip centres on its capitals and digits, not on the line
+          box, which stood a tag's "g" and the {N} braces on its bottom
+          edge. An element of the caller's own (a name that truncates) is
+          left as the flex item it needs to be */}
+      {(size ?? "sm") === "sm" && !isValidElement(children) ? <span className={CHIP_TEXT}>{children}</span> : children}
       {onRemove && (
         <button
           type="button"
           aria-label={removeLabel}
           title={removeLabel}
-          className="-mr-1 flex shrink-0 cursor-pointer rounded-sm opacity-70 hover:opacity-100"
+          className="-mr-1 flex shrink-0 cursor-pointer rounded-sm opacity-70 focus-ring hover:opacity-100 focus-visible:opacity-100"
           onClick={(e) => {
             e.stopPropagation()
             onRemove()
@@ -152,7 +167,7 @@ export function Chip({
   )
 }
 
-// One #tag chip. With `onClick` it is a filter button (`active` when the tag
+// One #tag chip, its # drawn. With `onClick` it is a filter button (`active` when the tag
 // is a filter term in the query, drawn filled); without, plain text. With
 // `rowTarget` it is plain text that carries its tag as `data-tag`, for a
 // row that filters on a click at it: a listbox option may hold no button,
@@ -202,7 +217,8 @@ export function TagPill({
         })
       }
     >
-      {rowTarget ? <span className="min-w-0 truncate leading-normal">{tag}</span> : tag}
+      {/* With its #, as it is typed to filter by (the user, 2026-12-30) */}
+      #{tag}
       {children}
     </Chip>
   )
@@ -265,9 +281,13 @@ export function InputsBadge({ inputs, id }: { inputs: readonly string[]; id?: st
 }
 
 // How many prompts a pack or group holds, beside its name in either window:
-// the bare number, muted, in tabular digits so a column of them lines up
-export function Count({ children }: { children: React.ReactNode }) {
-  return <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{children}</span>
+// the bare number, muted, in tabular digits so a column of them lines up.
+// `large` is beside an overview's title: 14 px to its 18, about the step the
+// 12 px one is under a tree header's 14
+// `inset` is the popup's: its counts share a column with key caps and tag
+// chips, whose text ends 6 px inside their boxes, so the bare number does too
+export function Count({ large, inset, children }: { large?: boolean; inset?: boolean; children: React.ReactNode }) {
+  return <span className={cn("shrink-0 font-normal tabular-nums text-muted-foreground", large ? "text-sm" : "text-xs", inset && "mr-1.5")}>{children}</span>
 }
 
 // How a search match is marked in a title, in either window: the kit's
@@ -419,13 +439,13 @@ export function PromptTokens({
         } else if (part.type === "config") {
           const v = C.configValue(configValues, part.name).replace(/\s+/g, " ")
           label = v ? (v.length > 40 ? v.slice(0, 40) + "…" : v) : `${part.name} — config (unset)`
-        } else if (part.type === "builtin") {
-          label = part.name
         } else {
-          label = `${part.name} — fill-in`
+          // The name alone: a field's colour says it is asked for (it read
+          // "goal — fill-in" until 2026-12-30); hovering says it in words
+          label = part.name
         }
         return (
-          <Chip key={i} tone={part.type} size="inline">
+          <Chip key={i} tone={part.type} size="inline" title={part.type === "field" ? `Asks for ${part.name} before pasting` : undefined}>
             {label}
           </Chip>
         )

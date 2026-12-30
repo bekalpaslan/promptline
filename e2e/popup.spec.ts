@@ -32,10 +32,11 @@ test("one 8 px inset: the strips share the search box's edges and their content 
   const box = page.getByRole("search")
   const row = rows(page).first()
   const [boxRect, rowRect] = await Promise.all([box.boundingBox(), row.boundingBox()])
-  // A row's fill spans its pack's width, which is the search box's edges
-  // (the boxes stood 8 px in for a while on 2026-10-10)
-  expect(Math.abs(rowRect!.x - boxRect!.x)).toBeLessThan(0.6)
-  expect(Math.abs(rowRect!.x + rowRect!.width - (boxRect!.x + boxRect!.width))).toBeLessThan(0.6)
+  // A row's fill starts at the window's edge, 8 px left of the search box,
+  // and its slot key ends on the box's edge (2026-12-30, as the sidebar's)
+  expect(Math.abs(rowRect!.x - (boxRect!.x - 8))).toBeLessThan(0.6)
+  const keyRect = await row.locator("kbd").last().boundingBox()
+  expect(Math.abs(keyRect!.x + keyRect!.width - (boxRect!.x + boxRect!.width))).toBeLessThan(0.6)
   // The search icon and the clipboard icon start 8 px in. The tree is
   // the exception since 2026-10-22: its rows carry no side padding, as
   // the dicehub kit's tree has none (the user's call, after 4 px for a
@@ -55,7 +56,7 @@ test("one 8 px inset: the strips share the search box's edges and their content 
   const ink = await chevron.locator("path").first().evaluate((e) => e.getBoundingClientRect().left)
   expect(Math.abs(ink - boxRect!.x)).toBeLessThan(1.5)
   expect(Math.abs((await x(page.getByText("paste", { exact: true }).locator("xpath=..").locator("kbd").first())) - boxRect!.x)).toBeLessThan(0.6)
-  expect(Math.abs((await x(row.locator("bdi").first())) - (rowRect!.x + 17))).toBeLessThan(0.6)
+  expect(Math.abs((await x(row.locator("bdi").first())) - (boxRect!.x + 17))).toBeLessThan(0.6)
   // The fill-in form: fields and the button are boxes, edge to edge; the
   // title and the labels are text, 8 px in
   await search(page).fill("Bisect a regression")
@@ -82,10 +83,31 @@ test("an open pack draws no frame in the list, which never scrolls sideways", as
   const style = await pack.evaluate((e) => { const s = getComputedStyle(e); return { border: parseFloat(s.borderLeftWidth), bg: s.backgroundColor } })
   expect(style).toEqual({ border: 0, bg: "rgba(0, 0, 0, 0)" })
   expect((await pack.boundingBox())!.x).toBeCloseTo(scroll.left, 0)
-  // …and the rows share the search box's edges
-  const row = (await rows(page).first().boundingBox())!
-  expect(Math.abs(row.x - box.x)).toBeLessThan(0.6)
-  expect(Math.abs(row.x + row.width - (box.x + box.width))).toBeLessThan(0.6)
+  // …and a row's key ends on the search box's edge and a header's count
+  // 6 px in, where the text in the caps and pills around it ends,
+  // with the list scrolling (its bar takes the inset) and without
+  const end = async (l: ReturnType<typeof rows>) => { const b = (await l.boundingBox())!; return b.x + b.width }
+  const count = page.locator("button", { hasText: "Everyday" }).first().locator("span").last()
+  const ends = async () => [(await end(count)) + 6, await end(rows(page).first().locator("kbd").last())]
+  expect(await list.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true)
+  for (const e of await ends()) expect(Math.abs(e - (box.x + box.width))).toBeLessThan(0.6)
+  await page.setViewportSize({ width: 400, height: 4000 })
+  expect(await list.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(false)
+  for (const e of await ends()) expect(Math.abs(e - (box.x + box.width))).toBeLessThan(0.6)
+})
+
+test("a tag's pill shows its #, and one too long for the row is cut inside the pill", async ({ page }) => {
+  const pill = page.getByRole("option", { name: "Go ahead", exact: true }).locator("[data-tag]")
+  await expect(pill).toHaveText("#go")
+  // Lengthened in place: the pill is capped, and its text ends in an ellipsis
+  const cut = await pill.evaluate((e) => {
+    const text = e.firstElementChild as HTMLElement
+    text.textContent = "#a-very-long-tag-name-that-goes-on"
+    return { pill: e.getBoundingClientRect().right - text.getBoundingClientRect().right, over: text.scrollWidth > text.clientWidth, how: getComputedStyle(text).textOverflow }
+  })
+  expect(cut.pill).toBeGreaterThan(0)
+  expect(cut.over).toBe(true)
+  expect(cut.how).toBe("ellipsis")
 })
 
 test("a row is one pill, the slot key on the title line, and no button inside the option", async ({ page }) => {
@@ -112,11 +134,11 @@ test("a row is one pill, the slot key on the title line, and no button inside th
   // One pill; the rest fold into +N (this prompt has two tags)
   const two = (await library(page)).find((s) => s.tags.length >= 2)!
   const tagged = page.getByRole("option", { name: two.title, exact: true }).first()
-  await expect(tagged.getByText(two.tags[0], { exact: true })).toBeVisible()
+  await expect(tagged.getByText(`#${two.tags[0]}`, { exact: true })).toBeVisible()
   await expect(tagged.getByText(`+${two.tags.length - 1}`, { exact: true })).toBeVisible()
-  await expect(tagged.getByText(two.tags[1], { exact: true })).toHaveCount(0)
+  await expect(tagged.getByText(`#${two.tags[1]}`, { exact: true })).toHaveCount(0)
   // A click on the pill filters by it instead of pasting
-  await tagged.getByText(two.tags[0], { exact: true }).click()
+  await tagged.getByText(`#${two.tags[0]}`, { exact: true }).click()
   await expect(search(page)).toHaveValue(`#${two.tags[0]} `)
   expect(await calls(page, "paste_snippet")).toHaveLength(0)
 })
@@ -272,7 +294,7 @@ test("a row says why the search found it: where its body matched, and the tag th
   // pill is debug, with flow folded into +1
   await search(page).fill("#debug")
   const angle = page.getByRole("option", { name: "Try a different angle", exact: true })
-  await expect(angle.locator("[data-tag]")).toHaveText("debug")
+  await expect(angle.locator("[data-tag]")).toHaveText("#debug")
   await expect(angle).toContainText("+1")
   // One wording for a narrowed list, and one prompt "matches"
   const status = page.locator('.sr-only[role="status"]')
@@ -1584,12 +1606,13 @@ test("each level's titles stand 17 px past the level above, as the sidebar's do"
   expect((await left(group.locator("bdi"))) - (await left(groupRow))).toBeCloseTo(0, 0)
 })
 
-test("counts end on the rows' right edge, and a group stands 2 px off what is above it, like a row", async ({ page }) => {
+test("counts end where the text in the rows' keys and pills does, and a group stands 2 px off what is above it, like a row", async ({ page }) => {
   const right = async (l: ReturnType<typeof rows>) => { const b = (await l.boundingBox())!; return b.x + b.width }
   const slot = rows(page).first().locator("kbd").last()
   const packCount = page.locator("button", { hasText: "Everyday" }).first().locator("span").last()
   const groupCount = page.locator("button[aria-expanded]", { hasText: "Stuck" }).first().locator("span").last()
-  const edge = await right(slot)
+  // 6 px in from the cap's edge (2026-12-30; on the edge itself before)
+  const edge = (await right(slot)) - 6
   expect(Math.abs((await right(packCount)) - edge)).toBeLessThan(1)
   expect(Math.abs((await right(groupCount)) - edge)).toBeLessThan(1)
   // Two groups in a row: the next header stands 2 px off the last row

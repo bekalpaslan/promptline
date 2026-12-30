@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { RiAddLine } from "@remixicon/react"
 import { C, type Snippet } from "@/lib/core"
 import { DEFAULT_PACK } from "@/lib/library"
@@ -85,22 +85,50 @@ export function ParamsPanel({
   }, [text])
   const configNames = C.configNames(text)
 
+  // Whether the text has had the caret since the prompt opened. Until then the
+  // field reports one at 0, which nobody put there: a token goes at the end
+  const placed = useRef(false)
+  useEffect(() => {
+    const el = textRef.current
+    const onFocus = () => { placed.current = true }
+    if (el && document.activeElement === el) onFocus()
+    el?.addEventListener("focus", onFocus)
+    return () => el?.removeEventListener("focus", onFocus)
+  }, [textRef])
+
+  // Typed into the field, not set over it, so Ctrl+Z takes it back out along
+  // with whatever was written before; setting the value wipes the browser's
+  // undo. execCommand is the only way in, and its input event is what carries
+  // the text to the editor. Focus ends in the text, for a × as well, whose
+  // button goes with its chip
+  const editText = (next: string, caret?: number) => {
+    const el = textRef.current
+    if (!el) return onText(next)
+    const { start, end, insert } = C.textChange(text, next)
+    el.focus()
+    el.setSelectionRange(start, end)
+    const typed = insert ? document.execCommand("insertText", false, insert) : document.execCommand("delete")
+    if (!typed) onText(next)
+    const at = caret ?? start + insert.length
+    el.setSelectionRange(at, at)
+    // Again once the menu it came from has closed and given focus back
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(at, at)
+    })
+  }
+
   const insertParam = (name: string, asConfig: boolean) => {
     const token = asConfig ? `{{${name}}}` : `{${name}}`
     const el = textRef.current
-    const pos = el?.selectionStart ?? text.length
-    const end = el?.selectionEnd ?? pos
-    const next = text.slice(0, pos) + token + text.slice(end)
-    onText(next)
-    requestAnimationFrame(() => {
-      el?.focus()
-      el?.setSelectionRange(pos + token.length, pos + token.length)
-    })
+    const at = placed.current && el ? [el.selectionStart, el.selectionEnd] : [text.length, text.length]
+    const { text: next, caret } = C.insertToken(text, at[0], at[1], token, !placed.current)
+    editText(next, caret)
   }
 
   // Only the whitespace around the token is tidied (core), never the rest of
   // the text: a global collapse flattened the indentation of code in prompts
-  const removeParam = (name: string) => onText(C.removeParamToken(text, name))
+  const removeParam = (name: string) => editText(C.removeParamToken(text, name))
 
   const inText = new Set([...builtinsInText, ...fieldsInText, ...configNames])
   // What a new prompt is offered in each group, less what its text holds
@@ -221,7 +249,7 @@ export function ParamsPanel({
                 type="button"
                 title={`Insert {${copy}}: another ${copy.replace(/_\d+$/, "")} with its own value (writing {${name}} again reuses the same one)`}
                 aria-label={`Insert {${copy}}`}
-                className="flex cursor-pointer rounded-sm opacity-70 hover:bg-background/40 hover:opacity-100"
+                className="flex cursor-pointer rounded-sm opacity-70 focus-ring hover:bg-background/40 hover:opacity-100 focus-visible:opacity-100"
                 onClick={() => insertParam(copy, false)}
               >
                 <RiAddLine className="size-3" />
@@ -230,7 +258,7 @@ export function ParamsPanel({
           )
         })}
         {offerCustom.map(offerChip)}
-        <Chip add size="md" title="Insert a placeholder at the cursor" aria-label="Insert a placeholder" onClick={(e) => openInsert(...atButton(e as React.MouseEvent<HTMLElement>))}>
+        <Chip add size="md" title="Insert a placeholder at the cursor" aria-label="Insert a placeholder" aria-haspopup="menu" onClick={(e) => openInsert(...atButton(e as React.MouseEvent<HTMLElement>))}>
           insert…
         </Chip>
       </Group>

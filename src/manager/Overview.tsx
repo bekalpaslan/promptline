@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import { RiAddLine, RiArrowLeftSLine, RiCheckLine, RiFileCopyLine, RiFolderLine, RiLock2Fill } from "@remixicon/react"
 import { C, type Snippet } from "@/lib/core"
 import { commitKey } from "@/components/field"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { PinMark } from "@/components/tree"
 import { Count, InputsBadge, PromptTokens, TagList } from "@/components/prompt-bits"
@@ -24,6 +25,45 @@ const MAX_CARD_TAGS = 3
 // More than three lines of a card's excerpt could show at any width or scale
 const EXCERPT_CHARS = 800
 
+// An empty pack's other way to start: follow a pack file in the user's
+// project (BEHAVIOR.md "Linked pack files"). Once it follows one, the file
+// and its review stand here, until the first prompt is in
+function LinkFile({ name, onBrowse }: { name: string; onBrowse: () => void }) {
+  const m = useManager()
+  const link = m.packMeta.find((p) => p.name === name)?.link
+  const state = m.linkStates[name]
+  return (
+    <section aria-label={link ? "Linked file" : "Link to a file"} className="module flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-muted-foreground">
+      <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
+        <span className="section-title">{link ? "Linked file" : "Link to a file"}</span>
+        {link ? (
+          <>
+            <span className="break-all">{link}</span>
+            {state && <span className={cn("text-xs", (state.status === "missing" || state.status === "unreadable") && "text-(--warn)")}>{state.note}</span>}
+          </>
+        ) : (
+          <span className="text-xs">Follow a pack file in your project, so its prompts can live in git. Promptline reads it and never writes it.</span>
+        )}
+      </div>
+      {link ? (
+        <Button size="sm" disabled={!state || state.status === "missing" || state.status === "unreadable"} onClick={() => m.reviewLink(name)}>
+          Review…
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="secondary"
+          // The name may be open for typing above: keep it, blur would drop it
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onBrowse}
+        >
+          Browse…
+        </Button>
+      )}
+    </section>
+  )
+}
+
 // A title with the sidebar header's affordances: double-click renames,
 // right-click, the Menu key and the hover-revealed dots open its menu, and a
 // click opens it where there is somewhere to open (a group heading in a
@@ -39,6 +79,7 @@ function Heading({
   onStartRename,
   onRename,
   onRenameCancel,
+  nameRef,
   children,
 }: {
   label: string
@@ -54,6 +95,8 @@ function Heading({
   onStartRename: () => void
   onRename: (next: string) => void
   onRenameCancel: () => void
+  /** The rename field, for an action beside it that takes the name as typed so far */
+  nameRef?: React.Ref<HTMLInputElement>
   /** What sits at the right of the heading (an add action) */
   children?: React.ReactNode
 }) {
@@ -71,6 +114,7 @@ function Heading({
     >
       {renaming ? (
         <input
+          ref={nameRef}
           autoFocus
           // Typing replaces the name (a New pack's "New pack"), as in the sidebar
           onFocus={(e) => e.currentTarget.select()}
@@ -86,8 +130,11 @@ function Heading({
             if (e.key === "Escape") onRenameCancel()
             if (commitKey(e)) onRename(e.currentTarget.value.trim())
           }}
-          // Enter commits, leaving the field cancels: a misclick must not rename
-          onBlur={onRenameCancel}
+          // Enter commits, leaving the field cancels: a misclick must not
+          // rename. Not on the way to an action that takes the name as typed
+          onBlur={(e) => {
+            if (!e.currentTarget.closest("[data-keeps-name]")?.contains(e.relatedTarget)) onRenameCancel()
+          }}
         />
       ) : (
         <button
@@ -97,7 +144,7 @@ function Heading({
           // heading size nothing else in the pane uses; it was 20px at 700,
           // the largest and heaviest text in a window capped at 18/600
           className={cn(
-            "flex min-w-0 items-baseline gap-1.5 rounded-sm focus-ring",
+            "flex min-w-0 items-baseline gap-2 rounded-sm focus-ring",
             strong ? "text-lg font-semibold" : "section-title text-(--heading)",
             onOpen ? "cursor-pointer hover:text-primary" : "cursor-default"
           )}
@@ -117,9 +164,10 @@ function Heading({
           <span className="truncate">
             <bdi>{label}</bdi>
           </span>
-          {/* To assistive tech the count says what it counts, as the tree's does */}
-          <Count>
-            <span aria-hidden>{count}</span>
+          {/* "16 prompts", not the tree's bare number: alone beside a title
+              it didn't say what it counts (the user, 2026-12-30) */}
+          <Count large={strong}>
+            <span aria-hidden>{C.plural(count, "prompt")}</span>
             <span className="sr-only">, {C.plural(count, "prompt")}</span>
           </Count>
         </button>
@@ -186,7 +234,7 @@ function PromptCard({
   // Three lines show, so only the head of the text is tokenized and drawn:
   // a prompt that holds a pasted document is not rendered whole on every
   // card of its pack
-  const excerpt = s.text.slice(0, EXCERPT_CHARS).replace(/\s+/g, " ")
+  const excerpt = s.text.slice(0, EXCERPT_CHARS).replace(/\s+/g, " ").trimStart()
   // To assistive tech the card is its title, described by what it asks for
   // and its pin: without a name of its own it read out the whole excerpt,
   // the clipboard's stack trace included, once per card
@@ -230,12 +278,16 @@ function PromptCard({
         }
       }}
     >
-      <span className="flex min-w-0 items-center gap-1.5 pr-7">
+      {/* The marks at the right are one set: 11 px digits, 12 px icons in
+          the pin's ink, 8 px between what is drawn. The 20 px kept clear
+          put the copy glyph, inset in its 24 px button, on that gap too
+          (the user, 2026-12-30: they were three sizes on uneven gaps) */}
+      <span className="flex min-w-0 items-center gap-2 pr-5">
         <span className="min-w-0 flex-1 truncate font-medium">
           <bdi>{s.title || "(untitled)"}</bdi>
         </span>
         <InputsBadge inputs={inputs} id={badgeId} />
-        {s.uses > 0 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{s.uses}×</span>}
+        {s.uses > 0 && <span className="shrink-0 text-micro tabular-nums text-muted-foreground">{s.uses}×</span>}
         {s.pinned && <PinMark />}
       </span>
       {/* The sidebar's one-list row says the same under its title */}
@@ -244,7 +296,11 @@ function PromptCard({
           <bdi>{place}</bdi>
         </span>
       )}
-      <span className="line-clamp-3 break-words text-ui text-muted-foreground">
+      {/* pre-wrap keeps the space a line ends on (the excerpt has only single
+          ones): the clamp's "…" takes the look of the last thing on its line,
+          and with the space dropped that was a placeholder's label, so the
+          dots came out in its colour, against it (the user, 2026-12-30) */}
+      <span className="line-clamp-3 whitespace-pre-wrap break-words text-ui text-muted-foreground">
         {excerpt.trim() ? <PromptTokens text={excerpt} clipboard={clipboard} configValues={s.configValues} /> : <i>(empty)</i>}
       </span>
       {tags.length > 0 && (
@@ -261,12 +317,12 @@ function PromptCard({
       aria-label={`Copy ${name}`}
       title={inputs.length ? "Copy (fill-in fields stay as typed, for you to fill in)" : "Copy"}
       className={cn(
-        "absolute right-2 top-2.5 flex size-6 cursor-pointer items-center justify-center rounded-md transition-[opacity,color] hover:bg-hover hover:text-foreground focus-ring",
-        copied ? "text-(--success) opacity-100" : "text-muted-foreground opacity-60 group-hover/card:opacity-100 focus-visible:opacity-100"
+        "absolute right-2 top-[11px] flex size-6 cursor-pointer items-center justify-center rounded-md transition-[opacity,color] hover:bg-hover hover:text-foreground focus-ring",
+        copied ? "text-(--success) opacity-100" : "text-muted-foreground opacity-70 group-hover/card:opacity-100 focus-visible:opacity-100"
       )}
       onClick={copy}
     >
-      {copied ? <RiCheckLine className="size-3.5" aria-hidden /> : <RiFileCopyLine className="size-3.5" aria-hidden />}
+      {copied ? <RiCheckLine className="size-3" aria-hidden /> : <RiFileCopyLine className="size-3" aria-hidden />}
     </button>
     </div>
   )
@@ -281,6 +337,7 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
   // The same menus as the sidebar's three dots (rename, lock, export, file,
   // new group, delete; ungroup; pin, move to, tag, export, delete)
   const menus = useLibraryMenus({ surface: "overview" })
+  const nameRef = useRef<HTMLInputElement>(null)
 
   // The clipboard for the card excerpts, read the way the editor reads it:
   // on open, when the window comes back, and after a copy or cut here
@@ -357,17 +414,21 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
       </p>
     )
   }
+  // `relative` on the panes that scroll: a heading's sr-only text is
+  // absolute, and with nothing positioned around it it stood on the page,
+  // which a long pack then made scroll under the whole window
   // One list: every prompt, as the sidebar lists them. No pack is shown,
   // so the title is the library's, New prompt goes where Ctrl+N would put
   // it, and each card names its pack and group.
   if (!focus) {
     const shown = snippetsInOrder.filter(hit)
     return (
-      <div className="@container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150" role="region" aria-label="All prompts">
+      <div className="relative @container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150" role="region" aria-label="All prompts">
         <div className="flex min-w-0 items-center gap-2 px-[13px]">
-          <h2 className="flex min-w-0 items-baseline gap-1.5 text-lg font-semibold">
+          <h2 className="flex min-w-0 items-baseline gap-2 text-lg font-semibold">
             <span className="truncate">All prompts</span>
-            <Count>
+            {/* The bare number: the title is the word already */}
+            <Count large>
               <span aria-hidden>{snippetsInOrder.length}</span>
               <span className="sr-only">, {C.plural(snippetsInOrder.length, "prompt")}</span>
             </Count>
@@ -408,6 +469,24 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
   }
 
   const locked = m.isLocked(pack.name)
+  // An empty pack's actions, on one still being named, take the name typed so
+  // far first, as Enter would; a name that is taken stops there, and is said
+  const takeName = async (): Promise<string | null> => {
+    const typed = menus.renaming === pack.name ? nameRef.current?.value.trim() : undefined
+    if (typed && typed !== pack.name) {
+      return (await menus.renamePack(pack.name, typed)) ? typed : null
+    }
+    menus.setRenaming(null)
+    return pack.name
+  }
+  const browse = async () => {
+    const name = await takeName()
+    if (name) await m.linkPackFile(name)
+  }
+  const firstPrompt = async () => {
+    const name = await takeName()
+    if (name) await m.newPrompt({ pack: name })
+  }
 
   // A group's heading: the overview's title when the group is what's shown,
   // a way into it when it sits in its pack's overview
@@ -438,9 +517,15 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
 
   return (
     <div
-      className="@container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150"
+      className="relative @container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150"
       role="region"
       aria-label={group ? `${pack.name} › ${group.name}` : pack.name}
+      // The name field stays open while focus is on the actions that take it
+      data-keeps-name={(!group && pack.count === 0) || undefined}
+      onBlur={(e) => {
+        if (e.target === nameRef.current || menus.renaming !== pack.name || pack.count > 0) return
+        if (!e.currentTarget.contains(e.relatedTarget)) menus.setRenaming(null)
+      }}
     >
       {/* A group's crumb goes up to its pack (Escape does the same). A pack
           has no crumb: the "Pack" and "Group" labels that sat here said what
@@ -479,17 +564,19 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
             onStartRename={() => menus.setRenaming(pack.name)}
             onRename={(next) => void menus.renamePack(pack.name, next)}
             onRenameCancel={() => menus.setRenaming(null)}
+            nameRef={nameRef}
           >
             {!locked && pack.count > 0 && <AddPrompt where={pack.name} onClick={() => void m.newPrompt({ pack: pack.name })} />}
           </Heading>
           {/* The one action an empty pack has sits with the words, not at
               the heading's far right where it read as a dead end */}
           {pack.count === 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-ui text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 px-[13px] text-ui text-muted-foreground">
               {locked ? "Empty pack, and locked: unlock it from its menu to add prompts" : "Empty pack. The first prompt starts it."}
-              {!locked && <AddPrompt where={pack.name} onClick={() => void m.newPrompt({ pack: pack.name })} />}
+              {!locked && <AddPrompt where={pack.name} onClick={() => void firstPrompt()} />}
             </div>
           )}
+          {pack.count === 0 && !locked && <LinkFile name={pack.name} onBrowse={() => void browse()} />}
           {matchLine([...pack.ungrouped, ...pack.groups.flatMap((g) => g.items)])}
           {pack.ungrouped.some(hit) && cards(pack.ungrouped)}
           {pack.groups.filter((g) => g.items.some(hit)).map((g) => (

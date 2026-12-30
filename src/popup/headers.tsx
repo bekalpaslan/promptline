@@ -35,8 +35,8 @@ function Funnel({ prefix, name, active, onClick }: { prefix: "@" | ">"; name: st
       className={cn(
         "flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md",
         active
-          ? "bg-(--focus)/20 text-(--focus)"
-          : "absolute right-0 top-0 bg-inherit text-muted-foreground opacity-0 hover:bg-hover hover:text-foreground focus-visible:opacity-100 group-hover/hdr:opacity-100"
+          ? "mr-2 bg-(--focus)/20 text-(--focus)"
+          : "absolute right-2 top-0 bg-inherit text-muted-foreground opacity-0 hover:bg-hover hover:text-foreground focus-visible:opacity-100 group-hover/hdr:opacity-100"
       )}
       onClick={onClick}
     >
@@ -87,7 +87,7 @@ export function PackHeader({
   // The section's glyph sits in the rows' icon column: the tree's
   // chevron on a pack, a pin on Pinned, a magnifier on Results
   const Lead = underPinned ? RiPushpin2Line : RiSearchLine
-  const headerClass = cn(treeHeaderClass("pack"), "flex-1 text-left", !collapsible && "cursor-default")
+  const headerClass = cn(treeHeaderClass("pack"), "flex-1 text-left", !collapsible && "cursor-default", filtered && "pr-1")
   const headerBody = (
     <>
       <span className={cn(TREE_GLYPH, "text-muted-foreground")}>
@@ -96,7 +96,7 @@ export function PackHeader({
       <TreeName>{name}</TreeName>
       {/* The pack's colour, as in the sidebar; Pinned and Results are not packs */}
       {collapsible && <PackSwatch color={color} />}
-      <Count>{count}</Count>
+      <Count inset={!filtered}>{count}</Count>
     </>
   )
   // Pack title, as in the sidebar: a disclosure button (← / Ctrl+→
@@ -120,7 +120,7 @@ export function PackHeader({
         <div
           data-selected={selected || undefined}
           className={cn(
-            "group/hdr relative flex items-center rounded-md",
+            "group/hdr relative flex items-center",
             selected && bar ? SELECTED_BAR : filtered ? "bg-(--focus)/10" : treeFillClass(false)
           )}
         >
@@ -175,7 +175,7 @@ export function GroupHeader({
       aria-hidden
       data-selected={selected || undefined}
       className={cn(
-        "group/hdr relative flex scroll-mt-[30px] items-center rounded-md",
+        "group/hdr relative flex scroll-mt-[30px] items-center",
         selected && bar ? SELECTED_BAR : filtered ? "bg-(--focus)/10" : treeFillClass(false)
       )}
     >
@@ -185,14 +185,14 @@ export function GroupHeader({
         aria-expanded={!collapsed}
         title={collapsed ? "Unfold (Ctrl+→ unfolds all)" : "Fold (← on a row folds its pack or group)"}
         // A group name is the user's words: shown as typed, never uppercased
-        className={cn(treeHeaderClass("group"), "flex-1 text-left")}
+        className={cn(treeHeaderClass("group"), "flex-1 text-left", filtered && "pr-1")}
         onClick={onToggle}
       >
         <span className={cn(TREE_GLYPH, "text-muted-foreground")}>
           <TreeChevron open={!collapsed} />
         </span>
         <TreeName>{name}</TreeName>
-        <Count>{count}</Count>
+        <Count inset={!filtered}>{count}</Count>
       </button>
       <Funnel prefix=">" name={name} active={filtered} onClick={onFilter} />
     </div>

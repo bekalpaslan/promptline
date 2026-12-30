@@ -176,9 +176,12 @@ export const Row = memo(function Row({
         </span>
         {!compact && (
           // The first line of the prompt, with the one pill and the {N}
-          // badge after it, level with its text
-          <span aria-hidden className="flex min-w-0 items-center gap-1.5">
-            <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
+          // badge after it, level with its text. 2 px under the title's
+          // line: the slot key and the pill below it are 4 px apart then,
+          // not 2, against the 8 between one row's marks and the next's
+          <span aria-hidden className="mt-0.5 flex min-w-0 items-center gap-1.5">
+            {/* 1 px up, onto the chips' baseline: they centre their text */}
+            <span className="relative -top-px min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
               {excerpt ? <MatchText text={excerpt.text} indices={excerpt.indices} /> : s.text.replace(/\s+/g, " ")}
             </span>
             {chips}
