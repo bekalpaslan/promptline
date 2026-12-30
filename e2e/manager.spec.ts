@@ -1517,6 +1517,26 @@ test("a pack linked to a project file reviews the file's prompts into that pack"
   expect(await calls(page, "export_pack_file")).toEqual([])
 })
 
+test("an empty pack offers to link a file, and Browse keeps the name being typed", async ({ page }) => {
+  await page.getByRole("complementary", { name: "Prompts" }).getByRole("button", { name: "New" }).click()
+  await page.getByRole("menuitem", { name: "Pack", exact: true }).click()
+  await page.getByRole("textbox", { name: "Rename New pack" }).fill("Team")
+  await page.getByRole("region", { name: "Link to a file" }).getByRole("button", { name: "Browse…" }).click()
+  await expect.poll(async () => (await calls(page, "link_pack_file")).map((c) => c.args)).toEqual([{ name: "Team" }])
+  // Left for later, the pack's own pane says what it follows and opens the review
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await tree(page).getByRole("treeitem", { name: /^Team, 0 prompts/ }).click()
+  const link = page.getByRole("region", { name: "Linked file" })
+  await expect(link.getByText(TEAM_FILE)).toBeVisible()
+  await link.getByRole("button", { name: "Review…" }).click()
+  await page.getByRole("button", { name: "Add 2 prompts" }).click()
+  await expect.poll(async () => (await library(page)).filter((s) => s.pack === "Team").length).toBe(2)
+  // A pack with prompts is its prompts; the link is on its menu
+  await tree(page).getByRole("treeitem", { name: /^Team, 2 prompts/ }).click()
+  await expect(page.getByRole("region", { name: "Team" })).toBeVisible()
+  await expect(page.getByRole("region", { name: /^Link(ed| to a) file$/ })).toHaveCount(0)
+})
+
 test("a linked file that changes on disk marks its pack, and its menu opens the review", async ({ page }) => {
   await linkMockGroups(page)
   await page.getByRole("button", { name: "Add 2 prompts" }).click()

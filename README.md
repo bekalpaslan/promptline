@@ -147,7 +147,7 @@ the other side imports it from **Settings → Backup and import** (see
 
 A pack can also **follow a file in your project**, such as
 `<repo>\.promptline\team.json` committed beside your `CLAUDE.md`: **Link a
-file…** on the pack's menu. Promptline reads that file and never writes it.
+file…** on the pack's menu, or **Browse…** on a new, empty pack. Promptline reads that file and never writes it.
 When it holds prompts you don't have (a teammate's, after a `git pull`), the
 pack's header shows a link mark in the accent colour, and **Review linked
 file…** opens the usual import checklist with the pack as its target. Edits

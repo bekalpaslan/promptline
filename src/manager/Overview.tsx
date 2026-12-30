@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import { RiAddLine, RiArrowLeftSLine, RiCheckLine, RiFileCopyLine, RiFolderLine, RiLock2Fill } from "@remixicon/react"
 import { C, type Snippet } from "@/lib/core"
 import { commitKey } from "@/components/field"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { PinMark } from "@/components/tree"
 import { Count, InputsBadge, PromptTokens, TagList } from "@/components/prompt-bits"
@@ -24,6 +25,45 @@ const MAX_CARD_TAGS = 3
 // More than three lines of a card's excerpt could show at any width or scale
 const EXCERPT_CHARS = 800
 
+// An empty pack's other way to start: follow a pack file in the user's
+// project (BEHAVIOR.md "Linked pack files"). Once it follows one, the file
+// and its review stand here, until the first prompt is in
+function LinkFile({ name, onBrowse }: { name: string; onBrowse: () => void }) {
+  const m = useManager()
+  const link = m.packMeta.find((p) => p.name === name)?.link
+  const state = m.linkStates[name]
+  return (
+    <section aria-label={link ? "Linked file" : "Link to a file"} className="module flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-muted-foreground">
+      <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
+        <span className="section-title">{link ? "Linked file" : "Link to a file"}</span>
+        {link ? (
+          <>
+            <span className="break-all">{link}</span>
+            {state && <span className={cn("text-xs", (state.status === "missing" || state.status === "unreadable") && "text-(--warn)")}>{state.note}</span>}
+          </>
+        ) : (
+          <span className="text-xs">Follow a pack file in your project, so its prompts can live in git. Promptline reads it and never writes it.</span>
+        )}
+      </div>
+      {link ? (
+        <Button size="sm" disabled={!state || state.status === "missing" || state.status === "unreadable"} onClick={() => m.reviewLink(name)}>
+          Review…
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="secondary"
+          // The name may be open for typing above: keep it, blur would drop it
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onBrowse}
+        >
+          Browse…
+        </Button>
+      )}
+    </section>
+  )
+}
+
 // A title with the sidebar header's affordances: double-click renames,
 // right-click, the Menu key and the hover-revealed dots open its menu, and a
 // click opens it where there is somewhere to open (a group heading in a
@@ -39,6 +79,7 @@ function Heading({
   onStartRename,
   onRename,
   onRenameCancel,
+  nameRef,
   children,
 }: {
   label: string
@@ -54,6 +95,8 @@ function Heading({
   onStartRename: () => void
   onRename: (next: string) => void
   onRenameCancel: () => void
+  /** The rename field, for an action beside it that takes the name as typed so far */
+  nameRef?: React.Ref<HTMLInputElement>
   /** What sits at the right of the heading (an add action) */
   children?: React.ReactNode
 }) {
@@ -71,6 +114,7 @@ function Heading({
     >
       {renaming ? (
         <input
+          ref={nameRef}
           autoFocus
           // Typing replaces the name (a New pack's "New pack"), as in the sidebar
           onFocus={(e) => e.currentTarget.select()}
@@ -281,6 +325,7 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
   // The same menus as the sidebar's three dots (rename, lock, export, file,
   // new group, delete; ungroup; pin, move to, tag, export, delete)
   const menus = useLibraryMenus({ surface: "overview" })
+  const nameRef = useRef<HTMLInputElement>(null)
 
   // The clipboard for the card excerpts, read the way the editor reads it:
   // on open, when the window comes back, and after a copy or cut here
@@ -408,6 +453,17 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
   }
 
   const locked = m.isLocked(pack.name)
+  // Browse on a pack still being named takes the name typed so far first, as
+  // Enter would; a name that is taken stops there, and is said
+  const browse = async () => {
+    const typed = menus.renaming === pack.name ? nameRef.current?.value.trim() : undefined
+    if (typed && typed !== pack.name) {
+      if (!(await menus.renamePack(pack.name, typed))) return
+      return m.linkPackFile(typed)
+    }
+    menus.setRenaming(null)
+    return m.linkPackFile(pack.name)
+  }
 
   // A group's heading: the overview's title when the group is what's shown,
   // a way into it when it sits in its pack's overview
@@ -479,17 +535,19 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
             onStartRename={() => menus.setRenaming(pack.name)}
             onRename={(next) => void menus.renamePack(pack.name, next)}
             onRenameCancel={() => menus.setRenaming(null)}
+            nameRef={nameRef}
           >
             {!locked && pack.count > 0 && <AddPrompt where={pack.name} onClick={() => void m.newPrompt({ pack: pack.name })} />}
           </Heading>
           {/* The one action an empty pack has sits with the words, not at
               the heading's far right where it read as a dead end */}
           {pack.count === 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-ui text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 px-[13px] text-ui text-muted-foreground">
               {locked ? "Empty pack, and locked: unlock it from its menu to add prompts" : "Empty pack. The first prompt starts it."}
               {!locked && <AddPrompt where={pack.name} onClick={() => void m.newPrompt({ pack: pack.name })} />}
             </div>
           )}
+          {pack.count === 0 && !locked && <LinkFile name={pack.name} onBrowse={() => void browse()} />}
           {matchLine([...pack.ungrouped, ...pack.groups.flatMap((g) => g.items)])}
           {pack.ungrouped.some(hit) && cards(pack.ungrouped)}
           {pack.groups.filter((g) => g.items.some(hit)).map((g) => (

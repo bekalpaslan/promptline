@@ -1526,7 +1526,11 @@ doesn't start in that folder.
 *Next* item 4), typically `<repo>\.promptline\<pack>.json` committed beside
 `CLAUDE.md`, so a team's prompts live in git and a teammate who clones the
 repo links the same file and has them. *Link a file…* is on a pack's menu
-in the sidebar and at the foot of its panel in Settings → Packs; the path
+in the sidebar and at the foot of its panel in Settings → Packs, and an
+empty pack's overview has a *Link to a file* card with *Browse…* (it takes
+the name being typed first, as Enter would; once linked, it is *Linked file*, with the
+path and *Review…* until the first prompt is in; a locked pack has none);
+the path
 comes from Rust's Open dialog (`link_pack_file`), never from the webview,
 and is stored on the pack's metadata as `link`, absolute, beside `path`.
 The two are separate on purpose: `path` stays the pack's own file under
