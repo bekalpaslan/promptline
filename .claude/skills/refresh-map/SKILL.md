@@ -48,7 +48,9 @@ node .claude/skills/refresh-map/scripts/remap-map.cjs <target> --write  # apply 
 
 A pointer flagged CHECK fell inside a changed hunk: open the file at the
 target and fix it by hand. Then change the boxes and edges the step 1 diff
-named (add, remove or relabel, keeping every id that doesn't change). Keep
+named (add, remove or relabel, keeping every id that doesn't change); a new
+box's id also goes in the `focus` of each `meta.views` entry it is part of,
+or that guided view leaves it out. Keep
 a box at three pointers at most, with labels under 48 characters.
 
 ## 3. Validate, deliver, look
