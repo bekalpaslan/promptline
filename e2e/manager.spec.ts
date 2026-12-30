@@ -563,6 +563,7 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   const offer = (token: string) => page.getByRole("button", { name: `Insert ${token}`, exact: true })
   // An existing prompt keeps the card to what its text holds
   await expect(offer("{clipboard}")).toHaveCount(0)
+  await expect(page.getByRole("group", { name: "System" })).toHaveCount(0)
 
   // The crumb opens the pack's overview, whose New prompt lands in that pack
   await page.getByRole("button", { name: "Mock Groups", exact: true }).click()
@@ -571,8 +572,9 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   await expect(text).toHaveValue("")
   const group = (name: string) => page.getByRole("group", { name, exact: true }).getByRole("button")
   await expect(group("System")).toHaveText(["{clipboard}", "{date}", "{time}"])
-  // {good} is in two of the pack's prompts, the others in one
-  await expect(group("This pack")).toHaveText(["{good}", "{bad}", "{{branch}}"])
+  // {good} is in two of the pack's prompts, the others in one; the way to
+  // add a name of your own closes the group
+  await expect(group("Custom")).toHaveText(["{good}", "{bad}", "{{branch}}", "insert…"])
 
   // A click inserts it, and what the text holds is no longer offered
   await offer("{{branch}}").click()
@@ -580,6 +582,9 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   await expect(offer("{{branch}}")).toHaveCount(0)
   await offer("{clipboard}").click()
   await expect(text).toHaveValue("{{branch}}{clipboard}")
+  // What went in stays in its group, now with a way out of the text
+  await expect(page.getByRole("group", { name: "System" }).getByRole("button", { name: "Remove {clipboard} from the text" })).toBeVisible()
+  await expect(page.getByRole("group", { name: "Custom" }).getByRole("textbox", { name: "Value for {{branch}}" })).toBeVisible()
   // The rest stay while the prompt is being written, saved or not
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible()
   await expect(offer("{date}")).toBeVisible()

@@ -18,12 +18,23 @@ const MAX_INSERT_NAMES = 6
 const paramName = (raw: string) =>
   raw.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^[_0-9]+|_+$/g, "")
 
+// One group of the card: its heading, its chips, and what goes under them
+function Group({ label, below, children }: { label: string; below?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5">
+      <span className="section-label">{label}</span>
+      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+      {below}
+    </div>
+  )
+}
+
 // Placeholders: only what this prompt's text holds, each a chip of
 // its kind with an inline × that takes the token out of the text,
 // and one way to add more. A card that listed every name in the
 // library offered thirteen chips to a prompt that used one. A new prompt is
 // the exception: it holds none, so the built-ins and its pack's names are
-// laid out under the card's first line, a click each.
+// laid out in their groups, a click each.
 export function ParamsPanel({
   snippet,
   text,
@@ -92,14 +103,17 @@ export function ParamsPanel({
   const removeParam = (name: string) => onText(C.removeParamToken(text, name))
 
   const inText = new Set([...builtinsInText, ...fieldsInText, ...configNames])
-  const offers = isNew
-    ? [
-        { label: "System", params: BUILTIN_PARAMS.map((name) => ({ name, config: false })) },
-        { label: "This pack", params: packParams },
-      ]
-        .map((o) => ({ ...o, params: o.params.filter((p) => !inText.has(p.name)).slice(0, MAX_INSERT_NAMES) }))
-        .filter((o) => o.params.length > 0)
-    : []
+  // What a new prompt is offered in each group, less what its text holds
+  const offerSystem = isNew ? BUILTIN_PARAMS.filter((n) => !inText.has(n)).map((name) => ({ name, config: false })) : []
+  const offerCustom = packParams.filter((p) => !inText.has(p.name)).slice(0, MAX_INSERT_NAMES)
+  const offerChip = (p: { name: string; config: boolean }) => {
+    const token = p.config ? `{{${p.name}}}` : `{${p.name}}`
+    return (
+      <Chip key={`offer-${p.name}`} add size="md" title={`Insert ${token} at the cursor`} aria-label={`Insert ${token}`} onClick={() => insertParam(p.name, p.config)}>
+        {token}
+      </Chip>
+    )
+  }
 
   // The insert menu: a name to type, then the built-ins and the library's
   // names the text doesn't hold yet. {{name}} typed in braces is a config
@@ -129,7 +143,7 @@ export function ParamsPanel({
       // placeholder used to clip before it reached it
       { kind: "header", text: "{name} asks each time; {{name}} saves a value", name: true },
       ...(builtins.length ? [{ kind: "header", text: "System" } satisfies CtxItem, ...builtins] : []),
-      ...(library.length ? [{ kind: "header", text: "Your library" } satisfies CtxItem, ...library] : []),
+      ...(library.length ? [{ kind: "header", text: "Custom" } satisfies CtxItem, ...library] : []),
     ])
   }
 
@@ -139,19 +153,56 @@ export function ParamsPanel({
         <span className="section-title">Placeholders</span>
         <span>· filled in, or asked for, when it pastes</span>
       </span>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {builtinsInText.map((name) => (
-          <Chip
-            key={name}
-            tone="builtin"
-            size="md"
-            title={`{${name}} is filled in when pasting`}
-            onRemove={() => removeParam(name)}
-            removeLabel={`Remove {${name}} from the text`}
-          >
-            {`{${name}}`}
-          </Chip>
-        ))}
+      {/* The insert menu's two groups, headed as it heads them. System has
+          nothing to add of its own, so it goes when it is empty; Custom
+          always stands, since the insert chip is in it */}
+      {(builtinsInText.length > 0 || offerSystem.length > 0) && (
+        <Group label="System">
+          {builtinsInText.map((name) => (
+            <Chip
+              key={name}
+              tone="builtin"
+              size="md"
+              title={`{${name}} is filled in when pasting`}
+              onRemove={() => removeParam(name)}
+              removeLabel={`Remove {${name}} from the text`}
+            >
+              {`{${name}}`}
+            </Chip>
+          ))}
+          {offerSystem.map(offerChip)}
+        </Group>
+      )}
+      <Group
+        label="Custom"
+        below={configNames.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            {configNames.map((name) => (
+              <div key={name} className="flex items-center gap-3">
+                <span className="flex min-w-32">
+                  <Chip
+                    tone="config"
+                    size="md"
+                    title={`{{${name}}} pastes the value saved here without asking`}
+                    onRemove={() => removeParam(name)}
+                    removeLabel={`Remove {{${name}}} from the text`}
+                  >
+                    {`{{${name}}}`}
+                  </Chip>
+                </span>
+                <input
+                  value={C.configValue(configValues, name)}
+                  spellCheck={false}
+                  placeholder="(unset — will ask as a fill-in field)"
+                  aria-label={`Value for {{${name}}}`}
+                  className={cn(fieldVariants({ size: "sm" }), "flex-1")}
+                  onChange={(e) => onConfigValue(name, e.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      >
         {fieldsInText.map((name) => {
           // Writing {goal} twice pastes one value in both places; a field
           // that should ask again gets a numbered copy ({goal_2}), which + inserts
@@ -178,53 +229,11 @@ export function ParamsPanel({
             </Chip>
           )
         })}
+        {offerCustom.map(offerChip)}
         <Chip add size="md" title="Insert a placeholder at the cursor" aria-label="Insert a placeholder" onClick={(e) => openInsert(...atButton(e as React.MouseEvent<HTMLElement>))}>
           insert…
         </Chip>
-      </div>
-      {/* The insert menu's own groups, headed as it heads them */}
-      {offers.map((o) => (
-        <div key={o.label} role="group" aria-label={o.label} className="flex flex-col gap-1.5">
-          <span className="section-label">{o.label}</span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {o.params.map((p) => {
-              const token = p.config ? `{{${p.name}}}` : `{${p.name}}`
-              return (
-                <Chip key={p.name} add size="md" title={`Insert ${token} at the cursor`} aria-label={`Insert ${token}`} onClick={() => insertParam(p.name, p.config)}>
-                  {token}
-                </Chip>
-              )
-            })}
-          </div>
-        </div>
-      ))}
-      {configNames.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          {configNames.map((name) => (
-            <div key={name} className="flex items-center gap-3">
-              <span className="flex min-w-32">
-                <Chip
-                  tone="config"
-                  size="md"
-                  title={`{{${name}}} pastes the value saved here without asking`}
-                  onRemove={() => removeParam(name)}
-                  removeLabel={`Remove {{${name}}} from the text`}
-                >
-                  {`{{${name}}}`}
-                </Chip>
-              </span>
-              <input
-                value={C.configValue(configValues, name)}
-                spellCheck={false}
-                placeholder="(unset — will ask as a fill-in field)"
-                aria-label={`Value for {{${name}}}`}
-                className={cn(fieldVariants({ size: "sm" }), "flex-1")}
-                onChange={(e) => onConfigValue(name, e.target.value)}
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      </Group>
       {insert.element}
     </div>
   )
