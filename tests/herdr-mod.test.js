@@ -32,6 +32,18 @@ test("the panel's names for the data folder and the default pack are the app's",
   assert.ok(main.includes(`DEFAULT_PACK = "${pack}"`));
 });
 
+test('every key the panel ships runs a command it has, and the README names it', () => {
+  const dir = path.join(ROOT, 'integrations', 'herdr');
+  const keys = JSON.parse(fs.readFileSync(path.join(dir, 'keys.json'), 'utf8'));
+  const mod = JSON.parse(fs.readFileSync(path.join(MOD, 'mod.json'), 'utf8'));
+  const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8').toLowerCase();
+  const commands = mod.palette.map((p) => p.command);
+  for (const [key, command] of Object.entries(keys.global)) {
+    assert.ok(commands.includes(command), command);
+    assert.ok(readme.includes(key.replaceAll('-', '+')), key);
+  }
+});
+
 test('the panel never writes a file', () => {
   for (const file of ['main.js', 'library.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(MOD, file), 'utf8'), /writeTextFile|fs\/promises|fetch\(/, file);

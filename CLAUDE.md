@@ -95,8 +95,15 @@ backlog, not from another audit, unless asked.
   "fix <ids>"]` run them.
 - `integrations/herdr/` — a prompt panel for Herdr's desktop app, a mod
   people copy into their own window (since 2026-12-30). The folder is laid
-  out as Herdr's gallery wants it (`mods/promptline/`, `RECIPE.md`,
-  `preview.png`) and is no part of the app's build. It reads
+  out as Herdr's gallery wants it (`mods/promptline/`, `keys.json`,
+  `RECIPE.md` for the agent that installs it, `README.md` for the person,
+  `preview.png`) and is no part of the app's build. The gallery's blurb is
+  the recipe's first paragraph. The preview is the maintainer's
+  own screenshot of a staged chat with a demo library swapped in, cropped of
+  the sidebar and status line and with the user path painted out; no stack
+  trace as the example. To try the panel in a clean Herdr, start a second
+  one with its own `HERDR_APP_HOME` and a made-up `USERNAME` (which names the
+  terminal server's pipe, so it gets a server of its own). It reads
   `snippets.json` and `config.json` from outside, so a change to either
   file's shape is a change here too. Its `core.js` is written by
   `node scripts/herdr-mod.mjs`: rerun it after an edit to `ui/core.js`
