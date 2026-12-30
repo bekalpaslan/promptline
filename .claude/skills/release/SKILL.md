@@ -354,8 +354,11 @@ live feed, so it waits for that.
   each whose release has come (the bullet that line opens names the first
   update that can show it), ask the maintainer to
   watch for it during their own update to this release; put what they saw
-  in the tracker's resolution and drop the line. A1-L1 and A1-L3 wait for
-  the update from 0.2.34 to the next release.
+  in the tracker's resolution and drop the line. A1-L1 needs a copy that
+  Windows started (sign out and in first; the relaunched process shows
+  `--hidden` on its command line): the 0.2.35 update came from one started
+  by hand and proved nothing. A1-L3 waits for a machine that refuses the
+  installer.
 - **Report**, in this order: release URL; a table of the five assets
   with sizes; a table of every workflow run the pushes and the tag
   triggered with its outcome; downstream state (Scoop commit, winget PR

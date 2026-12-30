@@ -239,7 +239,10 @@ the installed CLI; a real-app run would only confirm it.
   to the release after; the maintainer chose on 2026-12-13 to watch for it
   then rather than stage a trial install now. Check: a copy started with
   Windows, Install from the offer, and the manager should come back after
-  the restart.
+  the restart. **2026-12-30, 0.2.34 to 0.2.35:** the manager came back, but
+  the relaunched copy ran without `--hidden`, so it had not been started
+  with Windows and would have opened without the fix too. Still to see: an
+  update taken by a copy that Windows started.
 
 ### A1-L2. A save that fails just before Install doesn't stop the install
 **Status:** DONE
