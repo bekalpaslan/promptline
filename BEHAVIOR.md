@@ -349,7 +349,10 @@ Ctrl+N being the same key; New's menu stays the way to choose a place.
 The filter is the manager's, not the sidebar's: while a query is set the
 overview shows only its hits and says "2 of 12 match the filter" (a
 group with no hits is left out), so the two views never disagree in one
-frame, which they did until 0.2.19. The overview's title is set at the
+frame, which they did until 0.2.19. An overview's headings
+say what they count, "16 prompts" ("All prompts" keeps the number, its
+title being the word), at 14 px beside the 18 px title and 12 beside a
+group's 14; the tree keeps its bare numbers. The overview's title is set at the
 heading size the editor's title uses, 18px at 600 (it was 20 at 700, the
 largest text in a window capped at 18), with no "Pack" or "Group" label
 above it, and one New prompt per overview: the pack's at its heading,

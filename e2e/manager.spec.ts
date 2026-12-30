@@ -637,6 +637,14 @@ test("the crumb's chevron moves the prompt, and the autosave keeps the move", as
   expect(lib.find((s) => s.title === "Loose prompt, grouped")).toMatchObject({ pack: "Mock Groups", group: "Debugging" })
 })
 
+test("an overview's headings say what their count is of", async ({ page }) => {
+  await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
+  const overview = page.getByRole("region", { name: "Mock Groups", exact: true })
+  await expect(overview.getByText("4 prompts", { exact: true })).toBeVisible()
+  await expect(overview.getByText("1 prompt", { exact: true }).first()).toBeVisible()
+  await expect(overview.getByRole("button", { name: /^Mock Groups ?, 4 prompts$/ })).toBeVisible()
+})
+
 test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {
   await promptRow(page, "Bisect a regression").click()
   const move = page.getByRole("button", { name: "Move to another pack or group" })

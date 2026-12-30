@@ -265,9 +265,11 @@ export function InputsBadge({ inputs, id }: { inputs: readonly string[]; id?: st
 }
 
 // How many prompts a pack or group holds, beside its name in either window:
-// the bare number, muted, in tabular digits so a column of them lines up
-export function Count({ children }: { children: React.ReactNode }) {
-  return <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{children}</span>
+// the bare number, muted, in tabular digits so a column of them lines up.
+// `large` is beside an overview's title: 14 px to its 18, about the step the
+// 12 px one is under a tree header's 14
+export function Count({ large, children }: { large?: boolean; children: React.ReactNode }) {
+  return <span className={cn("shrink-0 font-normal tabular-nums text-muted-foreground", large ? "text-sm" : "text-xs")}>{children}</span>
 }
 
 // How a search match is marked in a title, in either window: the kit's

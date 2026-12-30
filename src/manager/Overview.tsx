@@ -141,7 +141,7 @@ function Heading({
           // heading size nothing else in the pane uses; it was 20px at 700,
           // the largest and heaviest text in a window capped at 18/600
           className={cn(
-            "flex min-w-0 items-baseline gap-1.5 rounded-sm focus-ring",
+            "flex min-w-0 items-baseline gap-2 rounded-sm focus-ring",
             strong ? "text-lg font-semibold" : "section-title text-(--heading)",
             onOpen ? "cursor-pointer hover:text-primary" : "cursor-default"
           )}
@@ -161,9 +161,10 @@ function Heading({
           <span className="truncate">
             <bdi>{label}</bdi>
           </span>
-          {/* To assistive tech the count says what it counts, as the tree's does */}
-          <Count>
-            <span aria-hidden>{count}</span>
+          {/* "16 prompts", not the tree's bare number: alone beside a title
+              it didn't say what it counts (the user, 2026-12-30) */}
+          <Count large={strong}>
+            <span aria-hidden>{C.plural(count, "prompt")}</span>
             <span className="sr-only">, {C.plural(count, "prompt")}</span>
           </Count>
         </button>
@@ -410,9 +411,10 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
     return (
       <div className="@container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150" role="region" aria-label="All prompts">
         <div className="flex min-w-0 items-center gap-2 px-[13px]">
-          <h2 className="flex min-w-0 items-baseline gap-1.5 text-lg font-semibold">
+          <h2 className="flex min-w-0 items-baseline gap-2 text-lg font-semibold">
             <span className="truncate">All prompts</span>
-            <Count>
+            {/* The bare number: the title is the word already */}
+            <Count large>
               <span aria-hidden>{snippetsInOrder.length}</span>
               <span className="sr-only">, {C.plural(snippetsInOrder.length, "prompt")}</span>
             </Count>
