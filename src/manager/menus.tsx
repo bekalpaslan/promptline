@@ -236,8 +236,8 @@ export function useLibraryMenus(opts: {
       {
         kind: "item",
         label: state?.status === "changed" ? `Review linked file (${state.fresh})…` : "Review linked file…",
-        hint: state?.note,
-        disabled: !state || state.status === "missing" || state.status === "unreadable",
+        hint: m.isLocked(name) ? "Unlock the pack first" : state?.note,
+        disabled: m.isLocked(name) || !state || state.status === "missing" || state.status === "unreadable",
         run: () => m.reviewLink(name),
       },
       { kind: "item", label: "Unlink file", run: () => void m.unlinkPackFile(name) },

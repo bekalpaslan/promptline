@@ -112,6 +112,31 @@
       .replace(/\n{3,}/g, '\n\n');
   }
 
+  // Put a token into the text over [start, end), kept apart from what it would
+  // run into: another token on either side, or, when it goes at the end
+  // because nobody chose a place (`appended`), the last word. Elsewhere the
+  // caret is taken as meant ("v{version}"). Returns the text and where the
+  // caret goes, past the token.
+  function insertToken(text, start, end, token, appended) {
+    const head = text.slice(0, start);
+    const tail = text.slice(end);
+    const before = head.endsWith('}') || (appended && /\S$/.test(head)) ? ' ' : '';
+    const after = tail.startsWith('{') ? ' ' : '';
+    return { text: head + before + token + after + tail, caret: head.length + before.length + token.length };
+  }
+
+  // The one replacement that turns `from` into `to`: the span of `from` that
+  // differs and what stands there instead. The editor types it into the
+  // field, so the browser's own undo has it.
+  function textChange(from, to) {
+    const max = Math.min(from.length, to.length);
+    let start = 0;
+    while (start < max && from[start] === to[start]) start++;
+    let tail = 0;
+    while (tail < max - start && from[from.length - 1 - tail] === to[to.length - 1 - tail]) tail++;
+    return { start, end: from.length - tail, insert: to.slice(start, to.length - tail) };
+  }
+
   // Runtime fill-in fields (valid, non-reserved, single-brace), in order, unique.
   function customFields(text) {
     const fields = [];
@@ -904,19 +929,38 @@
   // text they can't fully see, so it takes a deliberate tick to add it.
   // `targetPack` is a linked file's review: a prompt that pack already holds
   // is `held`, which the list doesn't let anyone tick, since adding it could
-  // only make a second copy beside the first.
+  // only make a second copy beside the first. One it holds under the same
+  // title with other text is that prompt edited: `replaces` is its id, and
+  // the row starts as an update of it. Only when both sides have exactly one
+  // such prompt, since with two there is no telling which became which.
+  // `elsewhere` names the other pack that has a dupe the target lacks.
   function importRows(packs, library, targetPack) {
     const same = p => s => s.title === p.title && s.text === p.text;
     const rows = [];
+    const mine = targetPack ? library.filter(s => s.pack === targetPack) : [];
+    const incoming = packs.flatMap(pk => pk.prompts);
+    const replacedBy = p => {
+      const old = mine.filter(s => s.title === p.title && !incoming.some(q => same(q)(s)));
+      const next = incoming.filter(q => q.title === p.title && !mine.some(same(q)));
+      return old.length === 1 && next.length === 1 ? old[0].id || '' : '';
+    };
     for (const pk of packs) {
       for (const p of pk.prompts) {
-        const dupe = library.some(same(p));
-        const held = !!targetPack && library.some(s => s.pack === targetPack && same(p)(s));
+        const twin = library.find(same(p));
+        const dupe = !!twin;
+        const held = mine.some(same(p));
+        const replaces = held ? '' : replacedBy(p);
+        const elsewhere = targetPack && twin && !held ? twin.pack || '' : '';
         const hidden = hiddenChars([pk.name, p.title, p.group, p.text].join('\n'));
-        rows.push({ packName: pk.name, title: p.title, text: p.text, tags: p.tags, group: p.group, dupe, held, hidden, include: !dupe && !hidden.length });
+        rows.push({ packName: pk.name, title: p.title, text: p.text, tags: p.tags, group: p.group, dupe, held, replaces, elsewhere, hidden, include: offersImport({ dupe, held, replaces }) && !hidden.length });
       }
     }
     return rows;
+  }
+
+  // A row with something the library, or the linked pack, doesn't have yet
+  function offersImport(r) {
+    return !r.held && (!r.dupe || !!r.replaces);
   }
 
   // ---- Linked pack files -----------------------------------------------------------
@@ -925,21 +969,27 @@
   // Content, not timestamps: a git checkout or a pull that rewrites the
   // file without changing a prompt, or an export the user just wrote into
   // it, leaves nothing to review. `fresh` counts the prompts the import
-  // checklist would offer as new (the dupe rule is importRows'), so the
-  // mark and the checklist always agree. A file that isn't a pack, or holds
+  // checklist would offer as new or changed (importRows' own rule), so the
+  // mark and the checklist always agree. Prompts of the file's that only
+  // another pack has are no news, but the note says where they are: "Up to
+  // date" on a pack without them read as wrong. A file that isn't a pack, or holds
   // more than one, is `unreadable` with the reason; the library is never
   // touched either way. A file that can't be read at all is the caller's
   // `missing`.
-  function linkedFileState(raw, library) {
+  function linkedFileState(raw, library, pack) {
     const d = diagnosePack(raw);
     if (!d.ok) return { status: 'unreadable', fresh: 0, note: `Can't read it: ${d.message}` };
     if (d.packs.length !== 1) {
       return { status: 'unreadable', fresh: 0, note: `It holds ${d.packs.length} packs; a linked file holds one` };
     }
-    const fresh = importRows(d.packs, library || []).filter(r => !r.dupe).length;
-    return fresh
-      ? { status: 'changed', fresh, note: `${plural(fresh, 'new or changed prompt')} to review` }
-      : { status: 'current', fresh: 0, note: 'Up to date' };
+    const rows = importRows(d.packs, library || [], pack);
+    const fresh = rows.filter(offersImport).length;
+    if (fresh) return { status: 'changed', fresh, note: `${plural(fresh, 'new or changed prompt')} to review` };
+    const away = rows.filter(r => r.elsewhere);
+    if (!away.length) return { status: 'current', fresh: 0, note: 'Up to date' };
+    const packs = new Set(away.map(r => r.elsewhere));
+    const where = packs.size === 1 ? `"${away[0].elsewhere}"` : 'other packs';
+    return { status: 'current', fresh: 0, note: `Nothing new: ${plural(away.length, 'prompt')} of the file's ${away.length === 1 ? 'is' : 'are'} in ${where}, not here` };
   }
 
   // ---- Hidden characters -----------------------------------------------------------
@@ -1015,7 +1065,8 @@
   // `targetName` when the user renamed a single-pack import — skipping and
   // counting the ones bound for a locked pack. A name that is an existing
   // pack's in another case lands in that pack (`packNames`, packNamed), so
-  // its lock counts too.
+  // its lock counts too. A row that updates a prompt (importRows) carries its
+  // id as `replaces`.
   function curateImport(rows, isLocked, targetName, packNames) {
     const target = (targetName || '').trim();
     const prompts = [];
@@ -1024,9 +1075,48 @@
       if (!r.include) continue;
       const pack = packNamed(packNames, target || r.packName);
       if (isLocked(pack)) { skippedLocked++; continue; }
-      prompts.push({ title: r.title, text: r.text, tags: r.tags, pack, group: r.group });
+      prompts.push({ title: r.title, text: r.text, tags: r.tags, pack, group: r.group, ...(r.replaces ? { replaces: r.replaces } : {}) });
     }
     return { prompts, skippedLocked };
+  }
+
+  // The library with the import in it: an update rewrites its prompt where it
+  // stands, keeping its id, uses, pin and saved values, and its own tags and
+  // group when the file gives none; the rest are added at the end. An update
+  // turns Auto paste off, since the text it was switched on for is not the
+  // text that would now be sent unread. `undo` is what undoImport needs.
+  function applyImport(list, prompts, newId) {
+    const undo = { changed: [], added: [] };
+    const next = list.slice();
+    for (const { replaces, ...p } of prompts) {
+      const at = replaces ? next.findIndex(s => s.id === replaces) : -1;
+      if (at < 0) {
+        const s = { id: newId(), ...p, uses: 0, pinned: false, pinnedAt: 0, configValues: {} };
+        undo.added.push(s);
+        next.push(s);
+        continue;
+      }
+      const before = next[at];
+      const after = { ...before, text: p.text, tags: p.tags && p.tags.length ? p.tags : before.tags, group: p.group || before.group };
+      delete after.autoEnter;
+      undo.changed.push({ before, after });
+      next[at] = after;
+    }
+    return { list: next, undo };
+  }
+
+  // Take an import back out of the library as it is now. A prompt edited since
+  // is left as it is: the edit is newer than what Undo is about.
+  function undoImport(list, undo) {
+    const out = [];
+    for (const s of list) {
+      if (undo.added.some(a => a.id === s.id && a.text === s.text)) continue;
+      const c = undo.changed.find(x => x.after.id === s.id && x.after.text === s.text);
+      if (!c) { out.push(s); continue; }
+      const { text, tags, group, autoEnter } = c.before;
+      out.push({ ...s, text, tags, group, ...(autoEnter ? { autoEnter } : {}) });
+    }
+    return out;
   }
 
   // ---- The hotkey recorder ---------------------------------------------------------
@@ -1347,6 +1437,8 @@
     dropNumberedCopies,
     usedPlaceholders,
     removeParamToken,
+    insertToken,
+    textChange,
     configNames,
     configValue,
     expandConfig,
@@ -1398,7 +1490,10 @@
     groupsIn,
     tagsByCount,
     importRows,
+    offersImport,
     curateImport,
+    applyImport,
+    undoImport,
     linkedFileState,
     hiddenChars,
     describeHidden,

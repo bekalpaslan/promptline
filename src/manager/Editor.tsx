@@ -433,7 +433,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
             }}
             // On, the track is Warn, like the band; off, the shared switch's
             // own colours
-            className="data-checked:bg-(--warn) data-checked:focus-visible:ring-(--warn)/50"
+            className="data-checked:bg-(--warn)"
             thumbClassName="data-checked:bg-background"
           />
           <span className={cn("text-ui font-semibold", !snippet.autoEnter && "section-title")}>Auto paste</span>

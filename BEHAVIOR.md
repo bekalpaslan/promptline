@@ -321,7 +321,12 @@ none, so its groups also lay out what could go in, as + chips: every
 built-in, and the names its pack's other prompts use (most used first, six
 at most, `usedPlaceholders`). A name turns into the text's own chip once it
 is in. The offers stay while the prompt is being written and are gone the
-next time it opens. Tags are the prompt's own as chips with an ×, and a box
+next time it opens. A token goes in at the caret, or at the end
+until the text has had one (the field reports a caret at 0 before anyone
+puts it there), with a space between it and a token beside it
+(`C.insertToken`). It is typed into the field rather than set over it, so
+Ctrl+Z takes it back out along with what was written before, and × likewise;
+both leave focus in the text. Tags are the prompt's own as chips with an ×, and a box
 that completes every other tag as it is typed.
 
 **The editor autosaves, and says so in one place.** Every edit lands
@@ -1549,7 +1554,8 @@ doesn't start in that folder.
 repo links the same file and has them. *Link a file…* is on a pack's menu
 in the sidebar and at the foot of its panel in Settings → Packs, and an
 empty pack's overview has a *Link to a file* card with *Browse…* (it takes
-the name being typed first, as Enter would; once linked, it is *Linked file*, with the
+the name being typed first, as Enter would, as *New prompt* beside it does, by
+click or by Tab; once linked, it is *Linked file*, with the
 path and *Review…* until the first prompt is in; a locked pack has none);
 the path
 comes from Rust's Open dialog (`link_pack_file`), never from the webview,
@@ -1575,14 +1581,15 @@ it comes forward** (window focus and visibility), since a pull, a branch
 switch or a teammate's edit happens in another window; reads are kept by
 path, so a rename keeps them. What a file holds is judged by content, not
 timestamps (`C.linkedFileState`): the count of its prompts the import
-checklist would offer as new, by the checklist's own dupe rule (same title
-and text in the library), so the mark and the checklist always agree, and a
+checklist would offer as new or changed, by the checklist's own rule, so the mark and the checklist always agree, and a
 checkout or an export that rewrites the bytes without changing a prompt
 leaves nothing to review. Four states, each a line under the path in the
 pack's panel and a phrase in the sidebar header's label ("Team, 6 prompts,
 linked file: up to date"):
 
-- **up to date**: the link glyph on the header in the muted ink;
+- **up to date**: the link glyph on the header in the muted ink. When some of
+  the file's prompts are only in other packs the line says so instead
+  ("Nothing new: 2 prompts of the file's are in "Starter", not here");
 - **N new or changed prompts to review**: the glyph in the accent, the
   panel's Review… button primary, and the menu's *Review linked file (N)…*;
 - **can't read it**: the file isn't one pack (a merge left conflict
@@ -1599,11 +1606,22 @@ mark is quiet: nothing opens by itself, since git rewrites the file on its
 own schedule. Review… (or the menu item, which opens Settings with the
 pack's panel open and scrolled into view) shows the import checklist with
 the pack as its target, whatever name the file declares, and the usual
-rules: dupes unticked, hidden characters flagged and unticked, a locked
-pack refused. A prompt the pack itself already holds is listed as *in this
+rules: dupes unticked, hidden characters flagged and unticked. A locked
+pack has no review: its panel says to unlock it first and Review… is off, in
+the menu too. **A prompt the pack has under the same title with other text is
+marked *changed* and, ticked, updates it in place**: the text is the file's,
+and so are the tags and group when the file gives any; the id, uses, pin and
+saved values stay. *Add as new* on the row keeps both. Until 2026-12-30 it was
+offered as new and left a twin. The mark can't tell whose edit is newer, so an
+update can write over one made in the app: its toast has Undo, which leaves
+alone anything edited since. An update turns *Auto paste* off, since the text
+it was switched on for isn't the text it would now send unread. With two
+prompts of that title on either side there is no telling which became which,
+and the row is a new one. Focus moves into the review as it opens and back to
+Review… as it closes. A prompt the pack itself already holds is listed as *in this
 pack* and can't be ticked, by hand or with All (`held` in `C.importRows`):
 until 2026-12-30 it could, and each review added the file's prompts again.
-A prompt only another pack holds is still a dupe that can be ticked. With
+A prompt only another pack holds is still a dupe that can be ticked, marked with that pack's name. With
 nothing the pack lacks, the review says so and has no list, and it has no
 pack name to edit, since the pack is the one that follows the file. Linking a file that holds prompts the library doesn't opens
 the review at once; one with nothing new says so in the status bar.

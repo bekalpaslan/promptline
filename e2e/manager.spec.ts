@@ -578,6 +578,30 @@ test("the editor's placeholders are the text's own; the insert menu offers the l
   await expect(page.getByRole("textbox", { name: "Prompt text" })).toHaveValue(/\{clipboard\}/)
 })
 
+test("a placeholder goes in at the end until the text has a caret, spaced, and Ctrl+Z takes it out", async ({ page }) => {
+  await promptRow(page, "Loose prompt").click()
+  const text = page.getByRole("textbox", { name: "Prompt text" })
+  const was = await text.inputValue()
+  const insert = async (name: string) => {
+    await page.getByRole("button", { name: "Insert a placeholder" }).click()
+    await page.getByRole("menu").getByRole("menuitem", { name }).click()
+    await expect(text).toBeFocused()
+  }
+  await insert("{date}")
+  await expect(text).toHaveValue(`${was} {date}`)
+  await insert("{time}")
+  await expect(text).toHaveValue(`${was} {date} {time}`)
+  await page.getByRole("button", { name: "Remove {date} from the text" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(text).toHaveValue(`${was} {time}`)
+  await expect(text).toBeFocused()
+  await page.keyboard.press("Control+z")
+  await expect(text).toHaveValue(`${was} {date} {time}`)
+  await page.keyboard.press("Control+z")
+  await page.keyboard.press("Control+z")
+  await expect(text).toHaveValue(was)
+})
+
 test("a new prompt lays out the built-ins and its pack's placeholders, until it is opened again", async ({ page }) => {
   // The pack holds a saved value and a field; another pack's names stay out
   await promptRow(page, "Loose prompt").click()
@@ -604,7 +628,7 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   await expect(text).toHaveValue("{{branch}}")
   await expect(offer("{{branch}}")).toHaveCount(0)
   await offer("{clipboard}").click()
-  await expect(text).toHaveValue("{{branch}}{clipboard}")
+  await expect(text).toHaveValue("{{branch}} {clipboard}")
   // What went in stays in its group, now with a way out of the text
   await expect(page.getByRole("group", { name: "System" }).getByRole("button", { name: "Remove {clipboard} from the text" })).toBeVisible()
   await expect(page.getByRole("group", { name: "Custom" }).getByRole("textbox", { name: "Value for {{branch}}" })).toBeVisible()
@@ -617,7 +641,7 @@ test("a new prompt lays out the built-ins and its pack's placeholders, until it 
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible()
   await promptRow(page, "Loose prompt").click()
   await promptRow(page, "Branch review").click()
-  await expect(text).toHaveValue("{{branch}}{clipboard}")
+  await expect(text).toHaveValue("{{branch}} {clipboard}")
   await expect(offer("{date}")).toHaveCount(0)
 })
 
@@ -1778,6 +1802,56 @@ test("a linked file that changes on disk marks its pack, and its menu opens the 
   expect((await library(page)).filter((s) => s.pack === "Mock Groups")).toHaveLength(7)
 })
 
+test("a prompt edited in the linked file updates the pack's own, and Undo puts it back", async ({ page }) => {
+  await linkMockGroups(page)
+  await page.getByRole("button", { name: "Add 2 prompts" }).click()
+  await expect(tree(page).getByRole("treeitem", { name: /linked file: up to date$/ })).toBeVisible()
+  const mine = async () => (await library(page)).filter((s) => s.title === "Our review checklist").map((s) => [s.id, s.text])
+  const before = await mine()
+  const file = JSON.parse(await readFile(page, TEAM_FILE)) as { prompts: { title: string; text: string }[] }
+  file.prompts[0].text = "Review this diff, tests first."
+  await writeFile(page, TEAM_FILE, JSON.stringify(file))
+  await comeForward(page)
+  await page.getByRole("button", { name: "Review…" }).click()
+  const review = page.getByRole("region", { name: "Review for Mock Groups" })
+  await expect(review).toBeFocused()
+  await expect(review.getByText("2 prompts (1 changed, 1 already in this pack)")).toBeVisible()
+  // Keeping both is a choice on the row
+  const how = review.getByRole("group", { name: "How to bring in Our review checklist" })
+  await how.getByRole("button", { name: "Add as new" }).click()
+  await expect(review.getByRole("button", { name: "Add 1 prompt" })).toBeVisible()
+  await how.getByRole("button", { name: "Update" }).click()
+  await review.getByRole("button", { name: "Update 1 prompt" }).click()
+  await expect.poll(mine).toEqual([[before[0][0], "Review this diff, tests first."]])
+  await expect(page.getByRole("button", { name: "Review…" })).toBeFocused()
+  await page.getByRole("button", { name: "Undo" }).click()
+  await expect.poll(mine).toEqual(before)
+})
+
+test("a locked pack says so instead of opening its linked file's review", async ({ page }) => {
+  await linkMockGroups(page)
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByRole("button", { name: "Review…" })).toBeFocused()
+  await tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts/ }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: /^Lock/ }).click()
+  await expect(page.getByText(/^The pack is locked\. Unlock it/)).toBeVisible()
+  await expect(page.getByRole("button", { name: "Review…" })).toBeDisabled()
+  await tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts/ }).click({ button: "right" })
+  await expect(page.getByRole("menuitem", { name: /^Review linked file/ })).toBeDisabled()
+})
+
+test("an empty pack's actions reached by Tab take the name being typed", async ({ page }) => {
+  await page.getByRole("complementary", { name: "Prompts" }).getByRole("button", { name: "New" }).click()
+  await page.getByRole("menuitem", { name: "Pack", exact: true }).click()
+  await page.getByRole("textbox", { name: "Rename New pack" }).fill("Team")
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("button", { name: /^New prompt in/ })).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("button", { name: "Browse…" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => (await calls(page, "link_pack_file")).map((c) => c.args)).toEqual([{ name: "Team" }])
+})
+
 test("a linked file that goes missing or stops being a pack is said, and the library is left alone", async ({ page }) => {
   await linkMockGroups(page)
   await page.getByRole("button", { name: "Cancel" }).click()
@@ -1788,7 +1862,7 @@ test("a linked file that goes missing or stops being a pack is said, and the lib
   // A merge that left conflict markers
   await writeFile(page, TEAM_FILE, '<<<<<<< HEAD\n{"name":"Team","prompts":[]}\n=======\n')
   await comeForward(page)
-  await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts, linked file: can't read it: not json/ })).toBeVisible()
+  await expect(tree(page).getByRole("treeitem", { name: /^Mock Groups, 4 prompts, linked file: can't read it: not JSON/ })).toBeVisible()
   await expect(page.getByRole("button", { name: "Review…" })).toBeDisabled()
   expect(await library(page)).toEqual(before)
   // Unlinking leaves the file as it is and the pack unmarked

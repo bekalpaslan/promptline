@@ -130,8 +130,11 @@ function Heading({
             if (e.key === "Escape") onRenameCancel()
             if (commitKey(e)) onRename(e.currentTarget.value.trim())
           }}
-          // Enter commits, leaving the field cancels: a misclick must not rename
-          onBlur={onRenameCancel}
+          // Enter commits, leaving the field cancels: a misclick must not
+          // rename. Not on the way to an action that takes the name as typed
+          onBlur={(e) => {
+            if (!e.currentTarget.closest("[data-keeps-name]")?.contains(e.relatedTarget)) onRenameCancel()
+          }}
         />
       ) : (
         <button
@@ -466,16 +469,23 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
   }
 
   const locked = m.isLocked(pack.name)
-  // Browse on a pack still being named takes the name typed so far first, as
-  // Enter would; a name that is taken stops there, and is said
-  const browse = async () => {
+  // An empty pack's actions, on one still being named, take the name typed so
+  // far first, as Enter would; a name that is taken stops there, and is said
+  const takeName = async (): Promise<string | null> => {
     const typed = menus.renaming === pack.name ? nameRef.current?.value.trim() : undefined
     if (typed && typed !== pack.name) {
-      if (!(await menus.renamePack(pack.name, typed))) return
-      return m.linkPackFile(typed)
+      return (await menus.renamePack(pack.name, typed)) ? typed : null
     }
     menus.setRenaming(null)
-    return m.linkPackFile(pack.name)
+    return pack.name
+  }
+  const browse = async () => {
+    const name = await takeName()
+    if (name) await m.linkPackFile(name)
+  }
+  const firstPrompt = async () => {
+    const name = await takeName()
+    if (name) await m.newPrompt({ pack: name })
   }
 
   // A group's heading: the overview's title when the group is what's shown,
@@ -510,6 +520,12 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
       className="relative @container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150"
       role="region"
       aria-label={group ? `${pack.name} › ${group.name}` : pack.name}
+      // The name field stays open while focus is on the actions that take it
+      data-keeps-name={(!group && pack.count === 0) || undefined}
+      onBlur={(e) => {
+        if (e.target === nameRef.current || menus.renaming !== pack.name || pack.count > 0) return
+        if (!e.currentTarget.contains(e.relatedTarget)) menus.setRenaming(null)
+      }}
     >
       {/* A group's crumb goes up to its pack (Escape does the same). A pack
           has no crumb: the "Pack" and "Group" labels that sat here said what
@@ -557,7 +573,7 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
           {pack.count === 0 && (
             <div className="flex flex-wrap items-center gap-2 px-[13px] text-ui text-muted-foreground">
               {locked ? "Empty pack, and locked: unlock it from its menu to add prompts" : "Empty pack. The first prompt starts it."}
-              {!locked && <AddPrompt where={pack.name} onClick={() => void m.newPrompt({ pack: pack.name })} />}
+              {!locked && <AddPrompt where={pack.name} onClick={() => void firstPrompt()} />}
             </div>
           )}
           {pack.count === 0 && !locked && <LinkFile name={pack.name} onBrowse={() => void browse()} />}

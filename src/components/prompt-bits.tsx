@@ -115,12 +115,13 @@ export function Chip({
   children?: React.ReactNode
   "aria-label"?: string
   "aria-pressed"?: boolean
+  "aria-haspopup"?: "menu"
   /** The tag a plain chip stands for, so an enclosing row can act on a click at it */
   "data-tag"?: string
   /** For a row's aria-describedby to point at */
   id?: string
 }) {
-  const cls = cn(chipVariants({ tone, size, active, add }), onClick && "cursor-pointer", className)
+  const cls = cn(chipVariants({ tone, size, active, add }), onClick && "cursor-pointer focus-ring", className)
   const style = hue ? ({ "--tag": hue } as React.CSSProperties) : undefined
   const body = add ? (
     <>
@@ -142,7 +143,7 @@ export function Chip({
           type="button"
           aria-label={removeLabel}
           title={removeLabel}
-          className="-mr-1 flex shrink-0 cursor-pointer rounded-sm opacity-70 hover:opacity-100"
+          className="-mr-1 flex shrink-0 cursor-pointer rounded-sm opacity-70 focus-ring hover:opacity-100 focus-visible:opacity-100"
           onClick={(e) => {
             e.stopPropagation()
             onRemove()

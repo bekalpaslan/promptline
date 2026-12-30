@@ -355,7 +355,7 @@ export function App() {
       if (!read) continue
       out[p.name] =
         "raw" in read
-          ? C.linkedFileState(read.raw, snippets)
+          ? C.linkedFileState(read.raw, snippets, p.name)
           : { status: "missing", fresh: 0, note: `Can't open it: ${read.error}` }
     }
     return out
@@ -397,11 +397,12 @@ export function App() {
       return
     }
     setLinkReads((r) => ({ ...r, [path]: { raw } }))
-    const state = C.linkedFileState(raw, snippetsRef.current)
-    if (state.status === "changed") reviewLink(name)
+    const state = C.linkedFileState(raw, snippetsRef.current, name)
+    if (state.status === "changed" && isLocked(name)) say(`"${name}" follows the file now. ${state.note}, once the pack is unlocked`)
+    else if (state.status === "changed") reviewLink(name)
     else if (state.status === "unreadable") sayErr(`"${name}" follows the file now. ${state.note}`)
     else say(`"${name}" follows the file now. ${state.note}`)
-  }, [refreshPacks, reviewLink])
+  }, [refreshPacks, reviewLink, isLocked])
 
   const unlinkPackFile = useCallback(async (name: string) => {
     try {

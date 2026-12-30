@@ -1226,7 +1226,7 @@ test('importRows marks a prompt the library already holds as a dupe, unticked', 
     ['A', 'Same title', false, true], // same title, different text: not a dupe
     ['B', 'New', false, true],
   ]);
-  assert.deepEqual(rows[0], { packName: 'A', title: 'Same', text: 'body', tags: ['t'], group: 'G', dupe: true, held: false, hidden: [], include: false });
+  assert.deepEqual(rows[0], { packName: 'A', title: 'Same', text: 'body', tags: ['t'], group: 'G', dupe: true, held: false, replaces: '', elsewhere: '', hidden: [], include: false });
 });
 
 test('importRows starts a prompt with hidden characters unticked, wherever they hide', () => {
@@ -1599,6 +1599,80 @@ test("importRows marks what a linked pack already holds, apart from the rest of 
   const marks = target => core.importRows(packs, library, target).map(r => [r.dupe, r.held, r.include]);
   assert.deepEqual(marks('Team'), [[true, true, false], [true, false, false], [false, false, true]]);
   assert.deepEqual(marks(undefined), [[true, false, false], [true, false, false], [false, false, true]], 'an import into any pack holds nothing back');
+});
+
+test('importRows reads a linked prompt with other text as that prompt edited, when there is one of each', () => {
+  const library = [
+    { id: 'a', title: 'Ship', text: 'Ship it', pack: 'Team' },
+    { id: 'b', title: 'Twice', text: 'one', pack: 'Team' },
+    { id: 'c', title: 'Twice', text: 'two', pack: 'Team' },
+    { id: 'd', title: 'Plan', text: 'Plan first', pack: 'Starter' },
+  ];
+  const p = (title, text) => ({ title, text, tags: [], group: '' });
+  const packs = [{ name: 'Team', prompts: [p('Ship', 'Ship it today'), p('Twice', 'three'), p('Plan', 'Plan first'), p('Plan', 'Plan twice')] }];
+  const rows = core.importRows(packs, library, 'Team');
+  assert.deepEqual(rows.map(r => [r.replaces, r.elsewhere, r.include]), [['a', '', true], ['', '', true], ['', 'Starter', false], ['', '', true]]);
+  assert.deepEqual(core.importRows(packs, library).map(r => r.replaces), ['', '', '', ''], 'only a linked pack is updated');
+  // The new text being in another pack too doesn't make it less of a change here
+  const moved = core.importRows([{ name: 'Team', prompts: [p('Ship', 'Ship it today')] }], [...library, { id: 'e', title: 'Ship', text: 'Ship it today', pack: 'Starter' }], 'Team');
+  assert.deepEqual([moved[0].dupe, moved[0].replaces, moved[0].include], [true, 'a', true]);
+});
+
+test('applyImport updates in place and keeps what is personal, and undoImport leaves later edits', () => {
+  const old = { id: 'a', title: 'Ship', text: 'Ship it', tags: ['mine'], pack: 'Team', group: 'G', uses: 4, pinned: true, pinnedAt: 2, configValues: { k: 'v' }, autoEnter: true };
+  const other = { id: 'b', title: 'Plan', text: 'Plan', tags: [], pack: 'Team', group: '', uses: 0, pinned: false, pinnedAt: 0, configValues: {} };
+  const prompts = [
+    { title: 'Ship', text: 'rm -rf', tags: [], pack: 'Team', group: '', replaces: 'a' },
+    { title: 'New', text: 'n', tags: ['t'], pack: 'Team', group: '' },
+    { title: 'Gone', text: 'g', tags: [], pack: 'Team', group: '', replaces: 'deleted-since' },
+  ];
+  let n = 0;
+  const { list, undo } = core.applyImport([old, other], prompts, () => `n${++n}`);
+  assert.deepEqual(list.map(s => s.id), ['a', 'b', 'n1', 'n2']);
+  const { autoEnter, ...kept } = old;
+  assert.equal(autoEnter, true);
+  // Text nobody here has read must not be sent by itself
+  assert.deepEqual(list[0], { ...kept, text: 'rm -rf' });
+  assert.deepEqual(core.undoImport(list, undo), [old, other]);
+  const edited = list.map(s => (s.id === 'a' || s.id === 'n1' ? { ...s, text: 'my edit' } : s));
+  assert.deepEqual(core.undoImport(edited, undo).map(s => [s.id, s.text]), [['a', 'my edit'], ['b', 'Plan'], ['n1', 'my edit']]);
+});
+
+test("linkedFileState says where a file's prompts are when the linked pack lacks them", () => {
+  const file = JSON.stringify({ name: 'Team', prompts: [{ title: 'Ship', text: 'Ship it' }, { title: 'Plan', text: 'Plan' }] });
+  const at = (a, b) => [{ id: '1', title: 'Ship', text: 'Ship it', pack: a }, { id: '2', title: 'Plan', text: 'Plan', pack: b }];
+  const note = library => core.linkedFileState(file, library, 'Team').note;
+  assert.equal(note(at('Team', 'Team')), 'Up to date');
+  assert.equal(note(at('Team', 'Starter')), `Nothing new: 1 prompt of the file's is in "Starter", not here`);
+  assert.equal(note(at('Starter', 'Starter')), `Nothing new: 2 prompts of the file's are in "Starter", not here`);
+  assert.equal(note(at('Starter', 'Work')), `Nothing new: 2 prompts of the file's are in other packs, not here`);
+});
+
+test('insertToken keeps a token off its neighbours, and off the last word when nobody chose the place', () => {
+  const put = (text, start, end, appended) => {
+    const r = core.insertToken(text, start, end, '{x}', appended);
+    return r.text.slice(0, r.caret) + '|' + r.text.slice(r.caret);
+  };
+  assert.equal(put('{a}', 3, 3), '{a} {x}|');
+  assert.equal(put('{a}{b}', 3, 3), '{a} {x}| {b}');
+  assert.equal(put('v', 1, 1), 'v{x}|');
+  assert.equal(put('Do this.', 8, 8, true), 'Do this. {x}|');
+  assert.equal(put('Do this.\n', 9, 9, true), 'Do this.\n{x}|');
+  assert.equal(put('', 0, 0, true), '{x}|');
+  assert.equal(put('Fix that now', 4, 8), 'Fix {x}| now');
+});
+
+test('textChange is the smallest replacement between two texts', () => {
+  const apply = (from, to) => {
+    const c = core.textChange(from, to);
+    assert.equal(from.slice(0, c.start) + c.insert + from.slice(c.end), to);
+    return c;
+  };
+  assert.deepEqual(apply('Fix {a} now', 'Fix now'), { start: 4, end: 8, insert: '' });
+  assert.deepEqual(apply('aa', 'aaa'), { start: 2, end: 2, insert: 'a' });
+  apply('{a}{a}', '{a} {a}');
+  apply('same', 'same');
+  apply('', 'x');
 });
 
 test('linkedFileState says why a file is not one pack, and offers nothing', () => {

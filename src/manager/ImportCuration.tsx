@@ -1,12 +1,15 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { C, type ImportRow as Row, type Snippet } from "@/lib/core"
+import { C, type ImportRow, type ImportUndo } from "@/lib/core"
 import { Chip } from "@/components/prompt-bits"
 import { fieldVariants } from "@/components/field"
 import { cn } from "@/lib/utils"
 import { useManager } from "./state"
-import { say, sayErr } from "./status"
+import { say, sayErr, sayUndo } from "./status"
+
+/** `asNew`: a changed prompt the user would rather have beside the old one */
+type Row = ImportRow & { asNew?: boolean }
 
 // Import preview as a curation list: every prompt is reviewed (and can be
 // excluded) before anything lands in the library. Shared by Settings → library
@@ -47,11 +50,28 @@ export function ImportCuration({
   // What the linked pack holds is read from the library as it is now, not as
   // it was when the review opened: adding a prompt it has makes a second copy
   const now = rowsFor(diag)
-  const rows = picked.map((r, i) => (now[i]?.held ? { ...r, held: true, include: false } : { ...r, held: false }))
+  const rows = picked.map((r, i): Row => {
+    const { held, replaces, elsewhere } = now[i] ?? r
+    return { ...r, held, replaces, elsewhere, include: r.include && !held }
+  })
+
+  // Focus comes into the review when it opens and goes back when it closes,
+  // rather than falling to the page with the button that had it
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const back = document.activeElement
+    root.current?.focus({ preventScroll: true })
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && back instanceof HTMLElement && back.isConnected) back.focus()
+      })
+    }
+  }, [])
+  const region = { ref: root, tabIndex: -1, role: "region", "aria-label": targetPack ? `Review for ${targetPack}` : "Import review" } as const
 
   if (!diag.ok) {
     return (
-      <div className="mt-3 flex flex-col gap-2 rounded-md bg-secondary/60 p-3 text-ui text-muted-foreground">
+      <div {...region} className="mt-3 flex flex-col gap-2 rounded-md bg-secondary/60 p-3 text-ui text-muted-foreground focus-ring">
         <div role="alert" className="text-destructive">Can't import: {diag.message}</div>
         <textarea
           value={draft}
@@ -82,10 +102,14 @@ export function ImportCuration({
   const included = rows.filter((r) => r.include).length
   const dupes = rows.filter((r) => r.dupe).length
   const held = rows.filter((r) => r.held).length
+  const updates = (r: Row) => !!r.replaces && !r.asNew
+  const changed = rows.filter((r) => r.replaces).length
+  const updating = rows.filter((r) => r.include && updates(r)).length
+  const adding = included - updating
   // A linked file with nothing the pack lacks: said, with no list to tick
   if (targetPack && rows.length > 0 && held === rows.length) {
     return (
-      <div className="mt-3 flex items-center gap-2 rounded-md bg-secondary/60 px-3 py-2 text-ui text-muted-foreground">
+      <div {...region} className="mt-3 flex items-center gap-2 rounded-md bg-secondary/60 px-3 py-2 text-ui text-muted-foreground focus-ring">
         <span role="status">Nothing to add: this pack already has {rows.length === 1 ? "the file's one prompt" : `all ${rows.length} of the file's prompts`}</span>
         <Button size="sm" variant="secondary" className="ml-auto" onClick={onClose}>
           Close
@@ -94,6 +118,12 @@ export function ImportCuration({
     )
   }
   const hiding = rows.filter((r) => r.hidden.length > 0).length
+  const marks = [
+    changed && `${changed} changed`,
+    held && `${held} already in this pack`,
+    dupes > held && `${dupes - held} already in ${targetPack ? "other packs" : "library"}`,
+    hiding && `${hiding} with hidden text`,
+  ].filter(Boolean)
   const setAll = (pred: (r: Row) => boolean) => setRows((rs) => rs.map((r) => ({ ...r, include: pred(r) })))
 
   const confirm = async () => {
@@ -108,40 +138,42 @@ export function ImportCuration({
     setBusy(true)
     // A single-pack import lands in the name typed above; a prompt bound
     // for a locked pack is skipped and counted (C.curateImport)
-    const { prompts, skippedLocked } = C.curateImport(rows, m.isLocked, singlePack ? packName : undefined, names)
-    const added = prompts.length
-    const fresh: Snippet[] = prompts.map((p) => ({
-      id: crypto.randomUUID(),
-      ...p,
-      uses: 0,
-      pinned: false,
-      pinnedAt: 0,
-      configValues: {},
-    }))
+    const { prompts, skippedLocked } = C.curateImport(rows.map((r) => (r.asNew ? { ...r, replaces: "" } : r)), m.isLocked, singlePack ? packName : undefined, names)
+    const done: { undo?: ImportUndo } = {}
     try {
-      // Appended to the current library, not this render's copy
-      await m.persist((cur) => [...cur, ...fresh])
+      // Into the current library, not this render's copy
+      await m.persist((cur) => {
+        const { list, undo } = C.applyImport(cur, prompts, () => crypto.randomUUID())
+        done.undo = undo
+        return list
+      })
     } catch {
       setBusy(false) // persist already toasted; the list stays for a retry
       return
     }
     onClose()
     onImported?.()
-    say(
-      skippedLocked
-        ? `Imported ${added} prompt${added === 1 ? "" : "s"} (${skippedLocked} skipped — locked pack)`
-        : `Imported ${added} prompt${added === 1 ? "" : "s"}`
-    )
+    const undo = done.undo
+    const updated = undo?.changed.length ?? 0
+    const added = prompts.length - updated
+    if (undo && updated) {
+      // An update writes over what was there, so it can be taken back
+      const quieted = undo.changed.filter((c) => c.before.autoEnter).length
+      sayUndo(
+        `Updated ${C.plural(updated, "prompt")}${added ? `, added ${added}` : ""}${quieted ? `; Auto paste is off on ${quieted === updated ? (updated === 1 ? "it" : "them") : quieted}` : ""}`,
+        () => void m.persist((cur) => C.undoImport(cur, undo)).then(() => say("Restored"), () => {})
+      )
+      return
+    }
+    say(`Imported ${C.plural(added, "prompt")}${skippedLocked ? ` (${skippedLocked} skipped — locked pack)` : ""}`)
   }
 
   return (
-    <div className="mt-3 flex max-h-75 flex-col rounded-md bg-secondary/60 text-ui text-muted-foreground">
+    <div {...region} className="mt-3 flex max-h-75 flex-col rounded-md focus-ring bg-secondary/60 text-ui text-muted-foreground">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <span>
           {C.plural(rows.length, "prompt")}
-          {held ? ` (${held} already in this pack)` : ""}
-          {dupes > held ? ` (${dupes - held} already in library)` : ""}
-          {hiding ? ` (${hiding} with hidden text)` : ""}
+          {marks.length > 0 && ` (${marks.join(", ")})`}
         </span>
         {/* A linked file's prompts go to the pack that follows it */}
         {singlePack && !targetPack && (
@@ -165,7 +197,7 @@ export function ImportCuration({
             None
           </Button>
           {dupes > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => setAll((r) => !r.dupe)}>
+            <Button variant="ghost" size="sm" onClick={() => setAll(C.offersImport)}>
               Only new
             </Button>
           )}
@@ -179,14 +211,15 @@ export function ImportCuration({
           // dialog to the top. Toggle in React; the checkbox is purely visual.
           const toggle = () =>
             setRows((rs) => rs.map((x, j) => (j === i ? { ...x, include: !x.include } : x)))
+          const asNew = (on: boolean) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, asNew: on, include: true } : x)))
           return (
+            <div key={i} className="flex items-center gap-2">
             <div
-              key={i}
               role="checkbox"
               aria-checked={r.include}
               aria-disabled={r.held || undefined}
               tabIndex={r.held ? -1 : 0}
-              className={cn("flex select-none items-center gap-2 rounded-sm p-1", r.held ? "opacity-60" : "cursor-pointer hover:bg-secondary")}
+              className={cn("relative flex min-w-0 flex-1 select-none items-center gap-2 rounded-sm p-1 focus-ring", r.held ? "opacity-60" : "cursor-pointer hover:bg-secondary")}
               onClick={r.held ? undefined : toggle}
               onKeyDown={(e) => {
                 if (r.held) return
@@ -211,7 +244,13 @@ export function ImportCuration({
                 </Chip>
               )}
               <span className="min-w-0 flex-1 truncate">{r.text.replace(/\s+/g, " ").slice(0, 80)}</span>
-              {(r.held || r.dupe) && <Chip>{r.held ? "in this pack" : "dupe"}</Chip>}
+              {(r.held || (r.dupe && !r.replaces)) && (
+                <Chip title={r.elsewhere ? `Already in ${r.elsewhere}` : undefined} className="max-w-[30%] overflow-hidden">
+                  {r.held ? "in this pack" : r.elsewhere ? `in ${r.elsewhere}` : "dupe"}
+                </Chip>
+              )}
+              {/* Seen, the Update switch beside the row says it */}
+              {r.replaces && <span className="sr-only">changed</span>}
               {/* Starts unticked (C.importRows): what reaches a model or a
                   terminal is more than this row can show */}
               {r.hidden.length > 0 && (
@@ -223,12 +262,36 @@ export function ImportCuration({
                 </Chip>
               )}
             </div>
+            {/* Beside the checkbox, not in it: a button inside one is
+                neither to a screen reader */}
+            {r.replaces && (
+              <div role="group" aria-label={`How to bring in ${r.title}`} className="flex shrink-0 gap-0.5 rounded-md bg-secondary p-0.5">
+                {[false, true].map((on) => (
+                  <Button
+                    key={String(on)}
+                    size="xs"
+                    variant="ghost"
+                    aria-pressed={!!r.asNew === on}
+                    title={on ? "Keep the pack's prompt and add the file's beside it" : "Replace the pack's prompt with the file's; its uses, pin and saved values stay"}
+                    className={cn(!!r.asNew === on ? "bg-background text-foreground hover:bg-background" : "text-muted-foreground")}
+                    onClick={() => asNew(on)}
+                  >
+                    {on ? "Add as new" : "Update"}
+                  </Button>
+                ))}
+              </div>
+            )}
+            </div>
           )
         })}
       </div>
       <div className="flex items-center gap-2 border-t border-border px-3 py-2">
         <Button size="sm" disabled={included === 0 || busy} onClick={() => void confirm()}>
-          {busy ? "Adding…" : `Add ${included} prompt${included === 1 ? "" : "s"}`}
+          {busy
+            ? "Adding…"
+            : updating
+              ? `Update ${C.plural(updating, "prompt")}${adding ? `, add ${adding}` : ""}`
+              : `Add ${C.plural(adding, "prompt")}`}
         </Button>
         <Button size="sm" variant="secondary" onClick={onClose}>
           Cancel

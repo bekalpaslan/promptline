@@ -844,7 +844,7 @@ export function Sidebar() {
         data-drop-target={dropHere || undefined}
         aria-expanded={!isCollapsed}
         aria-selected={selected}
-        aria-label={`${name}, ${q ? `${count} of ${total}` : count} prompt${total === 1 ? "" : "s"}${m.isLocked(name) ? ", locked" : ""}${color ? `, ${color.label.toLowerCase()}` : ""}${link ? `, linked file: ${link.note.toLowerCase()}` : ""}`}
+        aria-label={`${name}, ${q ? `${count} of ${total}` : count} prompt${total === 1 ? "" : "s"}${m.isLocked(name) ? ", locked" : ""}${color ? `, ${color.label.toLowerCase()}` : ""}${link ? `, linked file: ${link.note[0].toLowerCase()}${link.note.slice(1)}` : ""}`}
         // Short: a native tooltip cuts around 80 characters, and the keys
         // are in the menu's hints and BEHAVIOR.md rather than every row
         title={`${name} — right-click or ⋯ for actions`}
