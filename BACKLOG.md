@@ -66,6 +66,17 @@ gesture many times a day, on Windows, into a window that takes a paste.
      the Tauri jump needs is done anyway; check its maintenance and its
      Tauri minor first.
 
+## Herdr panel
+
+- **Publish it** (built 2026-12-30, `integrations/herdr/`; the maintainer
+  uses it first). Herdr lists any public GitHub repo with the topic
+  `herdr-mod` at herdr.dev/mods within the hour. To do: a public repo
+  holding that folder's contents (whether the gallery finds a folder this
+  deep in the app's own repo is unchecked), then one line each in
+  `README.md` and on `/claude-code/` linking the listing. A release that
+  changes `ui/core.js` or the library's shape then copies the folder over
+  again.
+
 ## Fresh-eyes review, 2026-11-02
 
 Recorded 2026-11-02 from the fresh-eyes review at `927d395`, none of it

@@ -1,0 +1,9 @@
+{
+  "title": "Promptline prompts",
+  "place": "right",
+  "size": 280,
+  "palette": [
+    { "title": "Fold or open Promptline prompts", "command": "promptline.toggle", "words": "promptline prompts snippets library" },
+    { "title": "Search Promptline prompts", "command": "promptline.search", "words": "promptline prompts snippets find" }
+  ]
+}
