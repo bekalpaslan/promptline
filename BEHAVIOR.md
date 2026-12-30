@@ -1201,7 +1201,8 @@ keep that name (`autoEnter`), so a library already set needs no migration.
 It is **personal state**, like `pinned`: `snippet.autoEnter` lives in
 `snippets.json` only (left out while false), never in a pack file, an
 export or an import, so a shared or agent-written pack can't arrive set to
-run a command in a shell. The editor writes it at once through `persist`,
+run a command in a shell. For the same reason, updating a prompt from a
+linked file switches it off ("Linked pack files"). The editor writes it at once through `persist`,
 not through the text's autosave, whose `SnippetEdit` doesn't carry it, so
 an edit never switches it off.
 

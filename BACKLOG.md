@@ -37,7 +37,8 @@ gesture many times a day, on Windows, into a window that takes a paste.
      exactly a registered link; a content-based mark on the sidebar header
      and the pack's panel (`C.linkedFileState`), re-read when the manager
      comes forward; Review opens the import checklist aimed at the pack.
-     BEHAVIOR.md "Linked pack files" has the rules.
+     BEHAVIOR.md "Linked pack files" has the rules. Since 2026-12-30 a
+     prompt edited in the file updates the pack's own in place.
    - **Slice 2, write-back:** the app writes the pack to its linked file
      too, behind a self-write guard (write only when the file still holds
      what the app last wrote or read; otherwise mark and hold) and a
@@ -70,12 +71,25 @@ gesture many times a day, on Windows, into a window that takes a paste.
 
 - **Publish it** (built 2026-12-30, `integrations/herdr/`; the maintainer
   uses it first). Herdr lists any public GitHub repo with the topic
-  `herdr-mod` at herdr.dev/mods within the hour. To do: a public repo
-  holding that folder's contents (whether the gallery finds a folder this
-  deep in the app's own repo is unchecked), then one line each in
-  `README.md` and on `/claude-code/` linking the listing. A release that
-  changes `ui/core.js` or the library's shape then copies the folder over
-  again.
+  `herdr-mod` at herdr.dev/mods; this repo has carried the topic since
+  2026-12-30 and wasn't listed that day. To do: check the listing (if the
+  gallery doesn't find a folder this deep, a public repo of its own with
+  that folder's contents, copied again when a release changes `ui/core.js`
+  or the library's shape), then one line each in `README.md` and on
+  `/claude-code/` linking it.
+
+## Design review, 2026-12-30: what was left
+
+The five main findings are fixed (BEHAVIOR.md "Linked pack files" and the
+editor's Placeholders). The small ones that weren't:
+
+- The *Auto paste* label, Warn on its own tint, is 4.08:1 in Instrument's
+  light mode; text that size needs 4.5.
+- The + and × in a field's chip are 12 and 14 px targets, close together.
+- A linked file that is gone repeats its path under the path, and ends in
+  "(os error 2)".
+- A linked file rewritten while its review is open starts the review over,
+  ticks and all.
 
 ## Fresh-eyes review, 2026-11-02
 
