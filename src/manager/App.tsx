@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
-import { RiCloseLine } from "@remixicon/react"
+import { RiCheckLine, RiCloseLine } from "@remixicon/react"
 import { Toaster } from "@/components/ui/sonner"
 import { Button } from "@/components/ui/button"
 import { Keys } from "@/components/prompt-bits"
@@ -832,7 +832,7 @@ export function App() {
           <div className="flex items-center gap-2 border-b border-border bg-primary/8 px-4 py-2 text-ui text-primary">
             <div className="flex min-w-0 flex-col gap-1">
               {firstRun === "done" ? (
-                <span className="text-(--success)">✓ That's it — pick a prompt and it pastes right where you were.</span>
+                <span className="text-(--success)"><RiCheckLine aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />That's it — pick a prompt and it pastes right where you were.</span>
               ) : (
                 <span>
                   Press <Keys combo={fmtHotkey ?? ""} />{" "}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { RiCheckLine } from "@remixicon/react"
+import { RiArrowRightSLine, RiCheckLine } from "@remixicon/react"
 import { cn } from "@/lib/utils"
 import { FOCUS_FILL, MENU_ITEM, MENU_PANEL } from "@/components/menu-styles"
 import { commitKey, fieldVariants } from "@/components/field"
@@ -210,7 +210,7 @@ export function useCtxMenu() {
           }}
         >
           <span className="min-w-0 truncate">{it.label}</span>
-          <span className="shrink-0 text-muted-foreground">›</span>
+          <RiArrowRightSLine aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       )
     }
