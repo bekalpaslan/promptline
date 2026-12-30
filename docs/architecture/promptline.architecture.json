@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/bekalpaslan/promptline",
-      "revision": "b43a28cdbefbae3401a18b80c6e7f0b1b3f03be4"
+      "revision": "c9ca9a2b39c8e09432d9c6a4a861f6c549a044a1"
     },
     "viewBox": [
       1300,
@@ -34,9 +34,10 @@
           "tray",
           "rust",
           "store",
-          "packfiles"
+          "packfiles",
+          "linked-file"
         ],
-        "note": "The tray opens the manager; edits go through Rust commands, which write the store and mirror pack files."
+        "note": "The tray opens the manager; edits go through Rust commands, which write the store and mirror pack files. A linked file is only read."
       },
       {
         "id": "shared-logic",
@@ -79,12 +80,12 @@
       "sources": [
         {
           "path": "src/popup/App.tsx",
-          "line": 41,
+          "line": 42,
           "label": "Popup App"
         },
         {
           "path": "src/popup/App.tsx",
-          "line": 402,
+          "line": 403,
           "label": "invoke paste_snippet"
         }
       ]
@@ -106,12 +107,12 @@
       "sources": [
         {
           "path": "ui/core.js",
-          "line": 337,
+          "line": 382,
           "label": "rankSnippets"
         },
         {
           "path": "ui/core.js",
-          "line": 717,
+          "line": 762,
           "label": "packTree"
         },
         {
@@ -138,7 +139,7 @@
       "sources": [
         {
           "path": "src/manager/App.tsx",
-          "line": 45,
+          "line": 48,
           "label": "Manager App"
         },
         {
@@ -191,8 +192,8 @@
       "sources": [
         {
           "path": "src-tauri/src/lib.rs",
-          "line": 533,
-          "end_line": 554,
+          "line": 535,
+          "end_line": 556,
           "label": "TrayIconBuilder"
         },
         {
@@ -219,7 +220,7 @@
         {
           "path": "src-tauri/src/lib.rs",
           "line": 366,
-          "end_line": 647,
+          "end_line": 649,
           "label": "run()"
         },
         {
@@ -328,13 +329,44 @@
       "sources": [
         {
           "path": "src-tauri/src/packs.rs",
-          "line": 287,
+          "line": 296,
           "label": "sync_pack_files"
         },
         {
           "path": "src-tauri/src/packs.rs",
-          "line": 402,
+          "line": 411,
           "label": "write_pack_files"
+        }
+      ]
+    },
+    {
+      "id": "linked-file",
+      "type": "external",
+      "label": "Linked pack file",
+      "sublabel": "in the user's repo · read only",
+      "pos": [
+        1000,
+        590
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src-tauri/src/commands.rs",
+          "line": 526,
+          "label": "link_pack_file"
+        },
+        {
+          "path": "src-tauri/src/commands.rs",
+          "line": 501,
+          "label": "read_pack_file"
+        },
+        {
+          "path": "ui/core.js",
+          "line": 977,
+          "label": "linkedFileState"
         }
       ]
     },
@@ -488,6 +520,15 @@
       "variant": "dashed",
       "fromSide": "bottom",
       "toSide": "top"
+    },
+    {
+      "id": "linked-read",
+      "from": "linked-file",
+      "to": "rust",
+      "label": "read on focus",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
     },
     {
       "id": "update-check",
