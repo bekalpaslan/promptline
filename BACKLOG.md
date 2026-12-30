@@ -69,14 +69,10 @@ gesture many times a day, on Windows, into a window that takes a paste.
 
 ## Herdr panel
 
-- **Publish it** (built 2026-12-30, `integrations/herdr/`; the maintainer
-  uses it first). Herdr lists any public GitHub repo with the topic
-  `herdr-mod` at herdr.dev/mods; this repo has carried the topic since
-  2026-12-30. Its index (`herdr.dev/gallery-index/mods/index.json`) was
-  last built before that push when read the same day, and it lists folders
-  deeper than this one, so no repo of its own is needed. To do: check the
-  listing once `generatedAt` has moved, then one line each in `README.md` and on
-  `/claude-code/` linking it.
+- **Link it.** Listed at herdr.dev/mods since 2026-12-30 (the page reads
+  `https://assets.herdr.dev/mods/index.json`; the copy under
+  `herdr.dev/gallery-index/` is stale). To do: one line each in `README.md`
+  and on `/claude-code/` linking the panel.
 
 ## Design review, 2026-12-30: what was left
 
