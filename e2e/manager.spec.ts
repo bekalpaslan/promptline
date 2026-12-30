@@ -555,6 +555,43 @@ test("the editor's placeholders are the text's own; the insert menu offers the l
   await expect(page.getByRole("textbox", { name: "Prompt text" })).toHaveValue(/\{clipboard\}/)
 })
 
+test("a new prompt lays out the built-ins and its pack's placeholders, until it is opened again", async ({ page }) => {
+  // The pack holds a saved value and a field; another pack's names stay out
+  await promptRow(page, "Loose prompt").click()
+  await page.getByRole("textbox", { name: "Prompt text" }).fill("Review {{branch}} for {good} style.")
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible()
+  const offer = (token: string) => page.getByRole("button", { name: `Insert ${token}`, exact: true })
+  // An existing prompt keeps the card to what its text holds
+  await expect(offer("{clipboard}")).toHaveCount(0)
+
+  // The crumb opens the pack's overview, whose New prompt lands in that pack
+  await page.getByRole("button", { name: "Mock Groups", exact: true }).click()
+  await page.getByRole("button", { name: "New prompt in Mock Groups", exact: true }).click()
+  const text = page.getByRole("textbox", { name: "Prompt text" })
+  await expect(text).toHaveValue("")
+  await expect(page.getByText("Filled in when pasting")).toBeVisible()
+  await expect(page.getByText("Used in Mock Groups")).toBeVisible()
+  for (const token of ["{clipboard}", "{date}", "{time}", "{good}", "{bad}", "{{branch}}"]) await expect(offer(token)).toBeVisible()
+
+  // A click inserts it, and what the text holds is no longer offered
+  await offer("{{branch}}").click()
+  await expect(text).toHaveValue("{{branch}}")
+  await expect(offer("{{branch}}")).toHaveCount(0)
+  await offer("{clipboard}").click()
+  await expect(text).toHaveValue("{{branch}}{clipboard}")
+  // The rest stay while the prompt is being written, saved or not
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible()
+  await expect(offer("{date}")).toBeVisible()
+
+  // Opened again it is a prompt like any other
+  await page.getByRole("textbox", { name: "Title" }).fill("Branch review")
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible()
+  await promptRow(page, "Loose prompt").click()
+  await promptRow(page, "Branch review").click()
+  await expect(text).toHaveValue("{{branch}}{clipboard}")
+  await expect(offer("{date}")).toHaveCount(0)
+})
+
 test("the crumb's chevron moves the prompt, and the autosave keeps the move", async ({ page }) => {
   await promptRow(page, "Loose prompt").click()
   await page.getByRole("button", { name: "Move to another pack or group" }).click()

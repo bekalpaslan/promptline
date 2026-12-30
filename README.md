@@ -211,7 +211,8 @@ Unset config parameters downgrade to fill-in fields instead of pasting holes.
 The editor's **Placeholders** card shows what the prompt's text holds, each
 as a chip with an × that takes it out of the text, the config values beside
 their names, and one "insert…" chip for adding more: a typed name, or a
-built-in or a field name the rest of your library already uses.
+built-in or a field name the rest of your library already uses. A new prompt
+also lays out the built-ins and the names its pack uses, a click each.
 
 ## The popup
 

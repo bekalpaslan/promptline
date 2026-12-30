@@ -289,7 +289,13 @@ that takes the token out of the text (`removeParamToken`), plus one
 "insert…" chip whose menu takes a typed name (`{{name}}` in braces for a
 config parameter) and offers the built-ins and the library's field names
 the text lacks; the three cards of "Advanced options" offered every name
-in the library to a prompt that used one. Tags are the prompt's own as
+in the library to a prompt that used one. A new prompt is the exception,
+since it holds none: under that line the card lays out the insert menu's
+names as + chips, the built-ins on one line (*Filled in when pasting*) and
+on the next the names its pack's other prompts use (*Used in <pack>*, most
+used first, six at most, `usedPlaceholders`; no line when the pack uses
+none). A name goes from its line once the text holds it. The lines stay
+while the prompt is being written and are gone the next time it opens. Tags are the prompt's own as
 chips with an ×, and a box that completes every other tag as it is typed.
 
 **The editor autosaves, and says so in one place.** Every edit lands

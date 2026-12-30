@@ -448,6 +448,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
       <TagStrip snippetId={snippet.id} tags={tags} onChange={editTags} />
 
       <ParamsPanel
+        snippet={snippet}
         text={text}
         textRef={textRef}
         configValues={configValues}

@@ -1,6 +1,7 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { RiAddLine } from "@remixicon/react"
-import { C } from "@/lib/core"
+import { C, type Snippet } from "@/lib/core"
+import { DEFAULT_PACK } from "@/lib/library"
 import { cn } from "@/lib/utils"
 import { fieldVariants } from "@/components/field"
 import { Chip } from "@/components/prompt-bits"
@@ -20,14 +21,19 @@ const paramName = (raw: string) =>
 // Placeholders: only what this prompt's text holds, each a chip of
 // its kind with an inline × that takes the token out of the text,
 // and one way to add more. A card that listed every name in the
-// library offered thirteen chips to a prompt that used one.
+// library offered thirteen chips to a prompt that used one. A new prompt is
+// the exception: it holds none, so the built-ins and its pack's names are
+// laid out under the card's first line, a click each.
 export function ParamsPanel({
+  snippet,
   text,
   textRef,
   configValues,
   onText,
   onConfigValue,
 }: {
+  /** The prompt as the store has it: which pack it is in, and whether it opened as a new one */
+  snippet: Snippet
   /** The prompt's text as it is in the field now */
   text: string
   /** The field, for the caret an inserted token goes at */
@@ -44,18 +50,18 @@ export function ParamsPanel({
   // (by how many prompts hold each) and capped at six, the typed name
   // covering the rest; a numbered copy of one of them ({goal_2}) is left
   // out, since the + on {goal}'s chip makes it
-  const libraryParams = useMemo(() => {
-    const prompts = new Map<string, number>()
-    for (const s of m.snippets) {
-      const seen = new Set<string>()
-      for (const part of C.tokenize(s.text))
-        if ((part.type === "field" || part.type === "config") && !seen.has(part.name)) {
-          seen.add(part.name)
-          prompts.set(part.name, (prompts.get(part.name) || 0) + 1)
-        }
-    }
-    return C.dropNumberedCopies(prompts.keys()).sort((a, b) => (prompts.get(b) || 0) - (prompts.get(a) || 0) || a.localeCompare(b))
-  }, [m.snippets])
+  const libraryParams = useMemo(() => C.usedPlaceholders(m.snippets).map((p) => p.name), [m.snippets])
+  // A new prompt starts with the insert menu's names laid out, since nothing
+  // in it says yet what a placeholder is. Decided when the prompt opens (the
+  // editor remounts per prompt) and kept while it's being written, so the
+  // lines don't go at the first word; the next time it opens, the card is
+  // only what the text holds
+  const [isNew] = useState(() => C.isEmptyDraft(snippet))
+  const pack = snippet.pack || DEFAULT_PACK
+  const packParams = useMemo(
+    () => (isNew ? C.usedPlaceholders(m.snippets.filter((s) => s.id !== snippet.id && (s.pack || DEFAULT_PACK) === pack)) : []),
+    [isNew, m.snippets, snippet.id, pack]
+  )
 
   const { builtinsInText, fieldsInText } = useMemo(() => {
     const builtins: string[] = []
@@ -85,11 +91,20 @@ export function ParamsPanel({
   // the text: a global collapse flattened the indentation of code in prompts
   const removeParam = (name: string) => onText(C.removeParamToken(text, name))
 
+  const inText = new Set([...builtinsInText, ...fieldsInText, ...configNames])
+  const offers = isNew
+    ? [
+        { label: "Filled in when pasting", params: BUILTIN_PARAMS.map((name) => ({ name, config: false })) },
+        { label: <>Used in <bdi>{pack}</bdi></>, params: packParams },
+      ]
+        .map((o) => ({ ...o, params: o.params.filter((p) => !inText.has(p.name)).slice(0, MAX_INSERT_NAMES) }))
+        .filter((o) => o.params.length > 0)
+    : []
+
   // The insert menu: a name to type, then the built-ins and the library's
   // names the text doesn't hold yet. {{name}} typed in braces is a config
   // parameter; anything else is a fill-in field
   const openInsert = (x: number, y: number) => {
-    const inText = new Set([...builtinsInText, ...fieldsInText, ...configNames])
     const offer = (names: string[], asConfig = false): CtxItem[] =>
       names.filter((n) => !inText.has(n)).map((n) => ({ kind: "item", label: asConfig ? `{{${n}}}` : `{${n}}`, run: () => insertParam(n, asConfig) }))
     const builtins = offer(BUILTIN_PARAMS)
@@ -167,6 +182,19 @@ export function ParamsPanel({
           insert…
         </Chip>
       </div>
+      {offers.map((o, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-0.5 text-xs text-muted-foreground">{o.label}</span>
+          {o.params.map((p) => {
+            const token = p.config ? `{{${p.name}}}` : `{${p.name}}`
+            return (
+              <Chip key={p.name} add size="md" title={`Insert ${token} at the cursor`} aria-label={`Insert ${token}`} onClick={() => insertParam(p.name, p.config)}>
+                {token}
+              </Chip>
+            )
+          })}
+        </div>
+      ))}
       {configNames.length > 0 && (
         <div className="flex flex-col gap-1.5">
           {configNames.map((name) => (
