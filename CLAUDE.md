@@ -93,6 +93,14 @@ backlog, not from another audit, unless asked.
   "config"]`, `/maintenance [step]`, `/next-task`, `/refresh-map
   [tag, commit or "check"]` and `/audit [area, "since vX.Y.Z", "plan" or
   "fix <ids>"]` run them.
+- `integrations/herdr/` — a prompt panel for Herdr's desktop app, a mod
+  people copy into their own window (since 2026-12-30). The folder is laid
+  out as Herdr's gallery wants it (`mods/promptline/`, `RECIPE.md`,
+  `preview.png`) and is no part of the app's build. It reads
+  `snippets.json` and `config.json` from outside, so a change to either
+  file's shape is a change here too. Its `core.js` is written by
+  `node scripts/herdr-mod.mjs`: rerun it after an edit to `ui/core.js`
+  (`tests/herdr-mod.test.js` fails until you do).
 - `site/` — the website at https://promptline.cc (the home page, `posts/`
   and `code-signing/`), published to
   GitHub Pages by `.github/workflows/pages.yml` on every push to `master`

@@ -91,6 +91,7 @@ export const AREAS = [
     title: "Shared front end: ui/core.js, src/lib, components, styles, tokens",
     files: [
       "ui/**",
+      "integrations/**",
       "src/lib/**",
       "src/components/**",
       "src/*",

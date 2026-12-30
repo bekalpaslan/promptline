@@ -69,3 +69,7 @@ PRODUCT.md
 
 # Fresh-eyes review reports: proposals for the maintainer, not a tracker (see the fresh-eyes skill)
 docs/reviews/
+
+# What `herdr-app check` writes into a mod folder
+integrations/herdr/mods/*/gpui-kit.d.ts
+integrations/herdr/mods/*/jsconfig.json

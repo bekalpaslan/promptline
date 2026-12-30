@@ -7,12 +7,15 @@ import reactHooks from "eslint-plugin-react-hooks"
 import globals from "globals"
 
 export default tseslint.config(
-  // The last four are plugin installs and Playwright output, gitignored and
+  // The Herdr panel's core.js is ui/core.js again, and its .d.ts is what
+  // `herdr-app check` writes there. The last four are plugin installs and Playwright output, gitignored and
   // never the product; eslint walks the whole tree and ignores nothing by itself
-  { ignores: ["dist/", "design/dist/", "node_modules/", "src-tauri/", "ui/core.js", "tests/", ".claude/", ".github/", "test-results/", "playwright-report/", ".playwright-mcp/"] },
+  { ignores: ["dist/", "design/dist/", "node_modules/", "src-tauri/", "ui/core.js", "integrations/herdr/mods/*/core.js", "integrations/herdr/mods/*/*.d.ts", "tests/", ".claude/", ".github/", "test-results/", "playwright-report/", ".playwright-mcp/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ["scripts/**/*.mjs", "design/vite.config.ts"], languageOptions: { globals: { ...globals.node } } },
+  // Herdr runs mods in its own engine; this is the one global the panel uses
+  { files: ["integrations/herdr/**/*.js"], languageOptions: { globals: { localStorage: "readonly" } } },
   {
     // The app alone is linted with type information (release audit L13):
     // the typed rules need a tsconfig behind every file, which `src/` has in
