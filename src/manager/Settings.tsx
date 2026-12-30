@@ -63,7 +63,7 @@ export function Settings() {
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+    <div className="relative flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
       {/* The pane replaces the editor; the gear above it, pressed, is the
           way out (and Escape). A × here was a second close beside it, and
           the pane's one heading is set at the heading size so the cards'

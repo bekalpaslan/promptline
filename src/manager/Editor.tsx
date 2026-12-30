@@ -316,7 +316,7 @@ function EditorInner({ snippet }: { snippet: Snippet }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+    <div className="relative flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
       {/* The title, alone on its line at the heading size nothing else in
           the pane uses. The autosave caption sits at its tail, over the room
           a title leaves, so it takes no width of its own. Inset 13 px (a

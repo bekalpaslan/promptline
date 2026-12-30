@@ -703,6 +703,20 @@ test("the tree's scrollbar shows without a hover, over rows that keep the panel'
   expect((await thumb.boundingBox())!.y).toBeGreaterThan(at.y)
 })
 
+test("the window itself never scrolls, whatever the pane holds", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 420 })
+  const spill = () => page.evaluate(() => document.scrollingElement!.scrollHeight - document.scrollingElement!.clientHeight)
+  await tree(page).getByRole("treeitem", { name: "Everyday, 12 prompts" }).click()
+  await expect(page.getByRole("region", { name: "Everyday", exact: true })).toBeVisible()
+  expect(await spill()).toBe(0)
+  await promptRow(page, "Bisect a regression").click()
+  await expect(page.getByRole("textbox", { name: "Prompt text" })).toBeVisible()
+  expect(await spill()).toBe(0)
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  expect(await spill()).toBe(0)
+})
+
 test("the crumb line's two chevrons are one glyph at one size", async ({ page }) => {
   await promptRow(page, "Bisect a regression").click()
   const move = page.getByRole("button", { name: "Move to another pack or group" })

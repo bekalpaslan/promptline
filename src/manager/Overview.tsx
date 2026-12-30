@@ -411,13 +411,16 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
       </p>
     )
   }
+  // `relative` on the panes that scroll: a heading's sr-only text is
+  // absolute, and with nothing positioned around it it stood on the page,
+  // which a long pack then made scroll under the whole window
   // One list: every prompt, as the sidebar lists them. No pack is shown,
   // so the title is the library's, New prompt goes where Ctrl+N would put
   // it, and each card names its pack and group.
   if (!focus) {
     const shown = snippetsInOrder.filter(hit)
     return (
-      <div className="@container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150" role="region" aria-label="All prompts">
+      <div className="relative @container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150" role="region" aria-label="All prompts">
         <div className="flex min-w-0 items-center gap-2 px-[13px]">
           <h2 className="flex min-w-0 items-baseline gap-2 text-lg font-semibold">
             <span className="truncate">All prompts</span>
@@ -504,7 +507,7 @@ export function Overview({ focus }: { focus: LibraryFocus | null }) {
 
   return (
     <div
-      className="@container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150"
+      className="relative @container flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 animate-in fade-in duration-150"
       role="region"
       aria-label={group ? `${pack.name} › ${group.name}` : pack.name}
     >
