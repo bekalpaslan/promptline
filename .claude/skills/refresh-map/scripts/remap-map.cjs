@@ -57,7 +57,7 @@ const walk = (o) => {
 walk(m)
 console.log(rows.join("\n"))
 if (write) {
-  m.meta.repository.revision = execSync(`git rev-parse ${to}`, { cwd: repo, encoding: "utf8" }).trim()
+  m.meta.repository.revision = execSync(`git rev-parse "${to}^{commit}"`, { cwd: repo, encoding: "utf8" }).trim()
   const eol = fs.readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n"
   fs.writeFileSync(file, JSON.stringify(m, null, 2).replace(/\n/g, eol) + eol)
   console.log("revision ->", m.meta.repository.revision, flagged ? `(${flagged} pointer(s) to check by hand)` : "")
