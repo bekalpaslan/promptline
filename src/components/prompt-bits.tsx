@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from "react"
+import { Fragment, isValidElement, useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { RiAddLine, RiCloseLine } from "@remixicon/react"
 import { C } from "@/lib/core"
@@ -126,7 +126,11 @@ export function Chip({
     </>
   ) : (
     <>
-      {children}
+      {/* A small chip centres on its capitals and digits, not on the line
+          box, which stood a tag's "g" and the {N} braces on its bottom
+          edge. An element of the caller's own (a name that truncates) is
+          left as the flex item it needs to be */}
+      {(size ?? "sm") === "sm" && !isValidElement(children) ? <span className="block [text-box:trim-both_cap_alphabetic]">{children}</span> : children}
       {onRemove && (
         <button
           type="button"
@@ -263,9 +267,7 @@ export function InputsBadge({ inputs, id }: { inputs: readonly string[]; id?: st
       title={`${asks}: ${inputs.join(", ")}`}
       aria-label={asks}
     >
-      {/* Centred on the digit, not the line box: braces hang below the
-          baseline and stood the text on the chip's bottom edge */}
-      <span className="block [text-box:trim-both_cap_alphabetic]">{"{"}{inputs.length}{"}"}</span>
+      {"{"}{inputs.length}{"}"}
     </Chip>
   )
 }
@@ -427,13 +429,13 @@ export function PromptTokens({
         } else if (part.type === "config") {
           const v = C.configValue(configValues, part.name).replace(/\s+/g, " ")
           label = v ? (v.length > 40 ? v.slice(0, 40) + "…" : v) : `${part.name} — config (unset)`
-        } else if (part.type === "builtin") {
-          label = part.name
         } else {
-          label = `${part.name} — fill-in`
+          // The name alone: a field's colour says it is asked for (it read
+          // "goal — fill-in" until 2026-12-30); hovering says it in words
+          label = part.name
         }
         return (
-          <Chip key={i} tone={part.type} size="inline">
+          <Chip key={i} tone={part.type} size="inline" title={part.type === "field" ? `Asks for ${part.name} before pasting` : undefined}>
             {label}
           </Chip>
         )

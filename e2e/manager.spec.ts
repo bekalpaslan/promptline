@@ -663,11 +663,11 @@ test("a card's marks at the right share a centre line and even gaps", async ({ p
 test("a card's excerpt never cuts a placeholder's label: each is one piece, whole or left out", async ({ page }) => {
   await promptRow(page, "Bisect a regression").click()
   // Labels back to back, so some must meet a line's end and one the clamp's
-  await page.getByRole("textbox", { name: "Prompt text" }).fill("Weigh {goal} {goal_2} {goal_3} {goal_4} {goal_5} {goal_6} {goal_7} {goal_8} {goal_9}")
+  await page.getByRole("textbox", { name: "Prompt text" }).fill(`Weigh ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `{the_goal_of_part_${n}}`).join(" ")}`)
   await expect.poll(() => calls(page, "update_snippet")).not.toHaveLength(0)
   await tree(page).getByRole("treeitem", { name: "Mock Groups, 4 prompts" }).click()
   const card = page.getByRole("region", { name: "Mock Groups", exact: true }).getByRole("button", { name: "Bisect a regression", exact: true })
-  const labels = await card.getByText(/^goal.* — fill-in$/).evaluateAll((els) => els.map((e) => ({ pieces: e.getClientRects().length, cut: e.scrollWidth > e.clientWidth })))
+  const labels = await card.getByText(/^the_goal_of_part_\d+$/).evaluateAll((els) => els.map((e) => ({ pieces: e.getClientRects().length, cut: e.scrollWidth > e.clientWidth })))
   expect(labels.length).toBeGreaterThan(3)
   expect(labels.every((l) => l.pieces === 1 && !l.cut)).toBe(true)
   // The space after a label keeps its width even where a line ends on it:
@@ -839,7 +839,7 @@ test("an import marks a prompt with hidden characters and leaves it unticked", a
   await expect(page.getByRole("checkbox", { name: /^Plain/ })).toHaveAttribute("aria-checked", "true")
   const smuggled = page.getByRole("checkbox", { name: /^Smuggled/ })
   await expect(smuggled).toHaveAttribute("aria-checked", "false")
-  await expect(smuggled.getByText("hidden text")).toHaveAttribute("title", /^2 tag characters:/)
+  await expect(smuggled.getByTitle(/^2 tag characters:/)).toHaveText("hidden text")
   // Only the plain one is added unless the user ticks the other
   await page.getByRole("button", { name: "Add 1 prompt" }).click()
   await expect.poll(async () => (await library(page)).map((s) => s.title)).toContain("Plain")
